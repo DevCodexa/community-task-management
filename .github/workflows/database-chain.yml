@@ -31,12 +31,23 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Generate migration filename using pinned Supabase CLI (isolated checkout)
+        run: |
+          npm exec --yes --package=supabase@2.79.0 -- supabase --version
+          npm exec --yes --package=supabase@2.79.0 -- supabase migration --help
+          npm exec --yes --package=supabase@2.79.0 -- supabase migration new --help
+          npm exec --yes --package=supabase@2.79.0 -- supabase migration new manual_mail_requests
+          generated=$(find supabase/migrations -maxdepth 1 -name '*_manual_mail_requests.sql')
+          test -n "$generated"
+          printf 'GENERATED_MIGRATION=%s\n' "$generated"
+          cp supabase/proposals/manual-mail-requests.sql "$generated"
       - run: npm ci
       - run: node --test tests/database-baseline.test.mjs
       - run: node --test tests/member-full-schema.test.mjs
       - run: node --test tests/mail-producer-contract.test.mjs
       - run: node --test tests/mail-worker-schema-gate.test.mjs
       - run: node --test tests/mail-claim-rollout.test.mjs
+      - run: node --test tests/manual-mail-ledger.test.mjs
       - name: Fresh PostgreSQL install using production SQL
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/helpers/supabase-auth.sql
