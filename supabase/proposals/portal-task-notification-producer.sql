@@ -88,4 +88,47 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.stage_due_portal_reminders(timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.stage_due_portal_reminders(timestamptz) TO service_role;
+
+-- Revalidate already staged intents against the current Task Manager data.
+-- This is still a non-delivering producer. No claim, enqueue or sent status.
+CREATE FUNCTION public.refresh_portal_task_notices(p_now timestamptz DEFAULT statement_timestamp())
+RETURNS TABLE(refreshed integer, cancelled integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+DECLARE t public.tasks%ROWTYPE; m public.members%ROWTYPE; origin text; affected integer;
+BEGIN
+ IF p_now IS NULL THEN RAISE EXCEPTION 'Clock required'; END IF;
+ SELECT portal_origin INTO origin FROM public.portal_notification_config WHERE singleton FOR SHARE;
+ IF origin IS NULL THEN RAISE EXCEPTION 'Portal origin required'; END IF;
+ refreshed:=0; cancelled:=0;
+ -- The same task lock order as the reminder staging function prevents a
+ -- reassignment/completion/delete racing the refresh within this transaction.
+ FOR t IN SELECT task.* FROM public.tasks task
+  WHERE EXISTS (SELECT 1 FROM public.portal_task_notification_outbox o WHERE o.task_id=task.id AND o.cancelled_at IS NULL)
+  ORDER BY task.id FOR UPDATE OF task
+ LOOP
+  SELECT * INTO m FROM public.members WHERE id=t.assignee_id FOR SHARE;
+  UPDATE public.portal_task_notification_outbox o
+  SET cancelled_at=p_now
+  WHERE o.task_id=t.id AND o.cancelled_at IS NULL
+    AND (t.status::text NOT IN ('backlog','started','in_progress') OR t.assignee_id IS NULL
+     OR o.assignee_id IS DISTINCT FROM t.assignee_id OR o.deadline IS DISTINCT FROM t.deadline
+     OR m.id IS NULL OR m.is_active IS DISTINCT FROM true OR nullif(btrim(m.email),'') IS NULL
+     OR (o.template_code='task_reminder' AND (t.deadline IS NULL OR t.deadline<=p_now)));
+  GET DIAGNOSTICS affected=ROW_COUNT; cancelled:=cancelled+affected;
+  UPDATE public.portal_task_notification_outbox o
+  SET recipient_email=btrim(m.email),
+      template_params=jsonb_build_object('member_name',coalesce(nullif(btrim(m.name),''),'Üye'),
+       'task_name',coalesce(nullif(btrim(t.title),''),'Yeni Görev'),
+       'deadline',coalesce(to_char(t.deadline AT TIME ZONE 'Europe/Istanbul','DD.MM.YYYY HH24:MI'),'Belirtilmemiş'),
+       'task_id',t.id,'assignee_id',t.assignee_id,'portal_url',origin||'?task='||t.id)
+  WHERE o.task_id=t.id AND o.cancelled_at IS NULL;
+  GET DIAGNOSTICS affected=ROW_COUNT; refreshed:=refreshed+affected;
+ END LOOP;
+ UPDATE public.portal_task_notification_outbox o SET cancelled_at=p_now
+ WHERE o.cancelled_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.tasks t WHERE t.id=o.task_id);
+ GET DIAGNOSTICS affected=ROW_COUNT; cancelled:=cancelled+affected;
+ RETURN NEXT;
+END $;
+REVOKE ALL ON FUNCTION public.refresh_portal_task_notices(timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refresh_portal_task_notices(timestamptz) TO service_role;
 COMMIT;

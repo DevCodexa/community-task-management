@@ -52,3 +52,42 @@ test('no reminder without deadline, after deadline, or without active recipient;
  await assert.rejects(db.query('SELECT * FROM portal_notification_config'),/permission denied/);
  await db.exec('RESET ROLE');
 });
+
+test('refresh updates staged payloads from current task/member/config without changing keys or schedule',async t=>{
+ const db=await setup(t); await insert(db); await remind(db,'2030-01-02T07:00:00Z');
+ const before=await active(db);
+ await db.exec("UPDATE members SET name='Renamed',email='new@example.invalid' WHERE id='"+a+"'; UPDATE tasks SET title='New title'; UPDATE portal_notification_config SET portal_origin='https://new.example.invalid/'");
+ await db.exec('SET ROLE service_role');
+ const result=await db.query("SELECT * FROM refresh_portal_task_notices('2030-01-02T08:00:00Z')");
+ assert.deepEqual(result.rows,[{refreshed:2,cancelled:0}]);
+ const rows=await active(db);
+ assert.deepEqual(rows.map(x=>x.idempotency_key),before.map(x=>x.idempotency_key));
+ assert.deepEqual(rows.map(x=>x.available_at),before.map(x=>x.available_at));
+ for(const row of rows){
+  assert.equal(row.recipient_email,'new@example.invalid');
+  assert.equal(row.template_params.member_name,'Renamed');
+  assert.equal(row.template_params.task_name,'New title');
+  assert.equal(row.template_params.portal_url,'https://new.example.invalid/?task='+task);
+ }
+ await db.exec('RESET ROLE');
+});
+test('refresh cancels expired reminders and inactive recipients; public callers cannot refresh',async t=>{
+ const db=await setup(t); await insert(db); await remind(db,'2030-01-02T07:00:00Z');
+ const expired=await db.query("SELECT * FROM refresh_portal_task_notices('2030-01-03T15:00:00Z')");
+ assert.deepEqual(expired.rows,[{refreshed:1,cancelled:1}]);
+ assert.deepEqual((await active(db)).map(x=>x.template_code),['task_assigned']);
+ await db.exec("UPDATE members SET is_active=false WHERE id='"+a+"'");
+ const inactive=await db.query("SELECT * FROM refresh_portal_task_notices('2030-01-03T16:00:00Z')");
+ assert.deepEqual(inactive.rows,[{refreshed:0,cancelled:1}]);
+ assert.equal((await active(db)).length,0);
+ for(const role of ['authenticated','anon']){
+  await db.exec('SET ROLE '+role);
+  await assert.rejects(db.query('SELECT refresh_portal_task_notices()'),/permission denied/);
+  await db.exec('RESET ROLE');
+ }
+});
+test('refresh fails closed when the exact portal origin is not configured',async t=>{
+ const db=await setup(t); await insert(db);
+ await db.exec('DELETE FROM portal_notification_config');
+ await assert.rejects(db.query('SELECT refresh_portal_task_notices()'),/Portal origin required/);
+});
