@@ -125,7 +125,7 @@ BEGIN
   GET DIAGNOSTICS affected=ROW_COUNT; refreshed:=refreshed+affected;
  END LOOP;
  UPDATE public.portal_task_notification_outbox o SET cancelled_at=p_now
- WHERE o.cancelled_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.tasks t WHERE t.id=o.task_id);
+ WHERE o.cancelled_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.tasks current_task WHERE current_task.id=o.task_id);
  GET DIAGNOSTICS affected=ROW_COUNT; cancelled:=cancelled+affected;
  RETURN NEXT;
 END $$;
