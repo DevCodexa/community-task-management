@@ -93,7 +93,7 @@ GRANT EXECUTE ON FUNCTION public.stage_due_portal_reminders(timestamptz) TO serv
 -- This is still a non-delivering producer. No claim, enqueue or sent status.
 CREATE FUNCTION public.refresh_portal_task_notices(p_now timestamptz DEFAULT statement_timestamp())
 RETURNS TABLE(refreshed integer, cancelled integer)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE t public.tasks%ROWTYPE; m public.members%ROWTYPE; origin text; affected integer;
 BEGIN
  IF p_now IS NULL THEN RAISE EXCEPTION 'Clock required'; END IF;
@@ -125,10 +125,10 @@ BEGIN
   GET DIAGNOSTICS affected=ROW_COUNT; refreshed:=refreshed+affected;
  END LOOP;
  UPDATE public.portal_task_notification_outbox o SET cancelled_at=p_now
- WHERE o.cancelled_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.tasks t WHERE t.id=o.task_id);
+ WHERE o.cancelled_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.tasks current_task WHERE current_task.id=o.task_id);
  GET DIAGNOSTICS affected=ROW_COUNT; cancelled:=cancelled+affected;
  RETURN NEXT;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.refresh_portal_task_notices(timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.refresh_portal_task_notices(timestamptz) TO service_role;
 COMMIT;
