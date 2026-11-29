@@ -19,3 +19,5 @@ Owner: Community Task Management migration chain. Mail Worker rollout: [#17](htt
 ## CI
 
 `node --test tests/mail-claim-rollout.test.mjs` uses real SQL in PGlite, including complete chain and pre-migration fixture with both queue types, repeated DDL, atomic claim predicate, and birthday cancellation preserving claimed jobs. No external service or provider credentials. Existing full PostgreSQL fresh-install workflow also executes the catalog query.
+
+Also run the existing broader `supabase/audits/mail_worker_schema_gate.sql` from the integration work; it checks column grants and other protected operational tables. Both checks must pass; neither substitutes for live authenticated API verification.
