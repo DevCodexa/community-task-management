@@ -27,3 +27,15 @@ cancel expired reminders, configure the real portal origin and templates,
 replace the legacy task assignment trigger atomically to avoid double sends,
 verify hosted schema/role privileges and concurrency, and enable an authenticated
 scheduler. Do not grant anon access or automatically activate this proposal.
+
+## Task Manager revalidation
+
+Service-only `refresh_portal_task_notices(p_now)` now refreshes active staged
+intents from current task/member/config values. It preserves the original
+idempotency key and due time, cancels missing/inactive recipients, stale
+assignments, deleted/completed tasks and expired reminders, and fails closed
+when the portal origin is absent. It returns counts only. No cancelled intent
+is reactivated by refresh. Locks protect the snapshot within the transaction;
+a future atomic queue handoff must repeat these checks in that same transaction,
+not treat a previous refresh as authorization to send. This proposal remains
+non-delivering, outside the deployment chain, and does not change worker code.
