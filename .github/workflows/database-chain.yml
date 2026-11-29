@@ -34,6 +34,7 @@ jobs:
       - run: npm ci
       - run: node --test tests/database-baseline.test.mjs
       - run: node --test tests/member-full-schema.test.mjs
+      - run: node --test tests/mail-producer-contract.test.mjs
       - name: Fresh PostgreSQL install using production SQL
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/helpers/supabase-auth.sql
