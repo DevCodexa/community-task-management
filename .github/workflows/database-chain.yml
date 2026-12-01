@@ -38,6 +38,7 @@ jobs:
       - run: node --test tests/mail-worker-schema-gate.test.mjs
       - run: node --test tests/mail-claim-rollout.test.mjs
       - run: node --test tests/manual-mail-ledger.test.mjs
+      - run: node --test tests/mail-rollout-plan.test.mjs
       - name: Fresh PostgreSQL install using production SQL
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/helpers/supabase-auth.sql
