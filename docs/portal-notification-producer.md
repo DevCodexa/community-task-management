@@ -33,3 +33,5 @@ tokens and personal notes stay out of email. Internal welcome mail is unchanged.
 Run `npm run test:portal` and `node --test tests/mail-producer-contract.test.mjs`
 against a disposable database. Coordinates and credentials for the live database
 are unnecessary for these tests.
+
+Management users with the server-assigned mail role `admin` or `operator` can open **E-posta paneli** from their profile menu. Configure `VITE_MAIL_DASHBOARD_URL` to the standalone HTTPS mail origin. The link opens a separate sign-in and carries no session, token or recipient information. API authorization remains in the worker. This setting is independent of the member portal origin embedded in notices.

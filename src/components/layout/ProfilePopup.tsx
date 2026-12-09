@@ -15,6 +15,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useUserProfile } from '../../context/UserProfileContext';
+import { MailDashboardLink } from './MailDashboardLink';
 
 interface ProfilePopupProps {
   /** Callback when popup should close */
@@ -158,6 +159,8 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
           <User className="h-4 w-4" />
           <span>Profilim</span>
         </button>
+
+        <MailDashboardLink user={user} origin={import.meta.env.VITE_MAIL_DASHBOARD_URL} />
 
         {/* Settings Button */}
         <button
