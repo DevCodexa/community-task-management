@@ -26,7 +26,7 @@ export function App() {
   if (!user) return <>{error && <p role="alert">Oturum alınamadı. Lütfen yeniden giriş yapın.</p>}<SignIn /></>;
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
-    <header className="portal-header"><a className="brand" href="/">COMMUNITY <span>Kullanıcı paneli</span></a>
+    <header className="portal-header"><a className="brand" href="/">Turkish Tech Community <span>Kullanıcı paneli</span></a>
       <button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
