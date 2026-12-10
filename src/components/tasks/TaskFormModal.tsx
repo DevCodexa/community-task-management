@@ -11,10 +11,10 @@ import {
   Loader2 ,
   Image,
 } from 'lucide-react';
-import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability } from '../../lib/supabaseTasks';
+import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability, getTaskKindCapability } from '../../lib/supabaseTasks';
 import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
-import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData } from '../../types/task';
+import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData, TaskKind, TASK_KIND_LABELS } from '../../types/task';
 import { FullMember } from '../../types/member';
 import { TaskViewportDialog } from './TaskViewportDialog';
 
@@ -39,12 +39,15 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
     image_url: '',
       resource_url: '',
       requires_delivery_link: false,
+      task_kind: 'general',
     points: 1,
     assignee_id: '',
     status: 'backlog'
   });
 const [members, setMembers] = useState<FullMember[]>([]);
   const [deliverySupported,setDeliverySupported]=useState(false);
+  const [kindSupported,setKindSupported]=useState(false);
+  useEffect(()=>{let active=true;setKindSupported(!!task?.task_kind);if(isOpen&&!task?.task_kind)void getTaskKindCapability().then(ok=>{if(active)setKindSupported(ok)});return()=>{active=false}},[isOpen,task]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -70,6 +73,7 @@ const [members, setMembers] = useState<FullMember[]>([]);
           image_url: task.image_url || '',
           resource_url: task.resource_url || '',
           requires_delivery_link: task.requires_delivery_link ?? false,
+          task_kind: task.task_kind ?? 'general',
           points: task.points,
           assignee_id: task.assignee_id || '',
           status: task.status
@@ -118,6 +122,7 @@ const fetchMembers = async () => {
       image_url: '',
       resource_url: '',
       requires_delivery_link: false,
+      task_kind: 'general',
       points: 1,
       assignee_id: '',
       status: 'backlog'
@@ -130,10 +135,11 @@ const fetchMembers = async () => {
     setError('');
 
     // Fix UUID error: convert empty string to null
-    const {requires_delivery_link,...legacyForm}=formData;
+    const {requires_delivery_link,task_kind,...legacyForm}=formData;
     const cleanedData = {
       ...legacyForm,
       ...(deliverySupported?{requires_delivery_link:requires_delivery_link??false}:{}),
+      ...(kindSupported?{task_kind:task_kind??'general'}:{}),
       resource_url: formData.resource_url?.trim() || null,
       assignee_id: formData.assignee_id === '' ? null : formData.assignee_id
     };
@@ -272,6 +278,7 @@ const fetchMembers = async () => {
             )}
           </div>
 
+          {kindSupported&&<label className="block text-xs font-medium text-silver-300">Görev türü<select value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-3 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
           {/* Grid: Assignee, Points, Status, Deadline */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 {/* Assignee */}
