@@ -15,16 +15,18 @@ function Desk({events,userId,admin}:{events:FullEvent[];userId:string;admin:bool
 function Scan({eventId,userId,admin}:{eventId:string;userId:string;admin:boolean}) {
  const [code,setCode]=useState(''),[pending,setPending]=useState(false),[confirm,setConfirm]=useState(false),[message,setMessage]=useState(''),[name,setName]=useState('');
  const busy=useRef(false),alive=useRef(false);
+ const inputRef=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(!pending)inputRef.current?.focus();},[pending]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  async function run(revoke=false) {
   if(busy.current)return;const reference=parseTicketCode(code);
   if(!reference){setMessage('Geçerli bilet QR kodunu veya referansını girin.');return;}
   busy.current=true;setPending(true);setMessage('');setName('');
   try{const {data,error}=await supabase.rpc(revoke?'revoke_event_ticket':'check_in_event_ticket',{p_event_id:eventId,p_reference:reference,p_expected_user_id:userId});
-   if(alive.current){setMessage(error?'İşlem yapılamadı. Etkinlik yetkinizi ve bağlantınızı kontrol edin.':messages[data?.status]??'İşlem sonucu alınamadı.');setName(error?'':data?.name??'');setConfirm(false);}
+   if(alive.current){setMessage(error?'İşlem yapılamadı. Etkinlik yetkinizi ve bağlantınızı kontrol edin.':messages[data?.status]??'İşlem sonucu alınamadı.');setName(error?'':data?.name??'');setConfirm(false);if(!error&&['checked_in','revoked'].includes(data?.status))setCode('');}
   }catch{if(alive.current)setMessage('Bağlantı kurulamadı. Yeniden deneyin.');}finally{busy.current=false;if(alive.current)setPending(false);}
  }
- return <form className="mt-4" onSubmit={e=>{e.preventDefault();void run();}}><fieldset disabled={pending}><label>QR okuyucu çıktısı veya bilet referansı<input className="my-2 block w-full rounded bg-coal-800 p-3" required maxLength={64} autoComplete="off" value={code} onChange={e=>{setCode(e.target.value);setConfirm(false);setMessage('');setName('');}}/></label><button type="submit" className="rounded bg-ice-500 p-3 text-coal-900">{pending?'Kontrol ediliyor…':'Girişi kaydet'}</button>
+ return <form className="mt-4" onSubmit={e=>{e.preventDefault();void run();}}><fieldset disabled={pending}><label>QR okuyucu çıktısı veya bilet referansı<input ref={inputRef} className="my-2 block w-full rounded bg-coal-800 p-3" required maxLength={64} autoComplete="off" value={code} onChange={e=>{setCode(e.target.value);setConfirm(false);setMessage('');setName('');}}/></label><button type="submit" className="rounded bg-ice-500 p-3 text-coal-900">{pending?'Kontrol ediliyor…':'Girişi kaydet'}</button>
  {admin&&<button type="button" className="ml-3 p-3 underline" onClick={()=>setConfirm(true)}>Bileti iptal et</button>}
  {confirm&&<div role="group" aria-label="Bilet iptal onayı"><p>Bilet kalıcı olarak iptal edilecek ve kontenjan serbest bırakılacak.</p><button type="button" className="p-3 underline" onClick={()=>void run(true)}>Evet, bileti iptal et</button><button type="button" className="p-3" onClick={()=>setConfirm(false)}>Vazgeç</button></div>}
  </fieldset>{message&&<p role="status" className="my-3">{message}{name?' — '+name:''}</p>}</form>;
