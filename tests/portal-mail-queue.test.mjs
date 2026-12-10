@@ -31,7 +31,7 @@ test('queue preserves legacy jobs, schedules existing reminders on activation an
   await activate(db);
   const [reminder] = await jobs(db);
   assert.equal(reminder.template_code, 'portal_task_reminder');
-  assert.equal(new Date(reminder.next_attempt_at).toISOString(), '2090-02-28T06:00:00.000Z');
+  assert.equal(new Date(reminder.next_attempt_at).toISOString(), '2090-02-28T17:00:00.000Z');
   assert.equal((await claim(db, reminder.id)).length, 0);
   assert.equal((await db.query("SELECT count(*)::int AS n FROM email_queue WHERE template_code='task_assigned'")).rows[0].n, 1);
   await db.exec("UPDATE tasks SET deadline=now()+interval '45 minutes'");
@@ -117,4 +117,30 @@ test('task notification defaults use the new CTA and preserve customized mail on
  assert.equal(after.find(r=>r.template_code==='portal_task_assigned').html_content,'<p>Customized {{task_name}}</p>');
  assert.deepEqual(after.find(r=>r.template_code==='portal_ticket_confirmed'),ticket);
  assert.equal(after.find(r=>r.template_code==='portal_task_reminder').html_content,rows.find(r=>r.template_code==='portal_task_reminder').html_content);
+});
+
+test('one reminder and overdue job per deadline, with protected claims and no duplicate after task edits', async t => {
+ const db=await setup(t);
+ await activate(db);
+ await addTask(db);
+ let rows=await jobs(db);
+ const reminder=rows.find(j=>j.template_code==='portal_task_reminder');
+ const overdue=rows.find(j=>j.template_code==='portal_task_overdue');
+ assert.ok(reminder&&overdue);
+ assert.equal(new Date(overdue.next_attempt_at).getTime()-new Date(reminder.next_attempt_at).getTime(),86400000);
+ assert.equal((await claim(db,overdue.id)).length,0);
+ await db.exec("UPDATE tasks SET title='Changed title'");
+ assert.equal((await jobs(db)).length,3);
+ await db.exec("UPDATE tasks SET deadline=now()-interval '1 minute'");
+ rows=await jobs(db);
+ const due=rows.find(j=>j.template_code==='portal_task_overdue'&&j.status==='pending');
+ assert.ok(due);
+ assert.equal(rows.filter(j=>j.template_code==='portal_task_reminder'&&j.status==='pending').length,0);
+ assert.equal((await claim(db,due.id)).length,1);
+ assert.equal((await claim(db,due.id)).length,0);
+ await db.query("UPDATE email_queue SET status='sent',delivery_claim_token=NULL WHERE id=$1",[due.id]);
+ await db.exec("UPDATE tasks SET title='Changed again'");
+ assert.equal((await jobs(db)).filter(j=>j.template_code==='portal_task_overdue'&&j.status==='pending').length,0);
+ await db.exec("UPDATE tasks SET deadline=now()+interval '2 hours'; UPDATE tasks SET status='completed'");
+ assert.equal((await jobs(db)).filter(j=>j.status==='pending').length,0);
 });
