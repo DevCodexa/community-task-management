@@ -1,4 +1,3 @@
-import { TaskViewportDialog } from './TaskViewportDialog';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   X, 
@@ -15,6 +14,7 @@ import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
 import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData } from '../../types/task';
 import { FullMember } from '../../types/member';
+import { TaskViewportDialog } from './TaskViewportDialog';
 
 interface TaskFormModalProps {
   isOpen: boolean;
