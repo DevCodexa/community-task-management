@@ -30,6 +30,10 @@ test('member can only start and submit their own task through the scoped RPC',as
   await asUser(db,'admin');await db.query("UPDATE tasks SET status='done' WHERE id=$1",[ids.a]);await db.query('SELECT archive_single_task($1)',[ids.a]);
   await asUser(db,'a');const archived=(await db.query('SELECT get_my_profile() AS p')).rows[0].p;assert.equal(archived.tasks[0].delivery_url,link);assert.equal(archived.tasks[0].archived,true);assert.equal(archived.score,10);
   await asUser(db,'admin');await db.query('SELECT restore_archived_task($1)',[ids.a]);assert.equal((await db.query('SELECT delivery_url FROM tasks WHERE id=$1',[ids.a])).rows[0].delivery_url,link);
+  await db.query("UPDATE tasks SET status='backlog' WHERE id=$1",[ids.a]);
+  await db.query('UPDATE tasks SET assignee_id=$1 WHERE id=$2',[ids.b,ids.a]);
+  await asUser(db,'b');const reassigned=(await db.query('SELECT get_my_profile() AS p')).rows[0].p;
+  assert.equal(reassigned.tasks.find(t=>t.id===ids.a).delivery_url,null);
   await db.exec("RESET ROLE; SET ROLE anon");await assert.rejects(transition(ids.a,'start'),e=>e.code==='42501');
  }finally{await db.close()}
 });
