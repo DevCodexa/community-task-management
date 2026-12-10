@@ -92,6 +92,6 @@ test('database errors are reported without any separate counter changes', async 
  assert.equal(calls[0].data[0].status,'backlog');
  const form=readFileSync(new URL('../src/components/tasks/TaskFormModal.tsx',import.meta.url),'utf8');
  assert.match(form,/task\?\.assignee_id === member.id && isActiveStatus\(task.status\)/);
- assert.match(form,/isActiveStatus\(formData.status\) && !alreadyActive/);
+ assert.match(form,/isActiveStatus\(formData.status \?\? 'backlog'\) && !alreadyActive/);
  assert.match(form,/member.total_tasks \?\? 3/);
  });
