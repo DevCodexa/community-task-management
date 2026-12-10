@@ -19,7 +19,7 @@ export function TaskViewportDialog({label,onClose,children}:{label:string;onClos
   return createPortal(
     <dialog ref={ref} aria-label={label} onCancel={e=>{e.preventDefault();onClose();}}
       className="fixed inset-0 z-[70] m-0 h-[100dvh] w-full max-h-none max-w-none overflow-hidden bg-transparent p-0 text-[var(--text-primary)] backdrop:bg-black/70">
-      <div className="relative flex h-full items-start justify-center overflow-hidden p-3 pt-4 sm:pt-8">
+      <div className="relative flex h-full min-h-0 items-center justify-center overflow-hidden p-2 sm:p-4">
         <div className="absolute inset-0" aria-hidden="true" onClick={onClose}/>
         {children}
       </div>
