@@ -37,6 +37,7 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
     deadline: '',
     image_url: '',
       resource_url: '',
+      requires_delivery_link: false,
     points: 1,
     assignee_id: '',
     status: 'backlog'
@@ -59,6 +60,7 @@ const [members, setMembers] = useState<FullMember[]>([]);
           deadline: task.deadline || '',
           image_url: task.image_url || '',
           resource_url: task.resource_url || '',
+          requires_delivery_link: task.requires_delivery_link ?? false,
           points: task.points,
           assignee_id: task.assignee_id || '',
           status: task.status
@@ -106,6 +108,7 @@ const fetchMembers = async () => {
       deadline: '',
       image_url: '',
       resource_url: '',
+      requires_delivery_link: false,
       points: 1,
       assignee_id: '',
       status: 'backlog'
@@ -195,6 +198,7 @@ const fetchMembers = async () => {
           <label className="block text-silver-200">Görev / anket bağlantısı (HTTPS)
             <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
           </label>
+          <label className="flex items-center gap-2 text-silver-200 text-sm"><input type="checkbox" checked={formData.requires_delivery_link??false} onChange={e=>setFormData({...formData,requires_delivery_link:e.target.checked})}/> Üye tamamladığında HTTPS teslim bağlantısı zorunlu olsun</label>
           {error && (
             <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
