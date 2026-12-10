@@ -1,4 +1,3 @@
-import { TaskViewportDialog } from './TaskViewportDialog';
 import React from 'react';
 import { 
   X, 
@@ -13,6 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { FullTask, TaskStatus, isOverdue, isLateCompleted } from '../../types/task';
+import { TaskViewportDialog } from './TaskViewportDialog';
 
 interface TaskDetailsModalProps {
   isOpen: boolean;
