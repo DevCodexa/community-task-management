@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import './task-status-select.css';
 import { 
   X, 
   Save, 
@@ -309,7 +310,8 @@ const fetchMembers = async () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({...formData, status: e.target.value as TaskStatus})}
-                className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/50 transition-all"
+                aria-label="Durum"
+                className="task-status-select w-full px-3 py-2.5 rounded-lg border text-sm transition-all"
               >
                 {TASK_STATUS_VALUES.map(status => (
                   <option key={status} value={status}>
