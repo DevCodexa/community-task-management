@@ -8,7 +8,7 @@ import {
   isOverdue, 
   isLateCompleted 
 } from '../../types/task';
-import { getTasks,  updateTask as supabaseUpdateTask, deleteTask as supabaseDeleteTask, getMembersTaskCounts } from '../../lib/supabaseTasks';
+import { getTasks,  updateTask as supabaseUpdateTask, deleteTask as supabaseDeleteTask } from '../../lib/supabaseTasks';
 import { Clock, Calendar, Edit3, Trash2, Eye, AlertTriangle, Star } from 'lucide-react';
 import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
@@ -43,7 +43,6 @@ export const KanbanBoard: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [viewedTask, setViewedTask] = useState<FullTask | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [memberTaskCounts, setMemberTaskCounts] = useState<Record<string, number>>({});
 
 useEffect(() => {
     console.log('Kanban useEffect:', {isAuthenticated, authLoading});
@@ -52,19 +51,6 @@ useEffect(() => {
       fetchTasks();
     }
   }, [isAuthenticated, authLoading]);
-
-  // Fetch task counts for all members with tasks
-  const fetchMemberTaskCounts = async () => {
-    try {
-      const memberIds = [...new Set(tasks.map(t => t.assignee_id).filter(Boolean))] as string[];
-      if (memberIds.length > 0) {
-        const counts = await getMembersTaskCounts(memberIds);
-        setMemberTaskCounts(counts);
-      }
-    } catch (err) {
-      console.error('Üye görev sayıları yüklenemedi:', err);
-    }
-  };
 
 const fetchTasks = async () => {
     console.log('fetchTasks called');
@@ -77,7 +63,6 @@ const fetchTasks = async () => {
       console.log('getTasks data:', data ? data.length : 0);
       setTasks(data || []);
       groupTasks(data || []);
-      await fetchMemberTaskCounts();
     } catch (error: any) {
       console.error('fetchTasks error:', error);
       setError(error.message || 'Görevler yüklenirken hata oluştu. Lütfen sayfayı yenileyin.');
@@ -156,26 +141,14 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
       }
     }
 
-    // KAPASİTE KONTROLÜ (YENİ):
-    // Eğer görev atanmış bir üyeye aitse ve üyenin kapasitesi doluysa, 
-    // görevi başlatma/in progress'e alamaz
-    if (task.assignee_id && ['started', 'in_progress'].includes(columnId)) {
-      const currentCount = memberTaskCounts[task.assignee_id] || 0;
-      const maxCapacity = 4;
-      
-      if (currentCount >= maxCapacity) {
-        // Üye kapasitesi dolu - işlemi reddet
-        window.alert(`Bu üye yeni görev kabul edemez. Mevcut işlerini bitirmesi veya iptal etmesi gerekiyor.\n\nMevcut Yük: ${currentCount}/${maxCapacity}`);
-        return;
-      }
-    }
-
+    // Capacity is checked atomically by the database trigger.
     // Normal akış: Status güncelle
     try {
+      setMutationError(null);
       await supabaseUpdateTask(task.id, { status: columnId });
       await fetchTasks();
     } catch (error) {
-      console.error('Görev güncellenemedi:', error);
+      setMutationError(error instanceof Error ? error.message : 'Görev güncellenemedi.');
     }
   };
 
