@@ -7,13 +7,13 @@ ALTER TABLE public.archived_tasks ADD CONSTRAINT archive_delivery_url_valid CHEC
 
 -- A reopened/reassigned task must never expose a prior member's submitted URL.
 CREATE FUNCTION private.clear_stale_task_delivery() RETURNS trigger
-LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 BEGIN
  IF OLD.assignee_id IS DISTINCT FROM NEW.assignee_id OR
     (OLD.status::text IN ('completed','done') AND NEW.status::text IN ('backlog','started','in_progress'))
  THEN NEW.delivery_url:=NULL; END IF;
  RETURN NEW;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION private.clear_stale_task_delivery() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER clear_stale_task_delivery BEFORE UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION private.clear_stale_task_delivery();
 
