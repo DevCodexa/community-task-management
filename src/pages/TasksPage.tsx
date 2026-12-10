@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutList, Kanban, Plus, Trash } from 'lucide-react';
+import { BacklogView } from '../components/tasks/BacklogView';
 import { TaskTable } from '../components/tasks/TaskTable';
 import { TaskFormModal } from '../components/tasks/TaskFormModal';
 import { TaskDetailsModal } from '../components/tasks/TaskDetailsModal';
 import { KanbanBoard } from '../components/kanban/KanbanBoard';
 import { useUserProfile } from '../context/UserProfileContext';
 import { FullTask } from '../types/task';
-import { getTasks, deleteTask } from '../lib/supabaseTasks';
+import { getTasks, deleteTask, updateTask } from '../lib/supabaseTasks';
 import { ArchivedTaskTable } from '../components/tasks/ArchivedTaskTable';
 import { getArchivedTasks } from '../lib/supabaseTasksArchive';
 import { ArchivedTask } from '../types/taskArchive';
@@ -28,6 +29,8 @@ export const TasksPage: React.FC = () => {
 const TaskManagement: React.FC = () => {
   const [tasks, setTasks] = useState<FullTask[]>([]);
   const [loading, setLoading] = useState(true);
+  const [taskError,setTaskError]=useState<string|null>(null);
+  const [kanbanRefresh,setKanbanRefresh]=useState(0);
   const [archivedTasks, setArchivedTasks] = useState<ArchivedTask[]>([]);
   const [archiveLoading, setArchiveLoading] = useState(false);
 
@@ -37,7 +40,7 @@ const TaskManagement: React.FC = () => {
   const [archiveTotal, setArchiveTotal] = useState(0);
 
 
-  const [viewMode, setViewMode] = useState<'table' | 'kanban' | 'archive'>('kanban');
+  const [viewMode, setViewMode] = useState<'table' | 'kanban' | 'archive' | 'backlog'>('kanban');
 
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -51,10 +54,16 @@ const TaskManagement: React.FC = () => {
   const fetchTasks = async () => {
     setLoading(true);
     try {
-      const { data } = await getTasks();
-      setTasks(data || []);
+      setTaskError(null);
+      const all:FullTask[]=[];
+      for(let page=1;;page++){
+        const response=await getTasks({page,limit:100,sortBy:'id',sortOrder:'asc'});
+        all.push(...response.data);
+        if(!response.hasNext)break;
+      }
+      setTasks(all);
     } catch (error) {
-      console.error('Görevler yüklenemedi:', error);
+      setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
     } finally {
       setLoading(false);
     }
@@ -100,7 +109,14 @@ const TaskManagement: React.FC = () => {
 
   const handleFormSuccess = () => {
     fetchTasks();
+    setKanbanRefresh(v=>v+1);
   };
+  const startBacklog=async(task:FullTask)=>{
+    if(task.status!=='backlog'||!task.assignee_id)return;
+    try{setTaskError(null);await updateTask(task.id,{status:'started'});handleFormSuccess();}
+    catch(error){setTaskError(error instanceof Error?error.message:'Görev başlatılamadı.');}
+  };
+  useEffect(()=>{if(viewMode==='backlog'||viewMode==='table')void fetchTasks()},[viewMode]);
 
   const handleDelete = async (id: string) => {
     if (deleteInFlight.current) return;
@@ -133,10 +149,10 @@ const handleViewTask = (task: FullTask) => {
             Görev Yönetimi
           </h1>
           <p className="mt-2 text-xl text-silver-500">
-            {viewMode === 'kanban' ? 'Kanban görünümü' : 'Tablo görünümü'}
+            {viewMode === 'kanban' ? 'Kanban görünümü' : viewMode === 'backlog' ? 'Backlog görünümü' : viewMode === 'archive' ? 'Arşiv görünümü' : 'Tablo görünümü'}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={handleAdd}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all"
@@ -144,7 +160,8 @@ const handleViewTask = (task: FullTask) => {
             <Plus className="h-4 w-4" />
             Yeni Görev
           </button>
-          <div className="flex bg-white/5 border border-white/10 rounded-xl p-1">
+          <div className="flex flex-wrap bg-white/5 border border-white/10 rounded-xl p-1">
+            <button type="button" onClick={()=>setViewMode('backlog')} aria-pressed={viewMode==='backlog'} className={`p-2 rounded-lg text-xs font-medium ${viewMode==='backlog'?'bg-[var(--accent)] text-white':'text-silver-400'}`}>Backlog</button>
             <button
               onClick={() => setViewMode('kanban')}
               className={`p-2 rounded-lg transition-all flex items-center gap-1 ${
@@ -185,7 +202,9 @@ const handleViewTask = (task: FullTask) => {
       <div className="glass-card rounded-3xl p-1">
         <div className="bg-coal-800/50 rounded-2xl overflow-hidden">
           {viewMode === 'kanban' ? (
-            <KanbanBoard />
+            <KanbanBoard refreshTrigger={kanbanRefresh} />
+          ) : viewMode === 'backlog' ? (
+            <BacklogView tasks={tasks} loading={loading} error={taskError} onEdit={handleEdit} onStart={startBacklog}/>
           ) : viewMode === 'table' ? (
             <TaskTable
               tasks={tasks}
