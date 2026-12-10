@@ -1,0 +1,26 @@
+import { useEffect, useState } from 'react';
+import type { FullTask } from '../../types/task';
+
+export function BacklogView({tasks,loading,onEdit,onStart,error}:{tasks:FullTask[];loading:boolean;onEdit:(task:FullTask)=>void;onStart:(task:FullTask)=>Promise<void>;error:string|null}){
+  const [search,setSearch]=useState('');
+  const [page,setPage]=useState(1);
+  const [starting,setStarting]=useState<string|null>(null);
+  const filtered=tasks.filter(task=>task.status==='backlog'&&`${task.title} ${task.description??''}`.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')));
+  const pages=Math.max(1,Math.ceil(filtered.length/10));
+  useEffect(()=>{if(page>pages)setPage(pages)},[page,pages]);
+  return <section aria-label="Backlog" className="p-4 sm:p-6 space-y-4">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="text-lg font-semibold text-silver-100">Backlog ({filtered.length})</h2><p className="text-sm text-silver-500">Atanmış veya atanmamış, henüz başlamamış görevler.</p></div>
+      <input aria-label="Backlog görev ara" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder="Görev ara…" className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-[var(--text-primary)]"/>
+    </header>
+    {error&&<p role="alert" className="text-red-400">{error}</p>}
+    {loading?<p role="status">Yükleniyor…</p>:filtered.length===0?<p className="py-8 text-silver-500">Backlog'da görev bulunamadı.</p>:<ul className="divide-y divide-[var(--border-color)] rounded-xl border border-[var(--border-color)]">
+      {filtered.slice((page-1)*10,page*10).map(task=><li key={task.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="min-w-0 flex-1"><h3 className="font-semibold text-silver-100 break-words">{task.title}</h3><p className="line-clamp-2 text-sm text-silver-500 break-words">{task.description||'Açıklama yok'}</p><p className="text-xs text-silver-400 mt-1">{task.members?.name??(task.assignee_id?'Atanmış üye':'Atanmamış')}</p></div>
+        <div className="flex flex-wrap gap-2"><button type="button" disabled={!!starting} onClick={()=>onEdit(task)} className="rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm">Düzenle / Ata</button>
+          <button type="button" disabled={!!starting||!task.assignee_id} title={!task.assignee_id?'Önce bir üye atayın':undefined} onClick={async()=>{setStarting(task.id);try{await onStart(task)}finally{setStarting(null)}}} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-sm disabled:opacity-50">{starting===task.id?'Başlatılıyor…':'Başlat'}</button></div>
+      </li>)}
+    </ul>}
+    <nav aria-label="Backlog sayfaları" className="flex items-center justify-end gap-3 text-sm"><button type="button" disabled={page===1} onClick={()=>setPage(p=>p-1)} className="disabled:opacity-40">Önceki</button><span>{page} / {pages}</span><button type="button" disabled={page>=pages} onClick={()=>setPage(p=>p+1)} className="disabled:opacity-40">Sonraki</button></nav>
+  </section>
+}

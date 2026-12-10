@@ -14,11 +14,10 @@ import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
 
 const COLUMNS = [
-  { id: 'backlog', title: 'Beklemede', color: 'gray' },
   { id: 'started', title: 'Başlandı', color: 'yellow' },
   { id: 'in_progress', title: 'Devam Ediyor', color: 'orange' },
   { id: 'completed', title: 'Tamamlandı', color: 'green' },
-  { id: 'done', title: 'Bitti', color: 'emerald' },
+  { id: 'done', title: 'Bitti / Arşiv', color: 'emerald' },
 ] as const;
 
 const STATUS_BADGE_CLASSES: Record<TaskStatus, string> = {
@@ -29,7 +28,7 @@ const STATUS_BADGE_CLASSES: Record<TaskStatus, string> = {
   done: 'bg-emerald-500/20 text-emerald-400 ring-emerald-500/30',
 };
 
-export const KanbanBoard: React.FC = () => {
+export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=0}) => {
   const { isAuthenticated, isLoading: authLoading } = useUserProfile();
   
   const [tasks, setTasks] = useState<FullTask[]>([]);
@@ -50,16 +49,21 @@ useEffect(() => {
       console.log('Auth OK - fetching tasks');
       fetchTasks();
     }
-  }, [isAuthenticated, authLoading]);
+  }, [isAuthenticated, authLoading, refreshTrigger]);
 
 const fetchTasks = async () => {
     console.log('fetchTasks called');
     try {
       setLoading(true);
       setError(null);
-      const response = await getTasks();
-      console.log('getTasks response:', response);
-      const data = response.data;
+      const data:FullTask[]=[];
+      for(const column of COLUMNS){
+        for(let page=1;;page++){
+          const response=await getTasks({status:column.id,page,limit:100,sortBy:'id',sortOrder:'asc'});
+          data.push(...response.data.filter(task=>task.status===column.id));
+          if(!response.hasNext)break;
+        }
+      }
       console.log('getTasks data:', data ? data.length : 0);
       setTasks(data || []);
       groupTasks(data || []);
@@ -193,6 +197,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
   return (
     <>
       {mutationError && <p role="alert" className="mb-4 text-sm text-red-400">{mutationError}</p>}
+      <p className="mb-3 text-sm text-silver-500">Henüz başlamamış işler Backlog görünümündedir. Bitti / Arşiv son adımdır.</p>
       <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
         {COLUMNS.map((column) => {
           const colTasks = columns[column.id] || [];
