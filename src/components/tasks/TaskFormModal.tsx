@@ -93,7 +93,7 @@ const fetchMembers = async () => {
     const currentTaskCount = member.active_tasks ?? 0;
     const limit = member.total_tasks ?? 3;
     const alreadyActive = task?.assignee_id === member.id && isActiveStatus(task.status);
-    const isAtCapacity = isActiveStatus(formData.status) && !alreadyActive && currentTaskCount >= limit;
+    const isAtCapacity = isActiveStatus(formData.status ?? 'backlog') && !alreadyActive && currentTaskCount >= limit;
     return { ...member, currentTaskCount, limit, isAtCapacity };
   }), [members, task, formData.status]);
 
