@@ -79,7 +79,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
     <TaskViewportDialog label={'Görev Detayları'} onClose={onClose}>
       
       {/* Modal Container */}
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 flex flex-col overflow-hidden">
+      <div className="task-dialog-surface relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 flex flex-col overflow-hidden">
         
         {/* Header */}
         <div className="shrink-0 z-10 bg-coal-900/80 border-b border-white/10 p-3 sm:p-4 backdrop-blur-xl">
