@@ -21,12 +21,13 @@ function loadPage(deleteTask, role = 'Admin') {
     'react': React,
     'react/jsx-runtime': require('react/jsx-runtime'),
     'lucide-react': new Proxy({}, { get: () => empty }),
+    '../components/tasks/BacklogView': { BacklogView: empty },
     '../components/tasks/TaskTable': { TaskTable: ({ onDelete }) => React.createElement('button', { onClick: () => onDelete('task-1') }, 'Tablodan sil') },
     '../components/tasks/TaskFormModal': { TaskFormModal: empty },
     '../components/tasks/TaskDetailsModal': { TaskDetailsModal: empty },
     '../components/kanban/KanbanBoard': { KanbanBoard: empty },
     '../components/tasks/ArchivedTaskTable': { ArchivedTaskTable: empty },
-    '../lib/supabaseTasks': { getTasks: async () => ({ data: [] }), deleteTask },
+    '../lib/supabaseTasks': { getTasks: async () => ({ data: [] }), deleteTask, updateTask: async()=>{} },
     '../lib/supabaseTasksArchive': { getArchivedTasks: async () => ({ data: [], total: 0 }) },
     '../lib/supabaseTasksRestore': { restoreArchivedTaskToDone: async () => {} },
   };
@@ -78,3 +79,10 @@ for (const role of ['Member', 'Leader', null]) {
     await act(async () => view.unmount());
   });
 }
+
+ test('Backlog is separate and only explicit start changes its status',()=>{
+ const page=readFileSync(new URL('../src/pages/TasksPage.tsx',import.meta.url),'utf8');
+ const board=readFileSync(new URL('../src/components/kanban/KanbanBoard.tsx',import.meta.url),'utf8');
+ const backlog=readFileSync(new URL('../src/components/tasks/BacklogView.tsx',import.meta.url),'utf8');
+ assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.doesNotMatch(board,/\{ id: 'backlog', title:/);assert.match(board,/status:column.id/);
+ });
