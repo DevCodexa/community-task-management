@@ -17,6 +17,8 @@ export interface ArchivedTask {
   // Legacy timestamp is retained for audit, not completion timing.
   completed_at: string | null;
   resource_url: string | null;
+  requires_delivery_link?: boolean;
+  delivery_url?: string | null;
   done_completed_at: string | null;
   done_completed_by: string | null;
   done_completed_by_name?: string | null;
