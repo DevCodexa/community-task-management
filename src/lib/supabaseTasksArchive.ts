@@ -32,7 +32,7 @@ export const getArchivedTasks = async (params?: {
     .select(
       `
       id, title, description, deadline, image_url, points, assignee_id, status,
-      created_at, updated_at, completed_at, resource_url,
+      created_at, updated_at, completed_at, resource_url, requires_delivery_link, delivery_url,
       done_completed_at, done_completed_by,
       archived_at, archived_reason,
       assignee:members(name, avatar, comm_title),
@@ -64,6 +64,8 @@ export const getArchivedTasks = async (params?: {
     updated_at: t.updated_at,
     completed_at: t.completed_at,
     resource_url: t.resource_url,
+    requires_delivery_link: t.requires_delivery_link,
+    delivery_url: t.delivery_url,
     done_completed_at: t.completed_at,
     done_completed_by: t.done_completed_by,
     archived_at: t.archived_at,
