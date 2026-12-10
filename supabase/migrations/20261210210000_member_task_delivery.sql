@@ -5,6 +5,18 @@ ALTER TABLE public.archived_tasks ADD COLUMN requires_delivery_link boolean NOT 
 ALTER TABLE public.tasks ADD CONSTRAINT task_delivery_url_valid CHECK(public.valid_task_resource_url(delivery_url));
 ALTER TABLE public.archived_tasks ADD CONSTRAINT archive_delivery_url_valid CHECK(public.valid_task_resource_url(delivery_url));
 
+-- A reopened/reassigned task must never expose a prior member's submitted URL.
+CREATE FUNCTION private.clear_stale_task_delivery() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+BEGIN
+ IF OLD.assignee_id IS DISTINCT FROM NEW.assignee_id OR
+    (OLD.status::text IN ('completed','done') AND NEW.status::text IN ('backlog','started','in_progress'))
+ THEN NEW.delivery_url:=NULL; END IF;
+ RETURN NEW;
+END $;
+REVOKE ALL ON FUNCTION private.clear_stale_task_delivery() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER clear_stale_task_delivery BEFORE UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION private.clear_stale_task_delivery();
+
 -- Existing guard executes after the completion timestamp trigger. Allow its derived
 -- timestamp and the submitted URL only for the explicitly scoped self transition.
 CREATE OR REPLACE FUNCTION public.guard_task_updates() RETURNS trigger
