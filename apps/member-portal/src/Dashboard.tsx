@@ -7,6 +7,7 @@ import { TaskDelivery } from './TaskDelivery';
 
 function safePhoto(value?: string | null) {
   if (!value) return null;
+  if (/^\/avatars\/(cat|robot|fox|owl|frog|bear)\.svg$/.test(value)) return value;
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; }
   catch { return null; }
 }
