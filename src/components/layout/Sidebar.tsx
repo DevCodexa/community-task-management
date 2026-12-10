@@ -116,11 +116,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
                   </h2>
                 ) : (
                   <h2 className="font-display text-sm font-bold tracking-tight leading-tight" style={{ color: 'var(--text-primary)' }}>
-                    Topluluk
+                    Zentra Work
                   </h2>
                 )}
                 <p className="text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>
-                  {settings.app_subtitle || 'Görev Yönetimi'}
+                  {settings.app_subtitle || 'Turkish Tech Community'}
                 </p>
 
               </motion.div>
