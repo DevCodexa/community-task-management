@@ -179,9 +179,9 @@ const fetchMembers = async () => {
 
   return (
     <TaskViewportDialog label={task ? 'Görev Düzenle' : 'Yeni Görev'} onClose={onClose}>
-      <div className="relative w-full max-w-2xl mx-auto rounded-2xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 overflow-hidden flex flex-col">
+      <div className="task-dialog-surface relative w-full max-w-2xl mx-auto rounded-2xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="shrink-0 bg-coal-900/50 border-b border-white/5 p-3 sm:p-4 backdrop-blur-xl z-10">
+        <div className="shrink-0 bg-coal-900/50 task-dialog-divider border-b border-white/5 p-3 sm:p-4 backdrop-blur-xl z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-emerald-600/10 border border-emerald-500/20">
@@ -357,7 +357,7 @@ const fetchMembers = async () => {
 
           </div>
           {/* Submit — outside the scroll area */}
-          <div className="flex shrink-0 flex-wrap items-center gap-2 p-2 sm:p-3 border-t border-white/10 bg-coal-900">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 p-2 sm:p-3 task-dialog-divider border-t border-white/10 bg-coal-900">
             <button
               type="button"
               onClick={onClose}
