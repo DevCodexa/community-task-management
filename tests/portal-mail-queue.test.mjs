@@ -99,3 +99,22 @@ test('confirmed attendee receives an owner-only ticket selector, and revocation 
   await db.query("UPDATE event_tickets SET state='revoked' WHERE id=$1", [ticket.id]);
   assert.equal((await claim(db, records[0].id)).length, 0);
 });
+
+test('task notification defaults use the new CTA and preserve customized mail on migration replay', async t => {
+ const db=await setup(t);
+ const templates=async()=> (await db.query("SELECT template_code,html_content FROM email_templates WHERE template_code IN ('portal_task_assigned','portal_task_reminder','portal_ticket_confirmed') ORDER BY template_code")).rows;
+ const rows=await templates();
+ for(const row of rows.filter(r=>r.template_code.startsWith('portal_task_'))){
+  assert.match(row.html_content,/teslim tarihiniz:/);
+  assert.match(row.html_content,/href="\{\{portal_url\}\}">Göreve git/);
+  for(const key of ['member_name','task_name','deadline','portal_url']) assert.ok(row.html_content.includes('{{'+key+'}}'));
+ }
+ const ticket=rows.find(r=>r.template_code==='portal_ticket_confirmed');
+ await db.exec("UPDATE email_templates SET html_content='<p>Customized {{task_name}}</p>' WHERE template_code='portal_task_assigned'");
+ const migration=await readFile(new URL('../supabase/migrations/20261210140843_task_notification_copy.sql',import.meta.url),'utf8');
+ await db.exec(migration);
+ const after=await templates();
+ assert.equal(after.find(r=>r.template_code==='portal_task_assigned').html_content,'<p>Customized {{task_name}}</p>');
+ assert.deepEqual(after.find(r=>r.template_code==='portal_ticket_confirmed'),ticket);
+ assert.equal(after.find(r=>r.template_code==='portal_task_reminder').html_content,rows.find(r=>r.template_code==='portal_task_reminder').html_content);
+});
