@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FullTask } from '../../types/task';
 
 export function BacklogView({tasks,loading,onEdit,onStart,error}:{tasks:FullTask[];loading:boolean;onEdit:(task:FullTask)=>void;onStart:(task:FullTask)=>Promise<void>;error:string|null}){
