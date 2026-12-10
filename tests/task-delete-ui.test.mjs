@@ -10,22 +10,24 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const empty = () => null;
 
-function loadPage(deleteTask) {
+function loadPage(deleteTask, role = 'Admin') {
   const source = readFileSync(new URL('../src/pages/TasksPage.tsx', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   const exports = {};
   const dependencies = {
+    '../context/UserProfileContext': { useUserProfile: () => ({ profile: role ? { system_role: role } : null, isLoading: false }) },
     'react': React,
     'react/jsx-runtime': require('react/jsx-runtime'),
     'lucide-react': new Proxy({}, { get: () => empty }),
+    '../components/tasks/BacklogView': { BacklogView: empty },
     '../components/tasks/TaskTable': { TaskTable: ({ onDelete }) => React.createElement('button', { onClick: () => onDelete('task-1') }, 'Tablodan sil') },
     '../components/tasks/TaskFormModal': { TaskFormModal: empty },
     '../components/tasks/TaskDetailsModal': { TaskDetailsModal: empty },
     '../components/kanban/KanbanBoard': { KanbanBoard: empty },
     '../components/tasks/ArchivedTaskTable': { ArchivedTaskTable: empty },
-    '../lib/supabaseTasks': { getTasks: async () => ({ data: [] }), deleteTask },
+    '../lib/supabaseTasks': { getTasks: async () => ({ data: [] }), deleteTask, updateTask: async()=>{} },
     '../lib/supabaseTasksArchive': { getArchivedTasks: async () => ({ data: [], total: 0 }) },
     '../lib/supabaseTasksRestore': { restoreArchivedTaskToDone: async () => {} },
   };
@@ -64,3 +66,23 @@ test('table deletion requires confirmation, prevents repeats, and shows failures
   assert.ok(findButton('Sil'));
   await act(async () => { view.unmount(); });
 });
+
+for (const role of ['Member', 'Leader', null]) {
+  test(`management task controls are unavailable for ${role}`, async () => {
+    let calls = 0;
+    const Page = loadPage(() => { calls++; }, role);
+    let view;
+    await act(async () => { view = create(React.createElement(Page)); });
+    assert.equal(view.root.findAllByType('button').length, 0);
+    assert.match(JSON.stringify(view.toJSON()), /Kullanıcı paneline git/);
+    assert.equal(calls, 0);
+    await act(async () => view.unmount());
+  });
+}
+
+ test('Backlog is separate and only explicit start changes its status',()=>{
+ const page=readFileSync(new URL('../src/pages/TasksPage.tsx',import.meta.url),'utf8');
+ const board=readFileSync(new URL('../src/components/kanban/KanbanBoard.tsx',import.meta.url),'utf8');
+ const backlog=readFileSync(new URL('../src/components/tasks/BacklogView.tsx',import.meta.url),'utf8');
+ assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.doesNotMatch(board,/\{ id: 'backlog', title:/);assert.match(board,/status:column.id/);
+ });

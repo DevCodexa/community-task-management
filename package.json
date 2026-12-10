@@ -6,17 +6,23 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "lint": "eslint src api apps/member-portal/src",
     "typecheck": "tsc --noEmit",
     "test:notifications": "node --import tsx --test tests/notification-state.test.mjs tests/notification-center.test.tsx",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:portal": "vite --config apps/member-portal/vite.config.ts",
+    "build:portal": "vite build --config apps/member-portal/vite.config.ts",
+    "typecheck:portal": "tsc --noEmit -p apps/member-portal/tsconfig.json",
+    "test:portal": "node --import tsx --test tests/portal-*.test.*"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.294.0",
+    "qrcode-generator": "2.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.21.0",
+    "react-router-dom": "7.18.7",
     "recharts": "^2.10.3"
   },
   "devDependencies": {
@@ -25,11 +31,14 @@
     "@types/react-dom": "^18.2.17",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.16",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "postcss": "^8.4.32",
     "react-test-renderer": "18.3.1",
     "tailwindcss": "^3.4.0",
     "tsx": "4.22.3",
     "typescript": "^5.2.2",
+    "typescript-eslint": "8.72.2",
     "vite": "^5.4.0"
   }
 }

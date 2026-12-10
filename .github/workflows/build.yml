@@ -24,8 +24,13 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Check frontend TypeScript
         run: npm run typecheck
+      - name: Lint frontend and API code
+        run: npm run lint
       - run: npm run test:notifications
       - run: npm run build
+      - run: npm run typecheck:portal
+      - run: npm run test:portal
+      - run: npm run build:portal
       - run: node --test tests/supabase-config.test.mjs
       - run: node --test tests/event-staff.test.mjs
       - run: node --test tests/event-delete-ui.test.mjs
@@ -34,6 +39,7 @@ jobs:
       - run: node --test tests/private-community-rls.test.mjs
       - run: node --test tests/self-profile-rls.test.mjs
       - run: node --test tests/self-profile-ui.test.mjs
+      - run: node --test tests/user-profile-session.test.mjs
       - run: node --test tests/speaker-mutations.test.mjs
 
   email-worker:
