@@ -67,3 +67,24 @@ test('announcement delete blocks repeat clicks, displays safe errors and allows 
   assert.equal(view.root.findByProps({ role: 'status' }).children.join(''), 'Duyuru silindi.');
   await act(async () => { view.unmount(); });
 });
+
+test('create refreshes card and table without reloading the page',async()=>{
+ let rows=[{id:'old',title:'Old'}];
+ const service={getAnnouncements:async()=>({data:rows,totalPages:1}),deleteAnnouncement:async()=>{}};
+ const {AnnouncementsPage}=load('../src/pages/AnnouncementsPage.tsx',{
+ react:React,'react/jsx-runtime':require('react/jsx-runtime'),'lucide-react':new Proxy({},{get:()=>empty}),
+ '../types/event':{EVENT_TYPE_VALUES:[],EVENT_TYPE_LABELS:{}},'../lib/supabaseAnnouncements':service,
+ '../components/announcements/AnnouncementFormModal':{AnnouncementFormModal:({isOpen,onSuccess})=>isOpen?React.createElement('button',{onClick:()=>{rows=[{id:'new',title:'New'},...rows];onSuccess()}},'Save fixture'):null},
+ '../components/announcements/AnnouncementDetailsModal':{AnnouncementDetailsModal:empty},
+ '../components/announcements/AnnouncementCard':{AnnouncementCard:({announcement})=>React.createElement('span',null,announcement.title)},
+ '../components/announcements/AnnouncementTable':{AnnouncementTable:({announcements})=>React.createElement('div',null,announcements.map(x=>x.title).join(','))}
+ });
+ let view;await act(async()=>{view=create(React.createElement(AnnouncementsPage))});
+ const btn=text=>view.root.findAllByType('button').find(b=>b.children.includes(text));
+ await act(async()=>btn('Yeni Duyuru').props.onClick());
+ await act(async()=>btn('Save fixture').props.onClick());
+ assert.match(JSON.stringify(view.toJSON()),/New/);
+ await act(async()=>btn('Tablo').props.onClick());assert.match(JSON.stringify(view.toJSON()),/New,Old/);
+ await act(async()=>btn('Kart').props.onClick());assert.match(JSON.stringify(view.toJSON()),/New/);
+ await act(async()=>view.unmount());
+});
