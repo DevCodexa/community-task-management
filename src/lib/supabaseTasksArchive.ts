@@ -31,12 +31,9 @@ export const getArchivedTasks = async (params?: {
     .from('archived_tasks')
     .select(
       `
-      id, title, description, deadline, image_url, points, assignee_id, status,
-      created_at, updated_at, completed_at, resource_url, requires_delivery_link, delivery_url,
-      done_completed_at, done_completed_by,
-      archived_at, archived_reason,
-      assignee:members(name, avatar, comm_title),
-      done_by:members(name, avatar, comm_title)
+      *,
+      assignee:members!archived_tasks_assignee_id_fkey(name, avatar, comm_title),
+      done_by:members!archived_tasks_done_completed_by_fkey(name, avatar, comm_title)
       `,
       { count: 'exact' }
     )
