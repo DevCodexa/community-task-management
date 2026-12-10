@@ -54,6 +54,7 @@ test('announcement delete blocks repeat clicks, displays safe errors and allows 
   });
   let view;
   await act(async () => { view = create(React.createElement(AnnouncementsPage)); });
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});
   const button = (text) => view.root.findAllByType('button').find((item) => item.children.includes(text));
   await act(async () => { button('Duyuruyu seç').props.onClick(); });
   await act(async () => { const confirm = button('Sil'); confirm.props.onClick(); confirm.props.onClick(); });
@@ -80,9 +81,11 @@ test('create refreshes card and table without reloading the page',async()=>{
  '../components/announcements/AnnouncementTable':{AnnouncementTable:({announcements})=>React.createElement('div',null,announcements.map(x=>x.title).join(','))}
  });
  let view;await act(async()=>{view=create(React.createElement(AnnouncementsPage))});
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});
  const btn=text=>view.root.findAllByType('button').find(b=>b.children.includes(text));
  await act(async()=>btn('Yeni Duyuru').props.onClick());
  await act(async()=>btn('Save fixture').props.onClick());
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});
  assert.match(JSON.stringify(view.toJSON()),/New/);
  await act(async()=>btn('Tablo').props.onClick());assert.match(JSON.stringify(view.toJSON()),/New,Old/);
  await act(async()=>btn('Kart').props.onClick());assert.match(JSON.stringify(view.toJSON()),/New/);
