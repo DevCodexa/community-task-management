@@ -267,6 +267,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             </div>
           </div>
 
+          {task.delivery_url && /^https:\/\/[^\s@\\]+$/i.test(task.delivery_url) && <div className="border-t border-[var(--border-color)] pt-3"><a className="underline text-silver-100 break-all" href={task.delivery_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Üyenin teslim bağlantısını aç ↗</a></div>}
           {/* Edit Navigation */}
           <div className="pt-4 border-t border-white/10">
             <button
