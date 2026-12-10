@@ -17,7 +17,7 @@ test('only administrators request the score table; errors can retry',async()=>{
  for(const role of ['Admin','Super Admin']) {
   let calls=0;const C=fixture(role,async()=>++calls===1?{error:{message:'offline'}}:{data:[{member_id:'a',member_name:'Member A',total_points:17,completed_tasks:2}],error:null});let view;
   await act(async()=>{view=create(React.createElement(C));});assert.match(JSON.stringify(view.toJSON()),/Puanlar yüklenemedi/);
-  await act(async()=>view.root.findByType('button').props.onClick());assert.match(JSON.stringify(view.toJSON()),/Member A/);assert.equal(view.root.findAllByType('td')[2].children[0],'17');
+  await act(async()=>view.root.findByType('button').props.onClick());assert.match(JSON.stringify(view.toJSON()),/Member A/);assert.equal(view.root.findAllByType('td')[2].findAllByType('span')[0].children[0],'17');
   await act(async()=>view.unmount());
  }
 });
