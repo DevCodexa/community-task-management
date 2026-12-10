@@ -6,8 +6,13 @@ import { Profile } from './Profile';
 import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
 import { Tickets } from './Tickets';
+import { SharedTask } from './SharedTask';
 
 export function App() {
+  if(window.location.pathname==='/task/view')return <SharedTask/>;
+  return <AuthenticatedApp/>;
+}
+function AuthenticatedApp() {
   const { user, loading, error } = usePortalSession();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
