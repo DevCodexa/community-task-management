@@ -80,7 +80,7 @@ export const AnnouncementsPage: React.FC = () => {
           }
         }
         if (generation !== requestGeneration.current) return;
-        setItems([...new Map(data.map(item=>[item.id,item])).values()]);
+        setItems(data.filter((item,index,all)=>all.findIndex(candidate=>candidate.id===item.id)===index));
         setTotalPages(Math.max(1,first.totalPages));
         if (viewMode==='card' && page>Math.max(1,first.totalPages)) setPage(Math.max(1,first.totalPages));
       } catch (e: any) {
@@ -89,7 +89,7 @@ export const AnnouncementsPage: React.FC = () => {
         if(generation===requestGeneration.current) setLoading(false);
       }
     })();
-    return () => { requestGeneration.current++; };
+    return () => { if (requestGeneration.current === generation) requestGeneration.current++; };
   }, [page, query, typeFilter, viewMode, limit, revision]);
 
   const refreshAfterMutation = () => {
