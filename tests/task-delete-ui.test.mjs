@@ -90,5 +90,5 @@ for (const role of ['Member', 'Leader', null]) {
  const page=readFileSync(new URL('../src/pages/TasksPage.tsx',import.meta.url),'utf8');
  const board=readFileSync(new URL('../src/components/kanban/KanbanBoard.tsx',import.meta.url),'utf8');
  const backlog=readFileSync(new URL('../src/components/tasks/BacklogView.tsx',import.meta.url),'utf8');
- assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.doesNotMatch(board,/\{ id: 'backlog', title:/);assert.match(board,/status:column.id/);
+ assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.match(board,/\{ id: 'backlog', title: 'Yapılacak \(To Do\)'/);assert.match(board,/column.id!=='backlog'\|\|!!task.assignee_id/);assert.match(board,/status:column.id/);
  });
