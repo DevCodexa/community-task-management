@@ -22,6 +22,7 @@ export interface ArchivedTask {
   done_completed_at: string | null;
   done_completed_by: string | null;
   done_completed_by_name?: string | null;
+  completion_actor_name?: string | null;
 
   // archive metadata
   archived_at: string;
