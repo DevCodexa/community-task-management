@@ -3,7 +3,8 @@ export function memberPortalUrl(input: unknown, development = false): string | n
   if (typeof input !== 'string' || !input.trim()) return null;
   try {
     const value = new URL(input.trim());
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(value.hostname);
+    const local = /^(localhost|.*\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/i.test(value.hostname);
+    if (local && !development) return null;
     if (value.protocol !== 'https:' && !(development && local && value.protocol === 'http:')) return null;
     if (value.username || value.password || value.search || value.hash) return null;
     // First release is a standalone origin, not an admin route/subpath.
