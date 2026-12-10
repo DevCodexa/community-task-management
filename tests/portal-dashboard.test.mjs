@@ -18,6 +18,7 @@ function modules(search = '', client = {}) {
       if(key==='react')return React;
       if(key==='react/jsx-runtime')return require(key);
       if(key==='./client')return {client};
+      if(key.endsWith('.css'))return {};
       if(key==='./Notes') return {Notes:()=>null};
       return load(key.replace('./',''));
     }}); return exports;
@@ -33,6 +34,7 @@ test('dashboard has separate task groups and no mutation controls; motion and se
  await act(async()=>{view=create(React.createElement(Dashboard,{data,onRefresh:()=>refreshes++}));});
  assert.match(JSON.stringify(view.toJSON()),/Anket sorularını değerlendir/);
  assert.equal(view.root.findAllByType('table').length,2);
+ assert.equal(view.root.findByType('dialog').props['aria-label'],'Görev detayı');
  assert.ok(view.root.findByProps({role:'img'}).props['aria-label'].includes('2 görev'));
  assert.doesNotMatch(JSON.stringify(view.toJSON()),/Görevi sil|Görevi düzenle|Görevi tamamla/);
  const checkbox=view.root.findByProps({type:'checkbox'});

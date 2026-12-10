@@ -13,6 +13,14 @@ import {
   ValidationResult,
 } from '../types/task';
 
+// Feature probe: existing task forms keep working during a code-first rollout.
+export const getTaskDeliveryCapability = async (): Promise<boolean> => {
+  try {
+    const { error } = await supabase.from('tasks').select('requires_delivery_link,delivery_url',{head:true}).limit(1);
+    return !error;
+  } catch { return false; }
+};
+
 // Re-export TaskFormData for components
 export type { TaskFormData } from '../types/task';
 

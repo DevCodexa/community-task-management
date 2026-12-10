@@ -30,6 +30,8 @@ export interface FullTask {
   image_url: string;
   completed_at?: string | null;
   resource_url?: string | null;
+  requires_delivery_link?: boolean;
+  delivery_url?: string | null;
   points: number;
   assignee_id: string | null;
   status: TaskStatus;
@@ -53,6 +55,8 @@ export interface TaskFormData {
   deadline?: string | null;
   image_url?: string;
   resource_url?: string | null;
+  requires_delivery_link?: boolean;
+  delivery_url?: string | null;
   points?: number;
   assignee_id?: string | null;
   status?: TaskStatus;

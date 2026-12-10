@@ -38,6 +38,7 @@ export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
+  const fetchGeneration=useRef(0);
   const [columns, setColumns] = useState<Record<TaskStatus, FullTask[]>>({} as any);
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -52,11 +53,20 @@ useEffect(() => {
     }
   }, [isAuthenticated, authLoading, refreshTrigger]);
 
-const fetchTasks = async () => {
+  // Read-only refresh also sees submissions made from another application.
+  useEffect(()=>{
+    if(!isAuthenticated||authLoading)return;
+    const refresh=()=>{if(document.visibilityState==='visible')void fetchTasks(true)};
+    const timer=window.setInterval(refresh,60_000);
+    window.addEventListener('focus',refresh);
+    return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);fetchGeneration.current++};
+  },[isAuthenticated,authLoading]);
+
+const fetchTasks = async (quiet=false) => {
+    const generation=++fetchGeneration.current;
     console.log('fetchTasks called');
     try {
-      setLoading(true);
-      setError(null);
+      if(!quiet){setLoading(true);setError(null);}
       const data:FullTask[]=[];
       for(const column of COLUMNS){
         for(let page=1;;page++){
@@ -66,13 +76,15 @@ const fetchTasks = async () => {
         }
       }
       console.log('getTasks data:', data ? data.length : 0);
-      setTasks(data || []);
-      groupTasks(data || []);
+      if(generation!==fetchGeneration.current)return;
+      const unique=[...new Map(data.map(task=>[task.id,task])).values()];
+      setTasks(unique);
+      groupTasks(unique);
     } catch (error: any) {
       console.error('fetchTasks error:', error);
-      setError(error.message || 'Görevler yüklenirken hata oluştu. Lütfen sayfayı yenileyin.');
+      if(generation===fetchGeneration.current&&!quiet)setError(error.message || 'Görevler yüklenirken hata oluştu. Lütfen sayfayı yenileyin.');
     } finally {
-      setLoading(false);
+      if(generation===fetchGeneration.current)setLoading(false);
     }
   };
 
@@ -182,7 +194,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
           <h3 className="text-lg font-semibold text-silver-100 mb-2">Veriler yüklenemedi</h3>
           <p className="text-silver-500 mb-4">{error}</p>
           <button 
-            onClick={fetchTasks}
+            onClick={()=>void fetchTasks()}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
           >
             Tekrar Dene
@@ -276,7 +288,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
           setSelectedTask(null);
         }}
         task={selectedTask}
-        onSuccess={fetchTasks}
+        onSuccess={()=>void fetchTasks()}
       />
 
       <TaskDetailsModal
