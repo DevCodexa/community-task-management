@@ -197,25 +197,25 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
   return (
     <>
       {mutationError && <p role="alert" className="mb-4 text-sm text-red-400">{mutationError}</p>}
-      <p className="mb-3 text-sm text-silver-500">Henüz başlamamış işler Backlog görünümündedir. Bitti / Arşiv son adımdır.</p>
-      <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
+      <p className="mb-3 text-sm text-silver-500">Henüz başlamamış işler Backlog görünümündedir. Bitti / Arşiv son adımdır. Uzun listeleri kolon içinde kaydırabilirsiniz.</p>
+      <div className="flex items-start gap-3 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
         {COLUMNS.map((column) => {
           const colTasks = columns[column.id] || [];
           return (
             <div
               key={column.id}
-              className="min-w-[250px] flex-shrink-0 bg-coal-800/50 border border-white/10 rounded-2xl p-6"
+              className="flex w-[min(85vw,320px)] shrink-0 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-4"
               onDragOver={onDragOver}
               onDrop={(e) => onDrop(e, column.id)}
             >
-              <div className="mb-6 flex items-center justify-between">
+              <div className="mb-3 flex shrink-0 items-center justify-between">
                 <h3 className="font-display text-lg font-bold text-silver-100">
                   {column.title} ({colTasks.length})
                 </h3>
                 <div className={`h-3 w-3 rounded-full bg-${column.color}-400`} />
               </div>
 
-              <div className="space-y-4 min-h-[200px]">
+              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[160px] max-h-[min(65dvh,680px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
                 <AnimatePresence mode="popLayout">
                   {colTasks.map((task) => (
                     <motion.div
@@ -228,7 +228,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                       // Tip hatasını çözmek için 'any' casting yapıyoruz
                       draggable
                       onDragStart={(e: any) => handleDragStart(e, task.id)}
-                      className={`group relative rounded-xl p-4 border border-white/20 bg-white/5 backdrop-blur-sm shadow-xl cursor-grab active:cursor-grabbing hover:border-white/40 transition-colors ${
+                      className={`group relative rounded-xl p-3 border border-white/20 bg-white/5 backdrop-blur-sm shadow-xl cursor-grab active:cursor-grabbing hover:border-white/40 transition-colors ${
                         isOverdue(task) ? 'ring-2 ring-red-500/30 border-red-400/50 bg-red-500/5' : ''
                       }`}
                     >
@@ -240,7 +240,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
         ? `${task.title.substring(0, 20)}...` 
         : task.title}
     </h4>
-    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+    <div className="flex gap-1 opacity-100 sm:opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
       <button onClick={() => handleViewTask(task)} className="p-1 hover:bg-white/10 rounded text-silver-400 hover:text-white" title="Görüntüle">
         <Eye className="h-3.5 w-3.5" />
       </button>
