@@ -66,6 +66,7 @@ export const getArchivedTasks = async (params?: {
     completed_at: t.completed_at,
     resource_url: t.resource_url,
     requires_delivery_link: t.requires_delivery_link,
+    task_kind: t.task_kind,
     delivery_url: t.delivery_url,
     done_completed_at: t.completed_at,
     done_completed_by: t.done_completed_by,

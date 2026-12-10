@@ -6,6 +6,7 @@ export interface PortalTask {
   deadline?: string | null;
   resource_url?: string | null;
   requires_delivery_link?: boolean;
+  task_kind?: 'general'|'bug'|'enhancement'|'research';
   delivery_url?: string | null;
   archived?: boolean;
   points?: number;

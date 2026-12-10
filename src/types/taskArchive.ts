@@ -1,4 +1,4 @@
-import { TaskStatus } from './task';
+import { TaskStatus, TaskKind } from './task';
 
 export interface ArchivedTask {
   id: string;
@@ -18,6 +18,7 @@ export interface ArchivedTask {
   completed_at: string | null;
   resource_url: string | null;
   requires_delivery_link?: boolean;
+  task_kind?: TaskKind;
   delivery_url?: string | null;
   done_completed_at: string | null;
   done_completed_by: string | null;
