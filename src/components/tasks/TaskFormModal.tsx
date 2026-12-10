@@ -1,3 +1,4 @@
+import { deadlineToInput, deadlineForSave } from '../../lib/taskDeadline';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import './task-status-select.css';
 import { 
@@ -56,7 +57,7 @@ const [members, setMembers] = useState<FullMember[]>([]);
         setFormData({
           title: task.title,
           description: task.description || '',
-          deadline: task.deadline || '',
+          deadline: deadlineToInput(task.deadline),
           image_url: task.image_url || '',
           resource_url: task.resource_url || '',
           points: task.points,
@@ -125,6 +126,7 @@ const fetchMembers = async () => {
     };
 
     try {
+      cleanedData.deadline = deadlineForSave(formData.deadline, task?.deadline);
       if (membersLoading || membersError) throw new Error('Üye bilgileri yüklenmeden görev kaydedilemez.');
       if (isActiveStatus(cleanedData.status ?? 'backlog') && !cleanedData.assignee_id) throw new Error('Aktif görev için bir üye seçin.');
       if (membersWithCapacity.some(m => m.id === cleanedData.assignee_id && m.isAtCapacity)) throw new Error('Seçilen üyenin aktif görev kapasitesi dolu.');
@@ -324,7 +326,7 @@ const fetchMembers = async () => {
             {/* Deadline */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
-                Son Tarih
+                Son Tarih (İstanbul)
               </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-500" />
