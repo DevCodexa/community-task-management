@@ -23,17 +23,14 @@ export const getArchivedTasks = async (params?: {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  // NOTE: archived_tasks şemasında done_completed_by ve assignee_id kolonu members(id)'e FK.
-  // Bu yüzden join alan adları, foreign key ilişkilerinin Supabase tarafındaki embed isimlerine bağlıdır.
-  // Burada en yaygın embed adlarını (assignee / done_by) include ediyoruz.
-  // Eğer embed adları farklıysa UI alanları boş kalabilir; fakat ana task alanları yine gelir.
+  // Only assignee_id has a foreign key in the deployed archive schema.
+  // Fetch completion actor names separately under existing member RLS.
   let query = supabase
     .from('archived_tasks')
     .select(
       `
       *,
-      assignee:members!archived_tasks_assignee_id_fkey(name, avatar, comm_title),
-      done_by:members!archived_tasks_done_completed_by_fkey(name, avatar, comm_title)
+      assignee:members!archived_tasks_assignee_id_fkey(name, avatar, comm_title)
       `,
       { count: 'exact' }
     )
@@ -48,6 +45,13 @@ export const getArchivedTasks = async (params?: {
   const { data, error, count } = await query;
   if (error) throwError(error);
 
+  const actorIds=[...new Set((data??[]).map(row=>row.done_completed_by).filter(Boolean))];
+  const actorNames=new Map<string,string>();
+  if(actorIds.length){
+    const {data:actors,error:actorError}=await supabase.from('members').select('id,name').in('id',actorIds);
+    if(actorError)throwError(actorError);
+    for(const actor of actors??[])actorNames.set(actor.id,actor.name);
+  }
   const mapped: ArchivedTask[] = (data || []).map((t: any) => ({
     id: t.id,
     title: t.title,
@@ -67,7 +71,7 @@ export const getArchivedTasks = async (params?: {
     done_completed_by: t.done_completed_by,
     archived_at: t.archived_at,
     archived_reason: t.archived_reason,
-    done_completed_by_name: t.done_by?.name ?? null,
+    done_completed_by_name: actorNames.get(t.done_completed_by) ?? null,
     members: t.assignee
       ? {
           name: t.assignee.name,
