@@ -15,12 +15,19 @@ const ThemeContext = createContext<ThemeContextType>({
 });
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved=localStorage.getItem('ttc.management.theme');
+      if(saved==='light'||saved==='dark'||saved==='iceBlue'||saved==='blueMor') return saved;
+    } catch { /* storage can be unavailable */ }
+    return 'dark';
+  });
 
   const isIceBlue = theme === 'iceBlue';
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('ttc.management.theme',theme); } catch { /* storage unavailable */ }
   }, [theme]);
 
   return (

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { client } from './client';
 import { Dashboard } from './Dashboard';
 import { Notes } from './Notes';
+import {ContributorWorkspace} from './ContributorWorkspace';
+import { AvatarPicker } from './AvatarPicker';
 import type { PortalProfile } from './types';
 
 // Mounted with key=Auth user ID, so account switches discard all prior data.
@@ -9,20 +11,22 @@ export function Profile() {
   const [data, setData] = useState<PortalProfile | null>(null);
   const [state, setState] = useState<'loading' | 'error' | 'unregistered' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
+  const [refreshing,setRefreshing]=useState(false);
   useEffect(() => {
     let active = true;
-    setData(null);
-    setState('loading');
+    if(retry===0){setData(null);setState('loading');}
+    setRefreshing(true);
     void client.rpc('get_my_profile').then(({ data: result, error }) => {
       if (!active) return;
-      if (error) { setState('error'); return; }
+      setRefreshing(false);
+      if (error) { setData(null);setState('error'); return; }
       if (!result) { setState('unregistered'); return; }
       if (!result.member?.id || typeof result.member.name !== 'string' || !Array.isArray(result.tasks)) {
         setState('error'); return;
       }
       setData(result as PortalProfile);
       setState('ready');
-    }, () => { if (active) setState('error'); });
+    }, () => { if (active){setRefreshing(false);setData(null);setState('error');} });
     return () => { active = false; };
   }, [retry]);
   if (state === 'loading') return <p role="status">Bilgileriniz yükleniyor…</p>;
@@ -31,5 +35,5 @@ export function Profile() {
     <h1>Bilgileriniz yüklenemedi</h1><p>Tekrar deneyin. Sorun sürerse topluluk yöneticinize bildirin.</p>
     <button onClick={() => setRetry((count) => count + 1)}>Tekrar dene</button>
   </section>;
-  return <><Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /><Notes key={data.member.id} ownerId={data.member.id} /></>;
+  return <>{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /><AvatarPicker current={data.member.avatar} onSaved={()=>setRetry(n=>n+1)}/><ContributorWorkspace/><Notes key={data.member.id} ownerId={data.member.id} /></>;
 }

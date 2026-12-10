@@ -6,6 +6,8 @@
 // 1. ENUM TYPES
 // -----------------------------------------------------------
 
+export type TaskKind = 'general' | 'bug' | 'enhancement' | 'research';
+export const TASK_KIND_LABELS: Record<TaskKind,string> = {general:'Genel',bug:'Bug',enhancement:'Geliştirme',research:'Araştırma'};
 export type TaskStatus = 'backlog' | 'started' | 'in_progress' | 'completed' | 'done';
 
 export const TASK_STATUS_VALUES: TaskStatus[] = ['backlog', 'started', 'in_progress', 'completed', 'done'];
@@ -30,6 +32,9 @@ export interface FullTask {
   image_url: string;
   completed_at?: string | null;
   resource_url?: string | null;
+  requires_delivery_link?: boolean;
+  task_kind?: TaskKind;
+  delivery_url?: string | null;
   points: number;
   assignee_id: string | null;
   status: TaskStatus;
@@ -53,6 +58,9 @@ export interface TaskFormData {
   deadline?: string | null;
   image_url?: string;
   resource_url?: string | null;
+  requires_delivery_link?: boolean;
+  task_kind?: TaskKind;
+  delivery_url?: string | null;
   points?: number;
   assignee_id?: string | null;
   status?: TaskStatus;

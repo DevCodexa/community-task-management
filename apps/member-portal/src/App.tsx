@@ -6,8 +6,13 @@ import { Profile } from './Profile';
 import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
 import { Tickets } from './Tickets';
+import { SharedTask } from './SharedTask';
 
 export function App() {
+  if(window.location.pathname==='/task/view')return <SharedTask/>;
+  return <AuthenticatedApp/>;
+}
+function AuthenticatedApp() {
   const { user, loading, error } = usePortalSession();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
@@ -26,7 +31,7 @@ export function App() {
   if (!user) return <>{error && <p role="alert">Oturum alınamadı. Lütfen yeniden giriş yapın.</p>}<SignIn /></>;
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
-    <header className="portal-header"><a className="brand" href="/">Turkish Tech Community <span>Kullanıcı paneli</span></a>
+    <header className="portal-header"><a className="brand" href="/">Turkish Tech Community <span>Görev Yöneticisi</span></a>
       <button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}

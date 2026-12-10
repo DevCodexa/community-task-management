@@ -12,6 +12,10 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { FullTask, TaskStatus, isOverdue, isLateCompleted } from '../../types/task';
+import { TaskViewportDialog } from './TaskViewportDialog';
+import { TaskContributors,type ContributorRpc } from './TaskContributors';
+import {supabase} from '../../lib/supabase';
+const contributorRpc:ContributorRpc=(name,args)=>supabase.rpc(name,args);
 
 interface TaskDetailsModalProps {
   isOpen: boolean;
@@ -75,17 +79,13 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   const taskIsLateCompleted = isLateCompleted(task);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-2xl" 
-        onClick={onClose}
-      />
+    <TaskViewportDialog label={'Görev Detayları'} onClose={onClose}>
       
       {/* Modal Container */}
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="task-dialog-surface relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 flex flex-col overflow-hidden">
         
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-coal-900/80 border-b border-white/10 p-6 backdrop-blur-xl">
+        <div className="shrink-0 z-10 bg-coal-900/80 border-b border-white/10 p-3 sm:p-4 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-gradient-to-br from-ice-500/10 to-blue-500/10 border border-ice-500/20">
@@ -113,7 +113,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
               
               {/* Close Button */}
               <button
-                onClick={onClose}
+                type="button" aria-label="Kapat" onClick={onClose}
                 className="p-2.5 rounded-xl text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all"
               >
                 <X className="h-5 w-5" />
@@ -123,7 +123,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
           
           {/* Status Badge + Overdue Warning */}
           <div className="flex flex-wrap items-center gap-3">
@@ -270,6 +270,8 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             </div>
           </div>
 
+          {task.delivery_url && /^https:\/\/[^\s@\\]+$/i.test(task.delivery_url) && <div className="border-t border-[var(--border-color)] pt-3"><a className="underline text-silver-100 break-all" href={task.delivery_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Üyenin teslim bağlantısını aç ↗</a></div>}
+          <TaskContributors key={task.id} taskId={task.id} rpc={contributorRpc}/>
           {/* Edit Navigation */}
           <div className="pt-4 border-t border-white/10">
             <button
@@ -282,6 +284,6 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </TaskViewportDialog>
   );
 };

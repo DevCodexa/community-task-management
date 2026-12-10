@@ -7,6 +7,12 @@ import React from 'react';
 import { act, create } from 'react-test-renderer';
 import ts from 'typescript';
 
+test('task forms and details escape scrolling ancestors with native dialog',()=>{
+ const dialog=readFileSync(new URL('../src/components/tasks/TaskViewportDialog.tsx',import.meta.url),'utf8');
+ assert.match(dialog,/createPortal\(/);assert.match(dialog,/dialog\.showModal\(\)/);assert.match(dialog,/onCancel=/);assert.match(dialog,/previous\.focus/);assert.match(dialog,/document\.body\.style\.overflow=oldOverflow/);
+ for(const file of ['TaskFormModal','TaskDetailsModal']) assert.match(readFileSync(new URL('../src/components/tasks/'+file+'.tsx',import.meta.url),'utf8'),/<TaskViewportDialog/);
+ });
+
 const require = createRequire(import.meta.url);
 const empty = () => null;
 
@@ -84,5 +90,11 @@ for (const role of ['Member', 'Leader', null]) {
  const page=readFileSync(new URL('../src/pages/TasksPage.tsx',import.meta.url),'utf8');
  const board=readFileSync(new URL('../src/components/kanban/KanbanBoard.tsx',import.meta.url),'utf8');
  const backlog=readFileSync(new URL('../src/components/tasks/BacklogView.tsx',import.meta.url),'utf8');
- assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.doesNotMatch(board,/\{ id: 'backlog', title:/);assert.match(board,/status:column.id/);
+ assert.match(page,/<BacklogView/);assert.match(page,/updateTask\(task.id,\{status:'started'\}\)/);assert.match(backlog,/task.status==='backlog'/);assert.match(board,/\{ id: 'backlog', title: 'Yapılacak \(To Do\)'/);assert.match(board,/column.id!=='backlog'\|\|!!task.assignee_id/);assert.match(board,/status:column.id/);
  });
+
+test('long Kanban columns keep all loaded cards in a bounded keyboard-scrollable region',()=>{
+ const source=readFileSync(new URL('../src/components/kanban/KanbanBoard.tsx',import.meta.url),'utf8');
+ assert.match(source,/max-h-\[min\(65dvh,680px\)\]/);
+ assert.match(source,/overflow-y-auto/);assert.match(source,/tabIndex=\{0\}/);assert.match(source,/colTasks\.map/);assert.match(source,/onDrop=\{/);assert.match(source,/group-focus-within:opacity-100/);
+});

@@ -9,3 +9,8 @@ test('portal navigation accepts only a configured safe standalone origin', () =>
   assert.equal(memberPortalUrl('http://localhost:5174'), null);
   assert.equal(memberPortalUrl('http://localhost:5174', true), 'http://localhost:5174/');
 });
+
+test('production rejects HTTPS loopback origins as well as HTTP loopback',()=>{
+ for(const origin of ['https://localhost:3000','https://127.0.0.1','https://127.2.3.4','https://[::1]','https://0.0.0.0','https://app.localhost']) assert.equal(memberPortalUrl(origin),null);
+ assert.equal(memberPortalUrl('https://localhost:3000',true),'https://localhost:3000/');
+});

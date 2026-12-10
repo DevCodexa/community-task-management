@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useUserProfile } from '../../context/UserProfileContext';
 type Score = { member_id: string; member_name: string; total_points: number; completed_tasks: number };
@@ -11,6 +11,11 @@ function ScoreTable() {
   const [rows, setRows] = useState<Score[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [sort,setSort]=useState<'points'|'tasks'|'name'>('points');
+  const ordered=useMemo(()=>[...(rows??[])].sort((a,b)=>sort==='name'?a.member_name.localeCompare(b.member_name,'tr'):sort==='tasks'?b.completed_tasks-a.completed_tasks||b.total_points-a.total_points:b.total_points-a.total_points||b.completed_tasks-a.completed_tasks),[rows,sort]);
+  const totalPoints=(rows??[]).reduce((sum,row)=>sum+Number(row.total_points),0);
+  const totalTasks=(rows??[]).reduce((sum,row)=>sum+Number(row.completed_tasks),0);
+  const maxPoints=Math.max(1,...(rows??[]).map(row=>Number(row.total_points)));
   useEffect(() => {
     let active = true;
     setRows(null); setError(false);
@@ -20,10 +25,12 @@ function ScoreTable() {
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [attempt]);
-  return <section className="rounded-xl border border-white/10 p-5 text-silver-200" aria-label="Üye puanları">
-    <h2 className="text-lg font-semibold">Üye puanları</h2>
-    <p className="text-sm">Tamamlanan ve arşivlenen görevlerin toplamı; gecikme cezası yoktur.</p>
-    <button className="my-3 underline" onClick={() => setAttempt(n=>n+1)}>Puanları yenile</button>
-    {error ? <p role="alert">Puanlar yüklenemedi. Yeniden deneyin.</p> : !rows ? <p role="status">Puanlar yükleniyor…</p> : <div className="max-h-80 overflow-auto"><table className="w-full text-left"><thead><tr><th>Üye</th><th>Tamamlanan</th><th>Puan</th></tr></thead><tbody>{rows.map(row=><tr key={row.member_id}><td>{row.member_name}</td><td>{row.completed_tasks}</td><td>{row.total_points}</td></tr>)}</tbody></table></div>}
+  return <section className="space-y-4 text-silver-200" aria-label="Üye puanları">
+    <header className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-base font-semibold">Üye Performansı</h2><p className="text-xs text-silver-400">Tamamlanan ve arşivlenen görevler · Gecikme cezası yoktur.</p></div><button type="button" className="rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs" onClick={()=>setAttempt(n=>n+1)}>Puanları yenile</button></header>
+    {error?<p role="alert" className="text-sm text-red-400">Puanlar yüklenemedi. Yeniden deneyin.</p>:!rows?<p role="status" className="text-xs text-silver-400">Puanlar yükleniyor…</p>:<>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">{[{label:'Üye',value:rows.length},{label:'Tamamlanan görev',value:totalTasks},{label:'Toplam puan',value:totalPoints}].map(stat=><div key={stat.label} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3"><p className="text-xs text-silver-400">{stat.label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-silver-100">{stat.value.toLocaleString('tr-TR')}</p></div>)}</div>
+      <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden"><div className="flex items-center justify-between p-3"><h3 className="text-xs font-medium">Üye puanları</h3><label className="text-xs text-silver-400">Sıralama <select className="ml-1 rounded border border-[var(--border-color)] bg-coal-700 p-1 text-silver-100" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="points">Puan</option><option value="tasks">Görev</option><option value="name">İsim</option></select></label></div>
+      <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="border-y border-[var(--border-color)] text-silver-400"><tr><th className="px-3 py-2 font-medium">Üye</th><th className="px-3 py-2 font-medium text-right">Tamamlanan</th><th className="px-3 py-2 font-medium">Puan</th></tr></thead><tbody className="divide-y divide-[var(--border-color)]">{ordered.map(row=><tr key={row.member_id}><td className="px-3 py-2 font-medium text-silver-100">{row.member_name}</td><td className="px-3 py-2 text-right tabular-nums">{row.completed_tasks}</td><td className="px-3 py-2"><div className="flex items-center gap-2"><span className="min-w-8 tabular-nums">{row.total_points}</span><div aria-hidden="true" className="h-1.5 w-20 rounded-full bg-coal-600"><div className="h-full rounded-full bg-ice-500" style={{width:`${Math.max(0,Number(row.total_points))/maxPoints*100}%`}}/></div></div></td></tr>)}{ordered.length===0&&<tr><td colSpan={3} className="p-4 text-center text-silver-400">Henüz performans kaydı yok.</td></tr>}</tbody></table></div></div>
+    </>}
   </section>;
 }

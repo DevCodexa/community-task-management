@@ -1,0 +1,19 @@
+/* Scope to the task dialogs: do not alter dashboard or other page layout. */
+.task-dialog .task-dialog-surface {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+.task-dialog :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+.task-dialog :is(input,textarea)::placeholder { color: var(--text-muted); opacity: 1; }
+.task-dialog select option { background: var(--bg-card); color: var(--text-primary); }
+.task-dialog :is(input,textarea,select,button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.task-dialog [type='submit'] { background: #166534; color:#fff; }
+.task-dialog [type='submit']:hover:not(:disabled) { background:#14532d; }
+.task-dialog .task-dialog-divider { border-color:var(--border-color); }
+[data-theme='light'] .task-dialog :is(.text-purple-400,.text-purple-300) {color:#6b21a8;}
+[data-theme='light'] .task-dialog :is(.text-gray-500,.text-silver-600) {color:#475569;}

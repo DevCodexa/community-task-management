@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import './branding.css';
 
 const root = createRoot(document.getElementById('root')!);
 // Catch missing build configuration without showing a blank page or secrets.

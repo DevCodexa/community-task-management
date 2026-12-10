@@ -1,0 +1,44 @@
+import {useRef,useState} from 'react';
+import './task-delivery.css';
+import type {PortalTask} from './types';
+import {client} from './client';
+import {safeResourceUrl} from './resourceUrl';
+
+export function TaskDelivery({task,onRefresh}:{task:PortalTask;onRefresh:()=>void}){
+ const [link,setLink]=useState(task.delivery_url??'');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const inFlight=useRef(false);
+ // Missing capability indicates a pre-migration profile; fail closed.
+ if(typeof task.requires_delivery_link!=='boolean')return null;
+ const isBacklog=!task.archived&&task.status==='backlog';
+ const active=!task.archived&&(task.status==='started'||task.status==='in_progress');
+ const delivered=safeResourceUrl(task.delivery_url);
+ async function transition(action:'start'|'complete'){
+  if(inFlight.current)return;
+  const value=link.trim();
+  if(action==='complete'&&((task.requires_delivery_link&&!value)||(value&&!safeResourceUrl(value)))){
+   setError('Geçerli bir HTTPS teslim bağlantısı girin.');return;
+  }
+  inFlight.current=true;setBusy(true);setError('');setNotice('');
+  try{
+   const {error:failure}=await client.rpc('transition_own_task',{p_task_id:task.id,p_action:action,p_delivery_url:action==='complete'?value||null:null});
+   if(failure)throw new Error(failure.message);
+   setNotice(action==='start'?'Görev başlatıldı.':'Görev teslim edildi.');
+   onRefresh();
+  }catch(err){setError(err instanceof Error?err.message:'İşlem tamamlanamadı.');}
+  finally{inFlight.current=false;setBusy(false)}
+ }
+ return <section className="task-delivery">
+  {delivered&&<p><a className="task-link" href={delivered} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Teslim bağlantısını aç ↗</a></p>}
+  {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  {isBacklog&&<button className="primary" disabled={busy} onClick={()=>void transition('start')}>{busy?'Başlatılıyor…':'İşe başla'}</button>}
+  {active&&<form onSubmit={e=>{e.preventDefault();void transition('complete')}}>
+   <label htmlFor="delivery-url">Teslim bağlantısı {task.requires_delivery_link?'(zorunlu)':'(isteğe bağlı)'}</label>
+   <input id="delivery-url" type="url" maxLength={2048} required={task.requires_delivery_link} placeholder="https://…" value={link} disabled={busy} onChange={e=>setLink(e.target.value)}/>
+   <button className="primary" type="submit" disabled={busy}>{busy?'Teslim ediliyor…':'Görevi tamamla'}</button>
+  </form>}
+  {!isBacklog&&!active&&<p className="small muted">Son onay ve arşivleme yöneticiye aittir.</p>}
+ </section>
+}

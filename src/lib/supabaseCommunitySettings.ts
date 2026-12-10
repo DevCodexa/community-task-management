@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { brandSettings, PRODUCT_NAME, COMMUNITY_NAME, TTC_LOGO } from './branding'
 
 export type CommunitySettings = {
   id: string
@@ -41,10 +42,10 @@ export type SidebarHeader = {
 
 export const defaultCommunitySettings: CommunitySettings = {
   id: '00000000-0000-0000-0000-000000000001',
-  logo_url: '',
-  app_name: 'Topluluk',
-  app_subtitle: 'Görev Yönetimi',
-  dashboard_title: 'Dashboard',
+  logo_url: TTC_LOGO,
+  app_name: PRODUCT_NAME,
+  app_subtitle: COMMUNITY_NAME,
+  dashboard_title: PRODUCT_NAME,
   dashboard_subtitle: 'Topluluk görev yönetimine genel bakış',
 }
 
@@ -58,7 +59,7 @@ export const getCommunitySettings = async (): Promise<CommunitySettings> => {
     .maybeSingle()
 
   if (error) throw error
-  return (data as CommunitySettings) || defaultCommunitySettings
+  return brandSettings((data as CommunitySettings) || defaultCommunitySettings)
 }
 
 export const upsertCommunitySettings = async (
@@ -76,7 +77,7 @@ export const upsertCommunitySettings = async (
     .single()
 
   if (error) throw error
-  return data as CommunitySettings
+  return brandSettings(data as CommunitySettings)
 }
 
 export const getActiveMenuItems = async (): Promise<MenuItem[]> => {

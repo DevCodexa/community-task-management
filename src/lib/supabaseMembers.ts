@@ -374,8 +374,7 @@ export const createMember = async (memberData: MemberFormData): Promise<FullMemb
     birth_day: memberData.birth_day,
     birth_month: memberData.birth_month,
     system_role: memberData.system_role || MEMBER_DEFAULTS.system_role,
-    avatar: memberData.avatar || 
-      `https://ui-avatars.com/api/?name=${encodeURIComponent(memberData.name)}&background=0D8ABC&color=fff`,
+    avatar: memberData.avatar?.trim() || '',
     active_tasks: MEMBER_DEFAULTS.active_tasks,
     total_tasks: MEMBER_DEFAULTS.total_tasks,
   };

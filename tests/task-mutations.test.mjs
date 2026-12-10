@@ -82,3 +82,16 @@ test('database errors are reported without any separate counter changes', async 
     assert.equal(calls.length, 1);
   }
 });
+
+ test('assignment keeps backlog outside active capacity and delegates status transitions to database', async () => {
+ const {service,calls}=setup({data:{id:'task-1'},error:null});
+ assert.equal(service.isActiveStatus('backlog'),false);
+ assert.equal(service.isActiveStatus('started'),true);
+ assert.equal(service.isActiveStatus('in_progress'),true);
+ await service.createTask({title:'Backlog',assignee_id:'member-1',status:'backlog'});
+ assert.equal(calls[0].data[0].status,'backlog');
+ const form=readFileSync(new URL('../src/components/tasks/TaskFormModal.tsx',import.meta.url),'utf8');
+ assert.match(form,/task\?\.assignee_id === member.id && isActiveStatus\(task.status\)/);
+ assert.match(form,/isActiveStatus\(formData.status \?\? 'backlog'\) && !alreadyActive/);
+ assert.match(form,/member.total_tasks \?\? 3/);
+ });

@@ -9,18 +9,19 @@ export default {
     extend: {
       colors: {
         coal: {
-          900: '#0a0a0a',
-          800: '#111111',
-          700: '#1a1a1a',
-          600: '#222222',
+          900: 'rgb(var(--theme-coal-900) / <alpha-value>)',
+          800: 'rgb(var(--theme-coal-800) / <alpha-value>)',
+          700: 'rgb(var(--theme-coal-700) / <alpha-value>)',
+          600: 'rgb(var(--theme-coal-600) / <alpha-value>)',
         },
         silver: {
-          100: '#e9ecef',
-          500: '#9ca3af',
-          400: '#adb5bd',
-          500: '#9ca3af',
-          600: '#868e96',
-          700: '#6c757d',
+          100: 'rgb(var(--theme-text-primary) / <alpha-value>)',
+          200: 'rgb(var(--theme-text-primary) / <alpha-value>)',
+          300: 'rgb(var(--theme-text-secondary) / <alpha-value>)',
+          400: 'rgb(var(--theme-text-secondary) / <alpha-value>)',
+          500: 'rgb(var(--theme-text-muted) / <alpha-value>)',
+          600: 'rgb(var(--theme-text-muted) / <alpha-value>)',
+          700: 'rgb(var(--theme-text-muted) / <alpha-value>)',
         },
         ice: {
           400: '#74c0fc',

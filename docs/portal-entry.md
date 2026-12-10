@@ -39,3 +39,7 @@ worker changes, production SQL or hosted Auth settings were performed.
 Staging gate #86: actual link request/consume/reuse/expiry, different device,
 separate app origins, invalid next, original task destination and Auth rate limits.
 Reference: https://supabase.com/docs/guides/auth/auth-email-passwordless
+
+## Production localhost redirect recovery (#122)
+
+Supabase may substitute its Site URL if the requested redirect does not match the configured allowlist. A source-only URL validation fix cannot change hosted Auth configuration. Verify the actual deployed portal origin and VITE_MEMBER_PORTAL_URL in both Vercel projects first. In Supabase Authentication > URL Configuration, use the exact production HTTPS portal as Site URL (review existing management flows before changing it), add its /auth/confirm callback with the required query matching, and retain only necessary separately reviewed redirects. Keep localhost confined to development. In Email Templates, use the fragment-based RedirectTo template above rather than a legacy ConfirmationURL flow. Redeploy both builds after environment changes. Test a real approved login link, its task destination, expiry, replay and a different device; do not paste the token in logs. No hosted configuration is changed by this PR.

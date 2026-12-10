@@ -1,4 +1,6 @@
+import { deadlineToInput, deadlineForSave } from '../../lib/taskDeadline';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import './task-status-select.css';
 import { 
   X, 
   Save, 
@@ -9,11 +11,12 @@ import {
   Loader2 ,
   Image,
 } from 'lucide-react';
-import { createTask, updateTask, getMembersTaskCounts } from '../../lib/supabaseTasks';
+import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability, getTaskKindCapability } from '../../lib/supabaseTasks';
 import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
-import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData } from '../../types/task';
+import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData, TaskKind, TASK_KIND_LABELS } from '../../types/task';
 import { FullMember } from '../../types/member';
+import { TaskViewportDialog } from './TaskViewportDialog';
 
 interface TaskFormModalProps {
   isOpen: boolean;
@@ -35,16 +38,29 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
     deadline: '',
     image_url: '',
       resource_url: '',
+      requires_delivery_link: false,
+      task_kind: 'general',
     points: 1,
     assignee_id: '',
     status: 'backlog'
   });
 const [members, setMembers] = useState<FullMember[]>([]);
-  const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
+  const [deliverySupported,setDeliverySupported]=useState(false);
+  const [kindSupported,setKindSupported]=useState(false);
+  useEffect(()=>{let active=true;setKindSupported(!!task?.task_kind);if(isOpen&&!task?.task_kind)void getTaskKindCapability().then(ok=>{if(active)setKindSupported(ok)});return()=>{active=false}},[isOpen,task]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState('');
   const [loading, setLoading] = useState(false);
   const [archiveLoading, setArchiveLoading] = useState(false);
   const [error, setError] = useState('');
 
+
+  useEffect(()=>{
+    let active=true;
+    setDeliverySupported(typeof task?.requires_delivery_link==='boolean');
+    if(isOpen && typeof task?.requires_delivery_link!=='boolean')void getTaskDeliveryCapability().then(supported=>{if(active)setDeliverySupported(supported)});
+    return()=>{active=false};
+  },[isOpen,task]);
 
   useEffect(() => {
     if (isOpen) {
@@ -53,9 +69,11 @@ const [members, setMembers] = useState<FullMember[]>([]);
         setFormData({
           title: task.title,
           description: task.description || '',
-          deadline: task.deadline || '',
+          deadline: deadlineToInput(task.deadline),
           image_url: task.image_url || '',
           resource_url: task.resource_url || '',
+          requires_delivery_link: task.requires_delivery_link ?? false,
+          task_kind: task.task_kind ?? 'general',
           points: task.points,
           assignee_id: task.assignee_id || '',
           status: task.status
@@ -67,35 +85,34 @@ const [members, setMembers] = useState<FullMember[]>([]);
   }, [isOpen, task]);
 
 const fetchMembers = async () => {
+    setMembersLoading(true);
+    setMembersError('');
     try {
       const { getMembers } = await import('../../lib/supabaseMembers');
-      const response = await getMembers();
-      setMembers(response.data);
-      
-      // Fetch task counts for all members
-      const memberIds = response.data.map((m: FullMember) => m.id);
-      if (memberIds.length > 0) {
-        const counts = await getMembersTaskCounts(memberIds);
-        setTaskCounts(counts);
+      const all: FullMember[] = [];
+      let page = 1;
+      while (true) {
+        const response = await getMembers({ page, limit: 100, sortBy: 'id', sortOrder: 'asc' });
+        all.push(...response.data);
+        if (!response.hasNext) break;
+        page++;
       }
+      setMembers(all);
     } catch (err) {
-      console.error('Üyeler yüklenemedi:', err);
+      setMembers([]);
+      setMembersError(err instanceof Error ? err.message : 'Üyeler yüklenemedi.');
+    } finally {
+      setMembersLoading(false);
     }
   };
-  
-  // useMemo to calculate filtered members (those NOT at capacity)
-  const maxTaskLimit = 3;
-  const membersWithCapacity = useMemo(() => {
-    return members.map(member => {
-      const currentCount = taskCounts[member.id] || 0;
-      const isAtCapacity = currentCount >= maxTaskLimit;
-      return {
-        ...member,
-        currentTaskCount: currentCount,
-        isAtCapacity
-      };
-    });
-  }, [members, taskCounts]);
+
+  const membersWithCapacity = useMemo(() => members.map(member => {
+    const currentTaskCount = member.active_tasks ?? 0;
+    const limit = member.total_tasks ?? 3;
+    const alreadyActive = task?.assignee_id === member.id && isActiveStatus(task.status);
+    const isAtCapacity = isActiveStatus(formData.status ?? 'backlog') && !alreadyActive && currentTaskCount >= limit;
+    return { ...member, currentTaskCount, limit, isAtCapacity };
+  }), [members, task, formData.status]);
 
   const resetForm = () => {
     setFormData({
@@ -104,6 +121,8 @@ const fetchMembers = async () => {
       deadline: '',
       image_url: '',
       resource_url: '',
+      requires_delivery_link: false,
+      task_kind: 'general',
       points: 1,
       assignee_id: '',
       status: 'backlog'
@@ -116,13 +135,20 @@ const fetchMembers = async () => {
     setError('');
 
     // Fix UUID error: convert empty string to null
+    const {requires_delivery_link,task_kind,...legacyForm}=formData;
     const cleanedData = {
-      ...formData,
+      ...legacyForm,
+      ...(deliverySupported?{requires_delivery_link:requires_delivery_link??false}:{}),
+      ...(kindSupported?{task_kind:task_kind??'general'}:{}),
       resource_url: formData.resource_url?.trim() || null,
       assignee_id: formData.assignee_id === '' ? null : formData.assignee_id
     };
 
     try {
+      cleanedData.deadline = deadlineForSave(formData.deadline, task?.deadline);
+      if (membersLoading || membersError) throw new Error('Üye bilgileri yüklenmeden görev kaydedilemez.');
+      if (isActiveStatus(cleanedData.status ?? 'backlog') && !cleanedData.assignee_id) throw new Error('Aktif görev için bir üye seçin.');
+      if (membersWithCapacity.some(m => m.id === cleanedData.assignee_id && m.isAtCapacity)) throw new Error('Seçilen üyenin aktif görev kapasitesi dolu.');
       if (cleanedData.resource_url && !/^https:\/\/[^\s@\\]+$/i.test(cleanedData.resource_url)) throw new Error('Görev bağlantısı geçerli bir HTTPS adresi olmalı');
       if (task) {
         await updateTask(task.id, cleanedData);
@@ -139,7 +165,7 @@ const fetchMembers = async () => {
   };
 
   const handleManualArchive = async () => {
-    if (!task) return;
+    if (!task || !['completed','done'].includes(task.status)) return;
     setArchiveLoading(true);
     setError('');
 
@@ -158,30 +184,26 @@ const fetchMembers = async () => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-xl" 
-        onClick={onClose}
-      />
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[90vh] overflow-hidden flex flex-col">
+    <TaskViewportDialog label={task ? 'Görev Düzenle' : 'Yeni Görev'} onClose={onClose}>
+      <div className="task-dialog-surface relative w-full max-w-2xl mx-auto rounded-2xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 bg-coal-900/50 border-b border-white/5 p-6 backdrop-blur-xl z-10">
+        <div className="shrink-0 bg-coal-900/50 task-dialog-divider border-b border-white/5 p-3 sm:p-4 backdrop-blur-xl z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-emerald-600/10 border border-emerald-500/20">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
               </div>
               <div>
-                <h2 className="font-display text-2xl font-bold text-silver-100">
+                <h2 className="font-display text-base font-semibold text-silver-100">
                   {task ? 'Görev Düzenle' : 'Yeni Görev'}
                 </h2>
-                <p className="text-sm text-silver-500">
+                <p className="text-xs text-silver-500">
                   Görev detaylarını girin
                 </p>
               </div>
             </div>
             <button
-              onClick={onClose}
+              type="button" aria-label="Kapat" onClick={onClose}
               className="p-2 rounded-xl text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all"
             >
               <X className="h-5 w-5" />
@@ -190,10 +212,12 @@ const fetchMembers = async () => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <label className="block text-silver-200">Görev / anket bağlantısı (HTTPS)
             <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
           </label>
+          {deliverySupported&&<label className="flex items-center gap-2 text-silver-200 text-sm"><input type="checkbox" checked={formData.requires_delivery_link??false} onChange={e=>setFormData({...formData,requires_delivery_link:e.target.checked})}/> Üye tamamladığında HTTPS teslim bağlantısı zorunlu olsun</label>}
           {error && (
             <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
@@ -211,7 +235,7 @@ const fetchMembers = async () => {
               value={formData.title}
               onChange={(e) => setFormData({...formData, title: e.target.value})}
               required
-              className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               placeholder="Görev başlığını yazın..."
             />
           </div>
@@ -226,7 +250,7 @@ const fetchMembers = async () => {
               value={formData.description || ''}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
               dir="ltr"
-              className="w-full min-h-[180px] px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 text-sm placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all resize-y text-left"
+              className="w-full min-h-[90px] px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all resize-y text-left"
               placeholder="Görev açıklamasını yazın..."
             />
             <p className="text-xs text-silver-500 mt-2 flex items-center gap-1">
@@ -244,7 +268,7 @@ const fetchMembers = async () => {
               type="url"
               value={formData.image_url}
               onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-              className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               placeholder="https://example.com/image.jpg"
             />
             {formData.image_url && (
@@ -254,8 +278,9 @@ const fetchMembers = async () => {
             )}
           </div>
 
+          {kindSupported&&<label className="block text-xs font-medium text-silver-300">Görev türü<select value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-3 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
           {/* Grid: Assignee, Points, Status, Deadline */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 {/* Assignee */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
@@ -263,6 +288,7 @@ const fetchMembers = async () => {
               </label>
               <select
                 value={formData.assignee_id || ''}
+                disabled={membersLoading || !!membersError}
                 onChange={(e) => setFormData({...formData, assignee_id: e.target.value})}
                 className="w-full px-3 py-2.5 rounded-lg bg-coal-900 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               >
@@ -274,12 +300,14 @@ const fetchMembers = async () => {
                     disabled={member.isAtCapacity}
                     className={`bg-coal-900 text-silver-100 ${member.isAtCapacity ? 'opacity-50' : ''}`}
                   >
-                    {member.name} - {member.comm_title} {member.isAtCapacity ? '(Maksimum Kapasite 3/3)' : `(${member.currentTaskCount}/3)`}
+                    {member.name} - {member.comm_title} {member.isAtCapacity ? `(Kapasite dolu ${member.currentTaskCount}/${member.limit})` : `(${member.currentTaskCount}/${member.limit})`}
                   </option>
                 ))}
               </select>
+              {membersLoading && <p role="status">Üyeler yükleniyor…</p>}
+              {membersError && <p role="alert" className="text-red-400">{membersError} <button type="button" onClick={fetchMembers}>Tekrar dene</button></p>}
               <p className="text-[10px] text-silver-500 mt-1">
-                💡 Kapasitesi dolu üyeler seçilemez
+                💡 Yalnızca aktif görevler kapasiteye dahildir.
               </p>
             </div>
 
@@ -306,7 +334,8 @@ const fetchMembers = async () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({...formData, status: e.target.value as TaskStatus})}
-                className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/50 transition-all"
+                aria-label="Durum"
+                className="task-status-select w-full px-3 py-2.5 rounded-lg border text-sm transition-all"
               >
                 {TASK_STATUS_VALUES.map(status => (
                   <option key={status} value={status}>
@@ -319,7 +348,7 @@ const fetchMembers = async () => {
             {/* Deadline */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
-                Son Tarih
+                Son Tarih (İstanbul)
               </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-500" />
@@ -333,22 +362,23 @@ const fetchMembers = async () => {
             </div>
           </div>
 
-          {/* Submit */}
-          <div className="flex items-center gap-3 pt-4 border-t border-white/10">
+          </div>
+          {/* Submit — outside the scroll area */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2 p-2 sm:p-3 task-dialog-divider border-t border-white/10 bg-coal-900">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-6 py-3 rounded-xl text-sm font-semibold text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all border border-white/10"
+              className="flex-1 px-3 py-2 rounded-lg text-xs font-semibold text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all border border-white/10"
             >
               İptal
             </button>
 
-            {task && (
+            {task && (task.status === 'completed' || task.status === 'done') && (
               <button
                 type="button"
                 onClick={handleManualArchive}
                 disabled={archiveLoading}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-300 hover:from-emerald-500/20 hover:to-emerald-700/20 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/20"
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-300 hover:from-emerald-500/20 hover:to-emerald-700/20 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/20"
               >
                 {archiveLoading ? (
                   <>
@@ -366,8 +396,8 @@ const fetchMembers = async () => {
 
             <button
               type="submit"
-              disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border-0"
+              disabled={loading || membersLoading || !!membersError}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border-0"
             >
               {loading ? (
                 <>
@@ -385,7 +415,6 @@ const fetchMembers = async () => {
 
         </form>
       </div>
-    </div>
+    </TaskViewportDialog>
   );
 };
-
