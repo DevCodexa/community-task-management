@@ -31,7 +31,7 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     finally { busy.current=false; setPending(false); }
   }
   return <main className="portal-login">
-    <p className="eyebrow">Turkish Tech Community</p><h1>Kullanıcı paneline<br />hoş geldiniz.</h1>
+    <p className="eyebrow">Turkish Tech Community</p><h1>Görev Yöneticisi'ne<br />hoş geldiniz.</h1>
     <p className="muted">Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.</p>
     <div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');}}>E-posta bağlantısıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');}}>Şifreyle</button></div>
     <form onSubmit={(event) => void submit(event)}>
