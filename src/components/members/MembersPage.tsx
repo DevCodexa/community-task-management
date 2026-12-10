@@ -7,6 +7,7 @@ import {
   Trash2,
   AlertTriangle,
 } from 'lucide-react';
+import { useUserProfile } from '../../context/UserProfileContext';
 import { MemberScores } from './MemberScores';
 import { MemberTable } from './MemberTable';
 import { MemberModal } from './MemberModal';
@@ -17,6 +18,10 @@ import {
 } from '../../lib/supabaseMembers';
 
 export const MembersPage: React.FC = () => {
+  const {user,profile,isLoading:authLoading}=useUserProfile();
+  const canViewScores=!!user&&!authLoading&&['Admin','Super Admin'].includes(profile?.system_role??'');
+  const [section,setSection]=useState<'members'|'scores'>('members');
+  useEffect(()=>{if(!canViewScores)setSection('members')},[canViewScores]);
   const [members, setMembers] = useState<FullMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +168,12 @@ export const MembersPage: React.FC = () => {
 
   return (
     <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <MemberScores />
+      <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-[var(--border-color)] p-1" role="group" aria-label="Üye yönetimi görünümleri">
+        <button type="button" aria-pressed={section==='members'||!canViewScores} onClick={()=>setSection('members')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='members'||!canViewScores?'bg-[var(--accent)] text-white':'text-silver-400'}`}>Üye Yönetimi</button>
+        {canViewScores&&<button type="button" aria-pressed={section==='scores'} onClick={()=>setSection('scores')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='scores'?'bg-[var(--accent)] text-white':'text-silver-400'}`}>Üye Performansı</button>}
+      </div>
+      {section==='scores'&&canViewScores?<MemberScores/>:<>
+
       {/* Header */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
