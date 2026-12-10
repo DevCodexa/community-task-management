@@ -144,7 +144,7 @@ const fetchMembers = async () => {
   };
 
   const handleManualArchive = async () => {
-    if (!task) return;
+    if (!task || !['completed','done'].includes(task.status)) return;
     setArchiveLoading(true);
     setError('');
 
@@ -164,19 +164,19 @@ const fetchMembers = async () => {
 
   return (
     <TaskViewportDialog label={task ? 'Görev Düzenle' : 'Yeni Görev'} onClose={onClose}>
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[calc(100dvh-3rem)] overflow-hidden flex flex-col">
+      <div className="relative w-full max-w-2xl mx-auto rounded-2xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-full min-h-0 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 bg-coal-900/50 border-b border-white/5 p-6 backdrop-blur-xl z-10">
+        <div className="shrink-0 bg-coal-900/50 border-b border-white/5 p-3 sm:p-4 backdrop-blur-xl z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-emerald-600/10 border border-emerald-500/20">
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
               </div>
               <div>
-                <h2 className="font-display text-2xl font-bold text-silver-100">
+                <h2 className="font-display text-base font-semibold text-silver-100">
                   {task ? 'Görev Düzenle' : 'Yeni Görev'}
                 </h2>
-                <p className="text-sm text-silver-500">
+                <p className="text-xs text-silver-500">
                   Görev detaylarını girin
                 </p>
               </div>
@@ -191,7 +191,8 @@ const fetchMembers = async () => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <label className="block text-silver-200">Görev / anket bağlantısı (HTTPS)
             <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
           </label>
@@ -212,7 +213,7 @@ const fetchMembers = async () => {
               value={formData.title}
               onChange={(e) => setFormData({...formData, title: e.target.value})}
               required
-              className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               placeholder="Görev başlığını yazın..."
             />
           </div>
@@ -227,7 +228,7 @@ const fetchMembers = async () => {
               value={formData.description || ''}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
               dir="ltr"
-              className="w-full min-h-[180px] px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 text-sm placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all resize-y text-left"
+              className="w-full min-h-[90px] px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all resize-y text-left"
               placeholder="Görev açıklamasını yazın..."
             />
             <p className="text-xs text-silver-500 mt-2 flex items-center gap-1">
@@ -245,7 +246,7 @@ const fetchMembers = async () => {
               type="url"
               value={formData.image_url}
               onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-              className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               placeholder="https://example.com/image.jpg"
             />
             {formData.image_url && (
@@ -256,7 +257,7 @@ const fetchMembers = async () => {
           </div>
 
           {/* Grid: Assignee, Points, Status, Deadline */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 {/* Assignee */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
@@ -338,22 +339,23 @@ const fetchMembers = async () => {
             </div>
           </div>
 
-          {/* Submit */}
-          <div className="flex items-center gap-3 pt-4 border-t border-white/10">
+          </div>
+          {/* Submit — outside the scroll area */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2 p-2 sm:p-3 border-t border-white/10 bg-coal-900">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-6 py-3 rounded-xl text-sm font-semibold text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all border border-white/10"
+              className="flex-1 px-3 py-2 rounded-lg text-xs font-semibold text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all border border-white/10"
             >
               İptal
             </button>
 
-            {task && (
+            {task && (task.status === 'completed' || task.status === 'done') && (
               <button
                 type="button"
                 onClick={handleManualArchive}
                 disabled={archiveLoading}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-300 hover:from-emerald-500/20 hover:to-emerald-700/20 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/20"
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-300 hover:from-emerald-500/20 hover:to-emerald-700/20 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/20"
               >
                 {archiveLoading ? (
                   <>
@@ -372,7 +374,7 @@ const fetchMembers = async () => {
             <button
               type="submit"
               disabled={loading || membersLoading || !!membersError}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border-0"
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border-0"
             >
               {loading ? (
                 <>
