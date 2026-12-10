@@ -78,3 +78,9 @@ for (const role of ['Member', 'Leader', null]) {
     await act(async () => view.unmount());
   });
 }
+
+ test('task forms and details escape scrolling ancestors with native dialog',()=>{
+ const dialog=readFileSync(new URL('../src/components/tasks/TaskViewportDialog.tsx',import.meta.url),'utf8');
+ assert.match(dialog,/createPortal\(/);assert.match(dialog,/dialog\.showModal\(\)/);assert.match(dialog,/onCancel=/);assert.match(dialog,/previous\.focus/);assert.match(dialog,/document\.body\.style\.overflow=oldOverflow/);
+ for(const file of ['TaskFormModal','TaskDetailsModal']) assert.match(readFileSync(new URL('../src/components/tasks/'+file+'.tsx',import.meta.url),'utf8'),/<TaskViewportDialog/);
+ });
