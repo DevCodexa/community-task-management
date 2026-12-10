@@ -19,7 +19,7 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
         const redirect = portalAuthRedirect(import.meta.env.VITE_MEMBER_PORTAL_URL, next, import.meta.env.DEV);
         if (!redirect || new URL(redirect).origin !== window.location.origin) { setError('Giriş bağlantısı henüz yapılandırılmamış. Şifreyle giriş yapabilir veya yöneticinize bildirebilirsiniz.'); return; }
         const {error: linkError} = await client.auth.signInWithOtp({email:String(values.get('email') ?? '').trim(),options:{shouldCreateUser:registration,emailRedirectTo:redirect}});
-        if (linkError && (linkError.status === 429 || (linkError.status ?? 0) >= 500)) setError('Bağlantı gönderilemedi. Biraz bekleyip tekrar deneyin.');
+        if (linkError && (linkError.status === 429 || (linkError.status ?? 0) >= 500 || /redirect|allowlist|site.?url/i.test(linkError.message ?? ''))) setError('Giriş bağlantısı gönderilemedi. Giriş adresi yapılandırmasını kontrol edin veya daha sonra tekrar deneyin.');
         else setNotice('Adresiniz uygunsa giriş bağlantısı gönderildi. Gelen kutunuzu kontrol edin; tekrar istemeden önce bir dakika bekleyin.');
         return;
       }
@@ -31,7 +31,7 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     finally { busy.current=false; setPending(false); }
   }
   return <main className="portal-login">
-    <p className="eyebrow">Turkish Tech Community</p><h1>Kullanıcı paneline<br />hoş geldiniz.</h1>
+    <p className="eyebrow">Turkish Tech Community</p><h1>Görev Yöneticisi'ne<br />hoş geldiniz.</h1>
     <p className="muted">Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.</p>
     <div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');}}>E-posta bağlantısıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');}}>Şifreyle</button></div>
     <form onSubmit={(event) => void submit(event)}>

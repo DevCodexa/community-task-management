@@ -43,3 +43,12 @@ test('email entry preserves destination without creating internal accounts',asyn
  await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}}));
  assert.equal(input.options.shouldCreateUser,false);assert.equal(new URL(input.options.emailRedirectTo).searchParams.get('next'),'/?task='+id);assert.match(JSON.stringify(view.toJSON()),/Adresiniz uygunsa/);view.unmount();
 });
+
+test('misconfigured production portal refuses localhost or a different origin before sending OTP',async()=>{
+ for(const origin of ['https://localhost:3000','https://other.example.com','http://localhost:3000']){
+  let calls=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:''}};
+  const C=component('SignIn',{signInWithOtp:async()=>{calls++;return {error:null}}},window,{VITE_MEMBER_PORTAL_URL:origin,DEV:false});let view;
+  await act(async()=>{view=create(React.createElement(C));});await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}}));
+  assert.equal(calls,0);assert.match(JSON.stringify(view.toJSON()),/yapılandırılmamış/);view.unmount();
+ }
+});

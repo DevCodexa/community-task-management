@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PortalProfile } from './types';
 import { formatTaskDate, isComplete, taskSummary, taskTiming } from './taskTiming';
 import { TaskBadge, TaskList } from './TaskList';
@@ -29,6 +29,8 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
   const selectedId = new URLSearchParams(window.location.search).get('task');
   // A URL identifier only selects from the server-authorized self-profile.
   const selectedTask = data.tasks.find(task => task.id === selectedId);
+  const detailRef=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const dialog=detailRef.current;if(dialog&&selectedId&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close()}},[selectedId]);
   const resource = safeResourceUrl(selectedTask?.resource_url);
   const completeAngle = stats.total ? stats.complete / stats.total * 360 : 0;
   const overdueAngle = stats.total ? stats.overdue / stats.total * 360 : 0;
@@ -59,13 +61,13 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
         <label className="motion-control"><input type="checkbox" checked={motion} onChange={event => setMotion(event.target.checked)} />Uyarı animasyonlarını göster</label>
       </section>
     </div>
-    {selectedId && <section className="card detail-card" aria-label="Görev detayı">
-      <a href="/" className="small">← Görev listesine dön</a>
+    {selectedId && <dialog ref={detailRef} className="card detail-card task-detail-dialog" aria-label="Görev detayı" onCancel={event=>{event.preventDefault();window.location.replace('/')}}>
+      <a href="/" className="small detail-close">← Görev listesine dön</a>
       {selectedTask ? <><h2>{selectedTask.title}</h2><TaskBadge task={selectedTask} now={now} /><p className="task-description">{selectedTask.description || 'Bu görev için açıklama eklenmemiş.'}</p><p className="small muted">Son tarih: {formatTaskDate(selectedTask.deadline)} · İstanbul</p>{resource && <p><a className="task-link" href={resource} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Görev / anket bağlantısını aç ↗</a></p>}<TaskDelivery key={selectedTask.id+":"+selectedTask.status} task={selectedTask} onRefresh={onRefresh} /></>
         : <><h2>Görev bulunamadı</h2><p>Bu görev size atanmamış veya artık mevcut değil.</p></>}
-    </section>}
+    </dialog>}
     <div className="task-toolbar"><div><p className="eyebrow">GÖREVLERİM</p><h2>Yapılacaklar ve tamamlananlar</h2></div><label className="search-label"><span className="sr-only">Görevlerimde ara</span><input type="search" placeholder="Görevlerimde ara…" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
-    <TaskList title="Aktif görevler" tasks={active} now={now} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />
+    <TaskList title="Bekleyen / aktif görevler" tasks={active} now={now} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />
     <TaskList title="Tamamlanan görevler" tasks={completed} now={now} empty={search ? 'Aramanızla eşleşen tamamlanmış görev yok.' : 'Henüz tamamlanan göreviniz yok.'} />
     <footer className="dashboard-footer">Tarihler İstanbul saatine göredir. Tamamlanma tarihi kayıtlı olmayan geçmiş görevlerde zaman bilgisi gösterilmez.</footer>
   </div>;

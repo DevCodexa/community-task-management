@@ -8,6 +8,7 @@ import { FullEvent, EventType, EVENT_TYPE_LABELS } from '../types/event';
 import { getEvents, deleteEvent, getEventStaff } from '../lib/supabaseEvents';
 
 export const EventsPage: React.FC = () => {
+  const [section,setSection]=useState<'events'|'registration'|'tickets'>('events');
   const [events, setEvents] = useState<FullEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'All' | EventType>('All');
@@ -130,8 +131,11 @@ export const EventsPage: React.FC = () => {
 
   return (
     <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <PublicRegistrationAdmin events={events}/>
-      <TicketDesk events={events}/>
+      <div role="group" aria-label="Etkinlik yönetimi görünümleri" className="mb-4 flex flex-wrap gap-1 rounded-xl border border-[var(--border-color)] p-1">
+        {([{id:'events',label:'Etkinlik Yönetimi'},{id:'registration',label:'Dış Katılımcı Kaydı'},{id:'tickets',label:'Bilet Giriş Kontrolü'}] as const).map(tab=><button key={tab.id} type="button" aria-pressed={section===tab.id} onClick={()=>setSection(tab.id)} className={`rounded-lg px-3 py-2 text-xs font-medium ${section===tab.id?'bg-[var(--accent)] text-white':'text-silver-400'}`}>{tab.label}</button>)}
+      </div>
+      {section==='registration'?<PublicRegistrationAdmin events={events}/>:section==='tickets'?<TicketDesk events={events}/>:<>
+
       {/* Header */}
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -388,6 +392,7 @@ export const EventsPage: React.FC = () => {
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 };

@@ -19,10 +19,10 @@ export const LoginScreen: React.FC = () => {
             {/* Cam efekt kartı */}
             <div className="glass-card absolute inset-0 m-auto flex h-64 w-64 flex-col items-center justify-center rounded-3xl">
               <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
-                <span aria-hidden="true" className="font-display text-xs font-bold text-ice-400">TTC</span>
+                <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
               </div>
               <h3 className="font-display text-lg font-semibold text-silver-200">
-               TTC Yönetim Paneli
+               Zentra Work
               </h3>
               <p className="mt-2 max-w-[180px] text-center text-xs leading-relaxed text-silver-600">
                Bir topluluktan daha fazlası.
@@ -42,7 +42,7 @@ export const LoginScreen: React.FC = () => {
         {/* Alt metin */}
         <div className="absolute bottom-10 left-10">
           <p className="text-xs text-silver-700">
-            Topluluk Yönetimi
+            Zentra Work · Topluluk Yönetimi
           </p>
         </div>
       </div>
@@ -53,10 +53,10 @@ export const LoginScreen: React.FC = () => {
           {/* Logo / Marka */}
           <div className="mb-12 flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-coal-500 bg-coal-700 overflow-hidden">
-              <span aria-hidden="true" className="font-display text-xs font-bold text-ice-400">TTC</span>
+              <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
             </div>
             <span className="font-display text-sm font-semibold tracking-wide text-silver-300">
-              Turkish Tech Community
+              Zentra Work · Turkish Tech Community
             </span>
           </div>
 
