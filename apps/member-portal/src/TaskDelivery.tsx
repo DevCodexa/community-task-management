@@ -1,4 +1,5 @@
 import {useRef,useState} from 'react';
+import './task-delivery.css';
 import type {PortalTask} from './types';
 import {client} from './client';
 import {safeResourceUrl} from './resourceUrl';
@@ -10,9 +11,9 @@ export function TaskDelivery({task,onRefresh}:{task:PortalTask;onRefresh:()=>voi
  const [notice,setNotice]=useState('');
  const inFlight=useRef(false);
  // Missing capability indicates a pre-migration profile; fail closed.
- if(typeof task.requires_delivery_link!=='boolean'||task.archived)return null;
- const isBacklog=task.status==='backlog';
- const active=task.status==='started'||task.status==='in_progress';
+ if(typeof task.requires_delivery_link!=='boolean')return null;
+ const isBacklog=!task.archived&&task.status==='backlog';
+ const active=!task.archived&&(task.status==='started'||task.status==='in_progress');
  const delivered=safeResourceUrl(task.delivery_url);
  async function transition(action:'start'|'complete'){
   if(inFlight.current)return;
