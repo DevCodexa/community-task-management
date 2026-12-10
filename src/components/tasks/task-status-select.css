@@ -1,0 +1,33 @@
+/* Native select and option palettes remain opaque, including the OS dropdown. */
+.task-status-select {
+  color: var(--task-select-text, #e9ecef);
+  background-color: var(--task-select-bg, #1a1a1a);
+  border-color: var(--task-select-border, #68727c);
+  color-scheme: dark;
+}
+.task-status-select option {
+  color: var(--task-select-text, #e9ecef);
+  background-color: var(--task-select-bg, #1a1a1a);
+}
+.task-status-select:focus-visible {
+  outline: 2px solid var(--task-select-focus, #74c0fc);
+  outline-offset: 2px;
+}
+[data-theme='light'] .task-status-select {
+  --task-select-text: #1e293b;
+  --task-select-bg: #ffffff;
+  --task-select-border: #64748b;
+  --task-select-focus: #1d4ed8;
+  color-scheme: light;
+}
+[data-theme='iceBlue'] .task-status-select {
+  --task-select-text: #e8f5ff;
+  --task-select-bg: #123858;
+  --task-select-border: #87b4d2;
+}
+[data-theme='blueMor'] .task-status-select {
+  --task-select-text: #f5efff;
+  --task-select-bg: #382052;
+  --task-select-border: #ae94ca;
+  --task-select-focus: #c4b5fd;
+}
