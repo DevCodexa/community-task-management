@@ -10,7 +10,7 @@ import {
   Loader2 ,
   Image,
 } from 'lucide-react';
-import { createTask, updateTask, isActiveStatus } from '../../lib/supabaseTasks';
+import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability } from '../../lib/supabaseTasks';
 import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
 import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData } from '../../types/task';
@@ -43,12 +43,20 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
     status: 'backlog'
   });
 const [members, setMembers] = useState<FullMember[]>([]);
+  const [deliverySupported,setDeliverySupported]=useState(false);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState('');
   const [loading, setLoading] = useState(false);
   const [archiveLoading, setArchiveLoading] = useState(false);
   const [error, setError] = useState('');
 
+
+  useEffect(()=>{
+    let active=true;
+    setDeliverySupported(typeof task?.requires_delivery_link==='boolean');
+    if(isOpen && typeof task?.requires_delivery_link!=='boolean')void getTaskDeliveryCapability().then(supported=>{if(active)setDeliverySupported(supported)});
+    return()=>{active=false};
+  },[isOpen,task]);
 
   useEffect(() => {
     if (isOpen) {
@@ -121,8 +129,10 @@ const fetchMembers = async () => {
     setError('');
 
     // Fix UUID error: convert empty string to null
+    const {requires_delivery_link,...legacyForm}=formData;
     const cleanedData = {
-      ...formData,
+      ...legacyForm,
+      ...(deliverySupported?{requires_delivery_link:requires_delivery_link??false}:{}),
       resource_url: formData.resource_url?.trim() || null,
       assignee_id: formData.assignee_id === '' ? null : formData.assignee_id
     };
@@ -198,7 +208,7 @@ const fetchMembers = async () => {
           <label className="block text-silver-200">Görev / anket bağlantısı (HTTPS)
             <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
           </label>
-          <label className="flex items-center gap-2 text-silver-200 text-sm"><input type="checkbox" checked={formData.requires_delivery_link??false} onChange={e=>setFormData({...formData,requires_delivery_link:e.target.checked})}/> Üye tamamladığında HTTPS teslim bağlantısı zorunlu olsun</label>
+          {deliverySupported&&<label className="flex items-center gap-2 text-silver-200 text-sm"><input type="checkbox" checked={formData.requires_delivery_link??false} onChange={e=>setFormData({...formData,requires_delivery_link:e.target.checked})}/> Üye tamamladığında HTTPS teslim bağlantısı zorunlu olsun</label>}
           {error && (
             <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
