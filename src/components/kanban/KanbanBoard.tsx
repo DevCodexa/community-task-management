@@ -14,6 +14,7 @@ import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
 
 const COLUMNS = [
+  { id: 'backlog', title: 'Yapılacak (To Do)', color: 'gray' },
   { id: 'started', title: 'Başlandı', color: 'yellow' },
   { id: 'in_progress', title: 'Devam Ediyor', color: 'orange' },
   { id: 'completed', title: 'Tamamlandı', color: 'green' },
@@ -70,7 +71,7 @@ const fetchTasks = async (quiet=false) => {
       for(const column of COLUMNS){
         for(let page=1;;page++){
           const response=await getTasks({status:column.id,page,limit:100,sortBy:'id',sortOrder:'asc'});
-          data.push(...response.data.filter(task=>task.status===column.id));
+          data.push(...response.data.filter(task=>task.status===column.id&&(column.id!=='backlog'||!!task.assignee_id)));
           if(!response.hasNext)break;
         }
       }
@@ -90,7 +91,7 @@ const fetchTasks = async (quiet=false) => {
   const groupTasks = (taskList: FullTask[]) => {
     const newColumns: any = {};
     TASK_STATUS_VALUES.forEach(status => {
-      newColumns[status] = taskList.filter(task => task.status === status);
+      newColumns[status] = taskList.filter(task => task.status === status && (status!=='backlog'||!!task.assignee_id));
     });
     setColumns(newColumns);
   };
@@ -140,6 +141,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     const task = tasks.find(t => t.id === taskId);
     
     if (!task || task.status === columnId) return;
+    if (!task.assignee_id) { setMutationError('Önce bir üye atayın.'); return; }
 
     // ATAMA ZORUNLULUĞU KONTROLÜ:
     // Eğer görev 'backlog' sütunundan başka bir sütuna sürükleniyorsa
@@ -209,25 +211,25 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
   return (
     <>
       {mutationError && <p role="alert" className="mb-4 text-sm text-red-400">{mutationError}</p>}
-      <p className="mb-3 text-sm text-silver-500">Henüz başlamamış işler Backlog görünümündedir. Bitti / Arşiv son adımdır. Uzun listeleri kolon içinde kaydırabilirsiniz.</p>
+      <p className="mb-3 text-sm text-silver-500">Atanmış ve henüz başlamamış işler Yapılacak kolonunda görünür. Atanmamış işler Backlog'dadır.</p>
       <div className="flex items-start gap-3 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
         {COLUMNS.map((column) => {
           const colTasks = columns[column.id] || [];
           return (
             <div
               key={column.id}
-              className="flex w-[min(85vw,320px)] shrink-0 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-4"
+              className="flex w-[min(85vw,248px)] shrink-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-2"
               onDragOver={onDragOver}
               onDrop={(e) => onDrop(e, column.id)}
             >
-              <div className="mb-3 flex shrink-0 items-center justify-between">
-                <h3 className="font-display text-lg font-bold text-silver-100">
+              <div className="mb-2 flex shrink-0 items-center justify-between">
+                <h3 className="font-display text-xs font-semibold text-silver-100">
                   {column.title} ({colTasks.length})
                 </h3>
                 <div className={`h-3 w-3 rounded-full bg-${column.color}-400`} />
               </div>
 
-              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[160px] max-h-[min(65dvh,680px)] space-y-3 overflow-y-auto overscroll-contain rounded-lg pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
+              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[120px] max-h-[min(65dvh,680px)] space-y-2 overflow-y-auto overscroll-contain pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
                 <AnimatePresence mode="popLayout">
                   {colTasks.map((task) => (
                     <motion.div
@@ -240,94 +242,28 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                       // Tip hatasını çözmek için 'any' casting yapıyoruz
                       draggable
                       onDragStart={(e: any) => handleDragStart(e, task.id)}
-                      className={`group relative rounded-xl p-3 border border-white/20 bg-white/5 backdrop-blur-sm shadow-xl cursor-grab active:cursor-grabbing hover:border-white/40 transition-colors ${
+                      className={`group relative rounded-lg p-2 border border-white/20 bg-white/5 backdrop-blur-sm shadow-sm cursor-grab active:cursor-grabbing hover:border-white/40 transition-colors ${
                         isOverdue(task) ? 'ring-2 ring-red-500/30 border-red-400/50 bg-red-500/5' : ''
                       }`}
                     >
-                      <div className="space-y-3">
-<div className="space-y-1">
-  <div className="flex items-start justify-between">
-    <h4 className="font-semibold text-silver-100 leading-tight pr-2">
-      {task.title.length > 20 
-        ? `${task.title.substring(0, 20)}...` 
-        : task.title}
-    </h4>
-    <div className="flex gap-1 opacity-100 sm:opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-      <button onClick={() => handleViewTask(task)} className="p-1 hover:bg-white/10 rounded text-silver-400 hover:text-white" title="Görüntüle">
-        <Eye className="h-3.5 w-3.5" />
-      </button>
-      <button onClick={() => handleEditTask(task)} className="p-1 hover:bg-white/10 rounded text-silver-400 hover:text-white" title="Düzenle">
-        <Edit3 className="h-3.5 w-3.5" />
-      </button>
-      <button disabled={deleting} onClick={() => void handleDeleteTask(task.id)} className="p-1 hover:bg-white/10 rounded text-red-400 hover:text-red-300" title="Sil">
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  </div>
-  {/*{task.title.length > 30 && (
-    <div className="flex justify-end">
-      <span className="text-[10px] text-ice-400 font-semibold bg-ice-400/5 px-1.5 py-0.5 rounded border border-ice-400/20">
-        ...
-      </span>
-    </div>
-  )}*/}
-</div>
-
-                        {task.description && (
-                             <div className="mt-2 space-y-1">
-                         <p className="text-xs text-silver-500 text-left leading-relaxed">
-                           {task.description.length > 50 
-                              ? `${task.description.substring(0, 50)}...` 
-                      : task.description}
-                          </p>
-    
-                         {/*{task.description.length > 20 && (
-                                  <div className="flex justify-end">
-                            <span className="text-[10px] text-ice-400 font-semibold bg-ice-400/5 px-1.5 py-0.5 rounded border border-ice-400/20">
-                             ...
-                                 </span>
-                                     </div>
-                              )}*/}
-                       </div>
-                      )}
-
-
-                        {task.assignee_id && (
-                          <div className="flex items-center gap-2 text-xs text-silver-500">
-                             {/*<div className="h-6 w-6 rounded-full bg-gradient-to-r from-ice-500 to-blue-500 flex items-center justify-center">
-                             <User className="h-3 w-3 text-white" />
-                            </div>*/}
-                            <img src={task.members?.avatar} alt={task.members?.name} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/10 mb-3" />
-                            
-                            <span>{task.members?.name || 'Atandı'}</span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-1">
+                          <h4 title={task.title} className="min-w-0 flex-1 line-clamp-2 text-xs font-medium text-silver-100 leading-tight">{task.title}</h4>
+                          <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-70 group-hover:opacity-100 group-focus-within:opacity-100">
+                            <button type="button" aria-label="Görüntüle" title="Görüntüle" onClick={()=>handleViewTask(task)} className="p-1 rounded text-silver-400 hover:bg-white/10"><Eye className="h-3 w-3"/></button>
+                            <button type="button" aria-label="Düzenle" title="Düzenle" onClick={()=>handleEditTask(task)} className="p-1 rounded text-silver-400 hover:bg-white/10"><Edit3 className="h-3 w-3"/></button>
+                            <button type="button" aria-label="Sil" title="Sil" disabled={deleting} onClick={()=>void handleDeleteTask(task.id)} className="p-1 rounded text-red-400 hover:bg-white/10"><Trash2 className="h-3 w-3"/></button>
                           </div>
-                        )}
-                        
-                        
-
-                        <div className="flex flex-wrap gap-2">
-                          
-                          {task.deadline && (
-                            <div className={`flex items-center gap-1.5 text-xs ${isOverdue(task) ? 'text-red-400 font-bold' : 'text-silver-500'}`}>
-                              <Calendar className="h-3 w-3" />
-                              {formatDate(task.deadline)}
-                            </div>
-                          )}
-                          {isLateCompleted(task) && (
-                            <div className="flex items-center gap-1 rounded-md bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-400 ring-1 ring-red-500/30">
-                              <Clock className="h-3 w-3" /> GEÇ BİTTİ
-                            </div>
-                          )}
-
-{task.points && (
-                            <div className={`flex items-center gap-1.5 text-xs ${isOverdue(task) ? 'text-red-400 font-bold' : 'text-silver-500'}`}>
-                              <Star className="h-3 w-3 text-amber-400 fill-current" />
-                              <span>{task.points +' Puan'}</span>
-                            </div>
-                          )}
-                          <div className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ${STATUS_BADGE_CLASSES[task.status]}`}>
-                          {task.status.replace('_', ' ').toUpperCase()}
                         </div>
+                        {task.description&&<p title={task.description} className="line-clamp-1 text-[11px] leading-tight text-silver-500">{task.description}</p>}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-silver-400">
+                          {task.deadline&&<span className={`inline-flex items-center gap-1 ${isOverdue(task)?'text-red-400 font-medium':''}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}</span>}
+                          {isLateCompleted(task)&&<span className="inline-flex items-center gap-1 text-red-400"><Clock className="h-3 w-3"/>Geç bitti</span>}
+                          <span className="inline-flex items-center gap-1"><Star className="h-3 w-3 text-amber-400"/>{task.points??0} puan</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ${STATUS_BADGE_CLASSES[task.status]}`}>{column.title}</span>
+                          {task.assignee_id&&<span tabIndex={0} title={task.members?.name??'Atanmış üye'} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
                         </div>
                       </div>
                     </motion.div>
@@ -335,7 +271,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                 </AnimatePresence>
 
                 {colTasks.length === 0 && (
-                  <div className="h-24 flex flex-col items-center justify-center text-silver-600 rounded-xl border-2 border-dashed border-white/5">
+                  <div className="h-16 flex flex-col items-center justify-center text-silver-600 rounded-xl border-2 border-dashed border-white/5">
                     <span className="text-xs">Henüz görev yok</span>
                   </div>
                 )}
