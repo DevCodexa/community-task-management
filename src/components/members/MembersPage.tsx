@@ -365,6 +365,7 @@ export const MembersPage: React.FC = () => {
         onClose={onCloseDetail}
         member={selectedMember}
       />
+      </>}
     </div>
   );
 };
