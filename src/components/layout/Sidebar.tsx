@@ -15,7 +15,6 @@ import {
   Puzzle,
   Megaphone,
 } from 'lucide-react';
-import { useTheme } from '../../context/ThemeContext';
 import { useCommunityRealtimeSettings } from '../../hooks/useCommunityRealtimeSettings';
 
 interface SidebarProps {
@@ -57,7 +56,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     });
   }, []);
 
-const { isIceBlue } = useTheme();
   const { settings } = useCommunityRealtimeSettings();
 
 
@@ -67,11 +65,7 @@ const { isIceBlue } = useTheme();
       initial={false}
       animate={{ width: collapsed ? 64 : 220 }}
       transition={{ type: 'spring', stiffness: 250, damping: 25 }}
-      className={`relative h-screen shrink-0 overflow-hidden border-r ${
-        isIceBlue 
-          ? 'bg-white border-iceBlue-200 shadow-ice-blue' 
-          : 'bg-coal-800 border-white/[0.15]'
-      }`}
+      className="relative h-screen shrink-0 overflow-hidden border-r bg-[var(--bg-secondary)] border-[var(--border-color)]"
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setMenuHover(true)}
       onMouseLeave={() => setMenuHover(false)}
@@ -99,7 +93,7 @@ const { isIceBlue } = useTheme();
             {settings.logo_url ? (
               <img src={settings.logo_url} alt="Logo" className="relative z-10 h-full w-full object-contain p-1" />
             ) : (
-              <span className="relative z-10 text-sm font-bold text-white">T</span>
+              <span className="relative z-10 text-sm font-bold text-[var(--text-primary)]">T</span>
             )}
 
 
@@ -140,7 +134,7 @@ const { isIceBlue } = useTheme();
           whileHover={{ scale: 1.1, rotate: collapsed ? 180 : 0 }}
           whileTap={{ scale: 0.9 }}
           onClick={onToggle}
-          className="flex h-5 w-5 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] text-white/80 hover:text-white/90 hover:border-white/[0.12] transition-colors"
+          className="flex h-5 w-5 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.03] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-white/[0.12] transition-colors"
 
         >
           {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
@@ -244,7 +238,7 @@ const { isIceBlue } = useTheme();
           {/* Avatar 
           <div className="relative shrink-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-gradient-to-br from-coal-700 to-coal-800 shadow-lg">
-              <User className="h-3 w-3 text-white/80" />
+              <User className="h-3 w-3 text-[var(--text-secondary)]" />
 
             </div>
             {/* Online status indicator
@@ -282,7 +276,7 @@ const { isIceBlue } = useTheme();
             <motion.button
               whileHover={{ scale: 1.2, rotate: 8 }}
               whileTap={{ scale: 0.9 }}
-              className="p-1.5 rounded-md text-white/70 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-red-400 hover:bg-red-500/10 transition-colors"
 
             >
               <LogOut className="h-4 w-4" />
