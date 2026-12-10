@@ -327,7 +327,7 @@ export const EventsPage: React.FC = () => {
               {s.members?.name || s.name || 'İsimsiz'}
             </span>
             <span className="text-[11px] font-medium text-silver-500 mt-0.5">
-              {s.members?.title || s.members.comm_title || 'Yazılımcı'}
+              {s.members?.title || s.members?.comm_title || 'Yazılımcı'}
             </span>
           </div>
         </div>
