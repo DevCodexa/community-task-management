@@ -94,11 +94,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
     try {
       const payload = {
         ...formData,
-        avatar:
-          formData.avatar?.trim() ||
-          `https://ui-avatars.com/api/?name=${encodeURIComponent(
-            formData.name
-          )}&background=0D8ABC&color=fff`,
+        avatar: formData.avatar?.trim() || '',
       };
 
       if (isEditing && member) {
@@ -202,7 +198,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
 
           )}
 
-          <MemberFormFields formData={formData} onChange={handleChange} />
+          <MemberFormFields formData={formData} onChange={handleChange} onAvatarChange={avatar=>setFormData(prev=>({...prev,avatar}))} />
 
         {/* Footer Actions */}
         <div className="flex items-center justify-center sm:justify-end gap-3 px-6 pb-6 pt-2">
