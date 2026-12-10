@@ -71,7 +71,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
 
         <div className="relative flex-1">
@@ -91,18 +91,18 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
           <table className="w-full">
             <thead className="bg-white/5">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-silver-400">
+                <th className="px-3 py-2 text-left text-[11px] font-medium text-silver-400">
                   Görev
                 </th>
-                {/*<th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">
+                {/*<th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">
                   Atanan
                 </th>*/}
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Puan</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Son Tarih</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Durum</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Tamamlandı</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Tamamlayan</th>
-                <th className="w-32 px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">İşlemler</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Puan</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Son Tarih</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Durum</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Tamamlanma tarihi</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Görev sahibi / arşivleyen</th>
+                <th className="w-32 px-2 py-2 text-center text-[11px] font-medium text-silver-400">İşlemler</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -110,8 +110,8 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                 <tr>
                   <td colSpan={7} className="px-6 py-16 text-center">
                     <AlertCircle className="h-12 w-12 text-silver-600 mx-auto mb-4 opacity-50" />
-                    <h3 className="text-lg font-bold text-silver-400 mb-1">Arşivde kayıt yok</h3>
-                    <p className="text-sm text-silver-600">Şartları sağlayan tamamlanmış görevleri bekleyin.</p>
+                    <h3 className="text-sm font-medium text-silver-400 mb-1">Arşivde kayıt yok</h3>
+                    <p className="text-xs text-silver-600">Şartları sağlayan tamamlanmış görevleri bekleyin.</p>
                   </td>
                 </tr>
               ) : (
@@ -120,19 +120,19 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                     key={task.id}
                     className="group hover:bg-white/5 transition-colors"
                   >
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <div>
-                        <div className="font-small text-silver-100 group-hover:text-white">{task.title}</div>
+                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title}</div>
                         {task.description ? (
-                          <div className="mt-2">
-                            <p className="text-xs text-silver-500 text-left leading-relaxed">
+                          <div className="mt-0.5">
+                            <p className="text-[11px] text-silver-500 text-left leading-tight">
                               {task.description.length > 40 ? `${task.description.substring(0, 40)}...` : task.description}
                             </p>
                           </div>
                         ) : null}
                       </div>
                     </td>
-                   {/*} <td className="px-6 py-4 text-center">
+                   {/*} <td className="px-3 py-2 text-center">
                       {task.assignee_id ? (
                         <div className="text-xs text-silver-400">
                           {task.members?.name || 'Atandı'}
@@ -141,33 +141,34 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                         <span className="text-silver-500 px-2 py-1 bg-white/5 rounded-full text-xs">Boş</span>
                       )}
                     </td>*/}
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-400 text-sm font-bold border border-emerald-500/20">
+                    <td className="px-3 py-2 text-center">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-400 text-xs font-medium border border-emerald-500/20">
                         {task.points}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       {task.deadline ? (
                         <span className="text-xs font-medium text-silver-400">{formatDate(task.deadline)}</span>
                       ) : (
                         <span className="text-silver-500 text-xs">Yok</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 bg-emerald-500/20 text-emerald-400 ring-emerald-500/30">
-                        DONE
+                        {task.status==='done'?'Bitti':task.status==='completed'?'Tamamlandı':task.status==='started'?'Başlandı':task.status==='in_progress'?'Devam ediyor':'Beklemede'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       <span className="text-xs text-silver-300">{formatDate(task.completed_at)}</span>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       <span className="text-xs text-silver-300">
-                        {task.done_completed_by_name || 'Bilinmiyor'}
+                        {task.members?.name ?? 'Bilinmiyor'}
+                        {task.done_completed_by_name && <small className="block text-[10px] text-silver-500">Arşivleyen: {task.done_completed_by_name}</small>}
                       </span>
                     </td>
 
-                    <td className="px-4 py-4 text-right">
+                    <td className="px-2 py-2 text-right">
                       <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
                         <button
                           onClick={() => onView(task)}
@@ -193,7 +194,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
           </table>
         </div>
 
-        <div className="border-t border-white/10 bg-white/5 px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-silver-400">
+        <div className="border-t border-white/10 bg-white/5 px-3 py-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-silver-400">
           <div>
             {filteredTasks.length > 0 ? (
               <span>{formatRangeLabel()}</span>
