@@ -50,45 +50,53 @@ export const AnnouncementsPage: React.FC = () => {
   const [success, setSuccess] = useState('');
   const deleteInFlight = useRef(false);
 
-  const load = async () => {
+  const [revision, setRevision] = useState(0);
+  const [query, setQuery] = useState('');
+  const requestGeneration = useRef(0);
+  useEffect(() => {
+    const t = setTimeout(() => { setPage(1); setQuery(search.trim()); }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    const generation = ++requestGeneration.current;
     setLoading(true);
     setError('');
-    try {
-      const { data, totalPages: tp } = await getAnnouncements({
-        search: search.trim() || undefined,
-        type: typeFilter === 'All' ? undefined : typeFilter,
-        page: 1,
-        limit: viewMode === 'table' ? 200 : limit,
-        sortBy: 'created_at',
-        sortOrder: 'desc',
-      });
+    void (async () => {
+      try {
+        const first = await getAnnouncements({
+          search: query || undefined,
+          type: typeFilter === 'All' ? undefined : typeFilter,
+          page: viewMode === 'table' ? 1 : page,
+          limit: viewMode === 'table' ? 100 : limit,
+          sortBy: 'created_at', sortOrder: 'desc',
+        });
+        const data = [...first.data];
+        if (viewMode === 'table') {
+          for (let p = 2; p <= first.totalPages; p++) {
+            if (generation !== requestGeneration.current) return;
+            const next = await getAnnouncements({search:query||undefined,type:typeFilter==='All'?undefined:typeFilter,page:p,limit:100,sortBy:'created_at',sortOrder:'desc'});
+            data.push(...next.data);
+          }
+        }
+        if (generation !== requestGeneration.current) return;
+        setItems([...new Map(data.map(item=>[item.id,item])).values()]);
+        setTotalPages(Math.max(1,first.totalPages));
+        if (viewMode==='card' && page>Math.max(1,first.totalPages)) setPage(Math.max(1,first.totalPages));
+      } catch (e: any) {
+        if(generation===requestGeneration.current) setError(e?.message || 'Duyurular yüklenemedi');
+      } finally {
+        if(generation===requestGeneration.current) setLoading(false);
+      }
+    })();
+    return () => { requestGeneration.current++; };
+  }, [page, query, typeFilter, viewMode, limit, revision]);
 
-      setItems(data);
-      setTotalPages(tp);
-    } catch (e: any) {
-      setError(e?.message || 'Duyurular yüklenemedi');
-    } finally {
-      setLoading(false);
-    }
+  const refreshAfterMutation = () => {
+    requestGeneration.current++;
+    setPage(1);
+    setRevision(n=>n+1);
   };
-
-  useEffect(() => {
-    if (viewMode === 'table') return;
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, typeFilter, viewMode]);
-
-
-  // Search debounce-like behavior (simple)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setPage(1);
-      if (viewMode !== 'table') load();
-    }, 300);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, viewMode]);
-
 
   const handleAdd = () => {
     setEditing(null);
@@ -120,8 +128,8 @@ export const AnnouncementsPage: React.FC = () => {
       await deleteAnnouncement(id);
       setDeleteConfirmId(null);
       setSuccess('Duyuru silindi.');
-      setPage(1);
-      await load();
+      setItems(previous=>previous.filter(item=>item.id!==id));
+      refreshAfterMutation();
     } catch {
       setDeleteError('Duyuru silinemedi veya bulunamadı. Yetkinizi ve bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
@@ -137,7 +145,7 @@ export const AnnouncementsPage: React.FC = () => {
     ];
   }, []);
 
-  if (loading) {
+  if (loading && items.length === 0 && !isFormOpen && !success) {
     return (
       <div className="flex h-64 items-center justify-center mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <Loader2 className="h-8 w-8 animate-spin text-ice-400" />
@@ -195,7 +203,7 @@ export const AnnouncementsPage: React.FC = () => {
               <Filter className="h-4 w-4 text-silver-500" />
               <select
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as any)}
+                onChange={(e) => {setPage(1);setTypeFilter(e.target.value as any);}}
                 className="px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               >
                 {typeOptions.map((opt) => (
@@ -213,7 +221,7 @@ export const AnnouncementsPage: React.FC = () => {
 
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl p-1">
             <button
-              onClick={() => setViewMode('card')}
+              onClick={() => {setPage(1);setViewMode('card');}}
               className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'card'
                   ? 'bg-white/10 text-white border border-white/20'
@@ -224,7 +232,7 @@ export const AnnouncementsPage: React.FC = () => {
               Kart
             </button>
             <button
-              onClick={() => setViewMode('table')}
+              onClick={() => {setPage(1);setViewMode('table');}}
               className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                 viewMode === 'table'
                   ? 'bg-white/10 text-white border border-white/20'
@@ -318,8 +326,8 @@ export const AnnouncementsPage: React.FC = () => {
         onSuccess={() => {
           setIsFormOpen(false);
           setEditing(null);
-          setPage(1);
-          load();
+          setSuccess(editing ? 'Duyuru güncellendi.' : 'Duyuru kaydedildi.');
+          refreshAfterMutation();
         }}
       />
 
