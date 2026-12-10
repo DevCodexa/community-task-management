@@ -2,57 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #052983;
-  --bg-tertiary: #f7f2f2;
-  --bg-card: #fcf7f7b4;
-  --text-primary: #333232c5;
-  --text-secondary: #d1cece;
-  --text-muted: #161514;
-  --border-color: rgba(15, 23, 42, 0.08);
-  --accent: #124bb486;
-  --glass-bg: rgba(102, 100, 96, 0.479);
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  --theme-coal-900: 10 10 10;
+  --theme-coal-800: 17 17 17;
+  --theme-coal-700: 26 26 26;
+  --theme-coal-600: 34 34 34;
+  --theme-text-primary: 233 236 239;
+  --theme-text-secondary: 185 193 202;
+  --theme-text-muted: 156 163 175;
+  --theme-line: 255 255 255;
+  --accent: #285a84;
 }
-
-[data-theme='dark'] {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
-  --bg-tertiary: #1a1a1a;
-  --bg-card: #222222;
-  --text-primary: #e9ecef;
-  --text-secondary: #adb5bd;
-  --text-muted: #6c757d;
-  --border-color: rgba(255, 255, 255, 0.06);
-  --accent: #111111;
-  --glass-bg: rgba(255, 255, 255, 0.03);
+[data-theme='light'] {
+  color-scheme: light;
+  --theme-coal-900: 248 250 252;
+  --theme-coal-800: 255 255 255;
+  --theme-coal-700: 238 242 247;
+  --theme-coal-600: 226 232 240;
+  --theme-text-primary: 15 23 42;
+  --theme-text-secondary: 51 65 85;
+  --theme-text-muted: 71 85 105;
+  --theme-line: 15 23 42;
+  --accent: #1d4ed8;
 }
-
 [data-theme='iceBlue'] {
-  --bg-primary: #04254b;
-  --bg-secondary: #376bdd;
-  --bg-tertiary: #3e6ae4;
-  --bg-card: #415fe6;
-  --text-primary: #a5b6e4;
-  --text-secondary: #293036;
-  --text-muted: #1a232c;
-  --border-color: rgba(255, 255, 255, 0.06);
-  --accent: #74c0fc;
-  --glass-bg: rgba(4, 16, 73, 0.03);
+  color-scheme: dark;
+  --theme-coal-900: 8 31 52;
+  --theme-coal-800: 17 48 75;
+  --theme-coal-700: 25 65 94;
+  --theme-coal-600: 34 82 116;
+  --theme-text-primary: 234 247 255;
+  --theme-text-secondary: 195 222 241;
+  --theme-text-muted: 174 204 226;
+  --theme-line: 205 235 255;
+  --accent: #24689b;
 }
-
 [data-theme='blueMor'] {
-  --bg-primary: #4d08bbd0;
-  --bg-secondary: #1502be;
-  --bg-tertiary: #1c0129;
-  --bg-card: #840aca2c;
-  --text-primary: #e9ecef;
-  --text-secondary: #f5f7f8;
-  --text-muted: #e7f1fa;
-  --border-color: rgba(174, 48, 219, 0.692);
-  --accent: #380766;
-  --glass-bg: rgba(68, 6, 139, 0.03);
+  color-scheme: dark;
+  --theme-coal-900: 26 15 43;
+  --theme-coal-800: 43 26 66;
+  --theme-coal-700: 61 38 89;
+  --theme-coal-600: 78 51 111;
+  --theme-text-primary: 249 243 255;
+  --theme-text-secondary: 225 211 245;
+  --theme-text-muted: 211 193 237;
+  --theme-line: 241 221 255;
+  --accent: #6d28d9;
 }
+:root, [data-theme] {
+  --bg-primary: rgb(var(--theme-coal-900));
+  --bg-secondary: rgb(var(--theme-coal-800));
+  --bg-tertiary: rgb(var(--theme-coal-700));
+  --bg-card: rgb(var(--theme-coal-800));
+  --text-primary: rgb(var(--theme-text-primary));
+  --text-secondary: rgb(var(--theme-text-secondary));
+  --text-muted: rgb(var(--theme-text-muted));
+  --border-color: rgb(var(--theme-line) / 0.16);
+  --glass-bg: rgb(var(--theme-coal-800) / 0.85);
+}
+select option {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+}
+/* Legacy translucent white surfaces become subtle ink surfaces in the light theme. */
+[data-theme='light'] :is(.bg-white\/5,.bg-white\/10,.bg-white\/\[0\.03\],.bg-white\/\[0\.04\],.bg-white\/\[0\.06\]) { background-color: rgb(var(--theme-line) / 0.05); }
+[data-theme='light'] :is(.border-white\/5,.border-white\/10,.border-white\/20,.border-white\/\[0\.05\],.border-white\/\[0\.06\],.border-white\/\[0\.08\],.border-white\/\[0\.15\]) { border-color: var(--border-color); }
+[data-theme='light'] .hover\:bg-white\/5:hover { background-color: rgb(var(--theme-line) / 0.07); }
+[data-theme='light'] .hover\:bg-white\/10:hover { background-color: rgb(var(--theme-line) / 0.1); }
+[data-theme='light'] .group:hover .group-hover\:text-white { color: var(--text-primary); }
+[data-theme='light'] :is(.text-ice-400,.text-ice-500,.text-blue-400) { color: #1d4ed8; }
+[data-theme='light'] :is(.text-yellow-400,.text-amber-400) { color: #854d0e; }
+[data-theme='light'] :is(.text-orange-400) { color: #9a3412; }
+[data-theme='light'] :is(.text-green-400,.text-emerald-300,.text-emerald-400) { color: #166534; }
+[data-theme='light'] :is(.text-red-400,.text-red-300) { color: #b91c1c; }
+[data-theme='light'] .text-gray-400 { color: #475569; }
 
 @layer base {
   html {
