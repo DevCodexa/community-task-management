@@ -10,6 +10,7 @@ import {
 } from '../../types/task';
 import { getTasks,  updateTask as supabaseUpdateTask, deleteTask as supabaseDeleteTask } from '../../lib/supabaseTasks';
 import { Clock, Calendar, Edit3, Trash2, MoreHorizontal, AlertTriangle, Star } from 'lucide-react';
+import { TaskKindBadge } from '../tasks/TaskKindBadge';
 import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
 
@@ -248,6 +249,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                         </div>
                         {task.deadline&&<div className={`flex items-center gap-1 text-[10px] ${isOverdue(task)?'text-red-400 font-medium':'text-silver-400'}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}{isLateCompleted(task)&&<span title="Geç tamamlandı"><Clock className="h-3 w-3 text-red-400"/></span>}</div>}
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
+                          <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/></span>
                           <span className="inline-flex items-center gap-1" title="Görev puanı"><Star className="h-3 w-3 text-amber-400"/>{task.points??0}</span>
                           {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
                         </div>
