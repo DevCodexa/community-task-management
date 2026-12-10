@@ -1,22 +1,22 @@
-# Community Task Management
+# Zentra Work
 
-An integrated community operations platform for managing **people, tasks, projects, events, speakers, announcements, and automated communication** in one system.
+An integrated work management platform for managing **people, tasks, projects, events, speakers, announcements, and automated communication** in one system.
 
-Community Task Management was designed to manage the operational side of a technology community from a single platform. It brings together people, organizational structure, task management, project workflows, events, speakers, announcements, notifications, and communication automation.
+Zentra Work Management was designed to manage the operational side of teams and organizations from a single platform. It brings together people, organizational structure, task management, project workflows, events, speakers, announcements, notifications, and communication automation.
 
-The platform can also work together with a separate email infrastructure, allowing operational actions in the community management system to trigger automated communication workflows.
+The platform can also work together with a separate email infrastructure, allowing operational actions in the work management system to trigger automated communication workflows.
 
 ---
 
-## What is Community Task Management?
+## What is Zentra Work Management?
 
-Community Task Management is more than a traditional task board.
+Zentra Work Management is more than a traditional task board.
 
-It is a **community operations and collaboration platform** that centralizes the day-to-day management of a technology community.
+It is a **work management and collaboration platform** that centralizes the day-to-day operations of teams and organizations.
 
 The system provides a unified environment for managing:
 
-* Community members
+* Team members
 * Departments, areas, and projects
 * Tasks and assignments
 * Kanban workflows
@@ -38,7 +38,7 @@ The main goal is to connect these different operational areas instead of managin
 
 ## Member Management
 
-Community members can be created, updated, searched, filtered, viewed, and removed from the management panel.
+Team members can be created, updated, searched, filtered, viewed, and removed from the management panel.
 
 Member records can contain information such as:
 
@@ -53,7 +53,7 @@ Member records can contain information such as:
 
 Members can also be connected to tasks, events, departments, areas, and projects.
 
-The member management system provides a centralized view of the people involved in the community and their current responsibilities.
+The member management system provides a centralized view of the people involved in the organization and their current responsibilities.
 
 ---
 
@@ -105,11 +105,11 @@ Each task can contain:
 
 The task system does not only track whether a task is completed.
 
-It also tracks the **active workload of community members**.
+It also tracks the **active workload of team members**.
 
 The system keeps count of active tasks assigned to each member and can prevent additional active assignments when the configured capacity is reached.
 
-This gives the community team visibility into:
+This gives the team visibility into:
 
 * Who is working on what
 * Which tasks belong to which people
@@ -137,12 +137,12 @@ This keeps the active workspace focused while preserving previous work.
 
 # Organization Structure
 
-Community Task Management also provides an organizational structure for the community.
+Zentra Work Management also provides an organizational structure for the organization.
 
 The current hierarchy is designed around:
 
 ```text
-Community
+Organization
     |
     +-- Departments
           |
@@ -151,7 +151,7 @@ Community
                 +-- Projects
 ```
 
-This structure makes it possible to organize people and work according to the actual organization of the community.
+This structure makes it possible to organize people and work according to the actual organization of the organization.
 
 Instead of treating every task as an isolated item, tasks and projects can exist within a larger organizational context.
 
@@ -159,7 +159,7 @@ Instead of treating every task as an isolated item, tasks and projects can exist
 
 # Projects
 
-Projects provide a higher-level structure for community work.
+Projects provide a higher-level structure for team work.
 
 They can be associated with organizational areas and used to group related activities and responsibilities.
 
@@ -222,11 +222,11 @@ Speaker records can contain:
 * Status
 * Added-by information
 
-Speakers can be assigned to events and managed independently from regular community members.
+Speakers can be assigned to events and managed independently from regular team members.
 
 This allows the platform to manage both:
 
-* Internal community members
+* Internal team members
 * External event speakers
 
 within the same operational environment.
@@ -235,11 +235,11 @@ within the same operational environment.
 
 # Announcements
 
-The platform includes an announcements module for community communication.
+The platform includes an announcements module for internal communication.
 
 Announcements can be used for:
 
-* General community updates
+* General team updates
 * Member-specific communication
 * Operational announcements
 * Internal information sharing
@@ -286,7 +286,7 @@ The profile can contain information such as:
 * Department information
 * Announcement and attachment placeholders (not populated by the current RPC)
 
-The purpose of this feature is to provide each community member with a dedicated view of the information and work relevant to them.
+The purpose of this feature is to provide each team member with a dedicated view of the information and work relevant to them.
 
 Historical token links are retired and cannot be used for profile access. The authenticated
 profile RPC migration must be deployed before releasing the corresponding frontend.
@@ -295,9 +295,9 @@ profile RPC migration must be deployed before releasing the corresponding fronte
 
 # Email Automation
 
-Community Task Management is designed to work together with a separate email infrastructure.
+Zentra Work Management is designed to work together with a separate email infrastructure.
 
-The application can trigger communication as part of community workflows.
+The application can trigger communication as part of team workflows.
 
 Examples include:
 
@@ -309,12 +309,12 @@ Examples include:
 
 The repository also contains an `email-worker` service responsible for queue-based email processing.
 
-In the broader Orion Tech Community ecosystem, this responsibility is handled by the dedicated **Orion Team Mail Worker** application.
+A separate email operations application can also handle this responsibility.
 
-The two systems separate community management from email delivery responsibilities:
+The two systems separate work management from email delivery responsibilities:
 
 ```text
-Community Task Management
+Zentra Work Management
           |
           | Business Events
           v
@@ -330,13 +330,13 @@ Community Task Management
         Brevo
 ```
 
-This separation allows the community management application to focus on business operations while the mail infrastructure handles delivery and email operations.
+This separation allows the work management application to focus on business operations while the mail infrastructure handles delivery and email operations.
 
 ---
 
 # Dashboard
 
-The main dashboard provides an overview of the current state of the community.
+The main dashboard provides an overview of the current state of the organization.
 
 Dashboard information includes:
 
@@ -355,7 +355,7 @@ Charts and summary cards provide a quick operational overview without requiring 
 
 # Useful Links
 
-The system includes a centralized useful-links module for shared community resources.
+The system includes a centralized useful-links module for shared team resources.
 
 Links can be:
 
@@ -434,7 +434,7 @@ The main application routes include:
 The main application is a React single-page application that uses Supabase as its primary data and authentication layer.
 
 ```text
-                    Community Task Management
+                    Zentra Work Management
                                |
               +----------------+----------------+
               |                                 |
@@ -556,7 +556,7 @@ The application uses **Supabase Auth** for authenticated application access.
 
 Task retrieval explicitly checks for an active authentication session.
 
-The member profile page uses token-based access for its read-only member experience.
+The member profile page requires authentication for its read-only member experience.
 
 For production usage, application authentication and database-level Row Level Security policies should remain aligned so that access rules are consistently enforced.
 
@@ -573,8 +573,8 @@ For production usage, application authentication and database-level Row Level Se
 ## Installation
 
 ```bash
-git clone https://github.com/codelovingcat/community-task-management.git
-cd community-task-management
+git clone https://github.com/codelovingcat/zentra-work-management.git
+cd zentra-work-management
 npm ci
 ```
 
@@ -658,7 +658,7 @@ Its responsibilities include:
 
 The worker starts by processing the queue and then schedules recurring processing every five minutes.
 
-The dedicated **Orion Team Mail Worker** application expands this concept into a full email operations platform with:
+A dedicated email operations application can expand this concept into a full email operations platform with:
 
 * Manual email sending
 * Recipient selection
@@ -676,7 +676,7 @@ The dedicated **Orion Team Mail Worker** application expands this concept into a
 
 The project is in active development.
 
-The core community-management functionality is already implemented across several domains:
+The core work-management functionality is already implemented across several domains:
 
 * Member management
 * Task management
@@ -690,7 +690,7 @@ The core community-management functionality is already implemented across severa
 * Announcements
 * Notifications
 * Useful links
-* Token-based member profiles
+* Authenticated member profiles
 * Email workflow integration
 
 The member-facing workspace remains an area for further development, with room for richer personal dashboards, project views, task history, and role-specific functionality.
@@ -730,35 +730,9 @@ Potential future improvements include:
 
 ---
 
-# Orion Tech Community
+# Unified Work Management
 
-Community Task Management is part of the broader **Orion Tech Community** technical ecosystem.
-
-Together with the email infrastructure, it provides a connected foundation for operating a technology community:
-
-```text
-People
-   +
-Organization
-   +
-Projects
-   +
-Tasks
-   +
-Events
-   +
-Speakers
-   +
-Announcements
-   +
-Automation
-   +
-Communication
-        =
-Community Operations Platform
-```
-
-The long-term goal is to provide a single operational environment where community management, collaboration, events, responsibilities, and communication can work together rather than being handled through disconnected tools.
+Zentra Work Management connects people, organizational structures, projects, tasks, events, communication, and automation in one operational workspace.
 
 ---
 
@@ -766,4 +740,4 @@ The long-term goal is to provide a single operational environment where communit
 
 **Active Development**
 
-Community Task Management is evolving from a task-focused management dashboard into a broader community operations platform while retaining its original task and collaboration capabilities.
+Zentra Work Management is evolving from a task-focused management dashboard into a broader work management platform while retaining its original task and collaboration capabilities.
