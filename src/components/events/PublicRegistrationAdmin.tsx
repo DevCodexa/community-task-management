@@ -24,8 +24,15 @@ function PageEditor({event}:{event:FullEvent}) {
  },[event.id,retry]);
  async function save(e:React.FormEvent) {
   e.preventDefault();if(busy.current)return;busy.current=true;setPending(true);setMessage('');
-  const fields={...page};delete (fields as Partial<Page>&{updated_at?:string}).updated_at;
-  try{const query=exists?supabase.from('public_event_pages').update(fields).eq('event_id',event.id):supabase.from('public_event_pages').insert(fields);const {data,error}=await query.select().maybeSingle();if(alive.current){if(error||!data)setMessage('Kaydedilemedi. Alanları, bağlantının benzersizliğini ve mevcut kayıt sayısını kontrol edin.');else{setPage(data);setExists(true);setMessage('Kayıt sayfası kaydedildi.');}}}catch{if(alive.current)setMessage('Bağlantı hatası. Yeniden deneyin.');}finally{busy.current=false;if(alive.current)setPending(false);}
+  const fields:Page={event_id:event.id,slug:page.slug.trim(),title:page.title.trim(),summary:page.summary,location:page.location,starts_at:page.starts_at,ends_at:page.ends_at,registration_closes_at:page.registration_closes_at,capacity:page.capacity,state:page.state,privacy_url:page.privacy_url.trim(),consent_version:page.consent_version.trim(),consent_text:page.consent_text.trim()};
+  const dates=[fields.starts_at,fields.ends_at,fields.registration_closes_at].map(v=>Date.parse(v));
+  let validation='';
+  if(!fields.title||!fields.consent_version||!fields.consent_text)validation='Başlık ve onay alanları boş bırakılamaz.';
+  else if(dates.some(v=>!Number.isFinite(v))||dates[1]<=dates[0]||dates[2]>dates[1])validation='Bitiş başlangıçtan sonra, kayıt kapanışı bitişten önce veya aynı anda olmalı.';
+  else if(!Number.isInteger(fields.capacity)||fields.capacity<1||fields.capacity>100000)validation='Kontenjan 1–100000 arasında tam sayı olmalı.';
+  else {try{const url=new URL(fields.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{validation='Geçerli bir HTTPS gizlilik metni bağlantısı girin.';}}
+  if(validation){setMessage(validation);busy.current=false;setPending(false);return;}
+  try{const query=exists?supabase.from('public_event_pages').update(fields).eq('event_id',event.id):supabase.from('public_event_pages').insert(fields);const {data,error}=await query.select().maybeSingle();if(alive.current){if(error||!data){const messages:Record<string,string>={'23505':'Bu bağlantı adı zaten kullanılıyor.','23514':'Yayın alanlarından biri geçersiz. Tarihleri, kontenjanı ve gizlilik bağlantısını kontrol edin.','42501':'Yayın ayarlarını kaydetme yetkiniz yok.','42P01':'Yayın tablosu bulunamadı. Veritabanı migration durumunu kontrol edin.','PGRST205':'Yayın tablosu bulunamadı. Veritabanı migration durumunu kontrol edin.'};setMessage(error?.message?.includes('Capacity cannot be below')?'Kontenjan mevcut onaylı kayıt sayısının altına düşürülemez.':messages[error?.code??'']??('Kaydedilemedi. Hata kodu: '+(error?.code??'kayıt dönmedi')));}else{setPage(data);setExists(true);setMessage('Kayıt sayfası kaydedildi.');}}}catch{if(alive.current)setMessage('Bağlantı hatası. Yeniden deneyin.');}finally{busy.current=false;if(alive.current)setPending(false);}
  }
  const base=memberPortalUrl(import.meta.env.VITE_MEMBER_PORTAL_URL,import.meta.env.DEV);
  const inputClass='mt-1 mb-3 block w-full rounded bg-coal-800 p-2 text-silver-100';
