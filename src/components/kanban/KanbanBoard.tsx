@@ -9,7 +9,7 @@ import {
   isLateCompleted 
 } from '../../types/task';
 import { getTasks,  updateTask as supabaseUpdateTask, deleteTask as supabaseDeleteTask } from '../../lib/supabaseTasks';
-import { Clock, Calendar, Edit3, Trash2, MoreHorizontal, AlertTriangle, Star } from 'lucide-react';
+import { Clock, Calendar, Edit3, MoreHorizontal, AlertTriangle, Star } from 'lucide-react';
 import { TaskKindBadge } from '../tasks/TaskKindBadge';
 import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
