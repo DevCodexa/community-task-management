@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { FullTask, TaskStatus, isOverdue, isLateCompleted } from '../../types/task';
 import { TaskViewportDialog } from './TaskViewportDialog';
+import { TaskContributors,type ContributorRpc } from './TaskContributors';
+import {supabase} from '../../lib/supabase';
+const contributorRpc:ContributorRpc=(name,args)=>supabase.rpc(name,args);
 
 interface TaskDetailsModalProps {
   isOpen: boolean;
@@ -268,6 +271,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
           </div>
 
           {task.delivery_url && /^https:\/\/[^\s@\\]+$/i.test(task.delivery_url) && <div className="border-t border-[var(--border-color)] pt-3"><a className="underline text-silver-100 break-all" href={task.delivery_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Üyenin teslim bağlantısını aç ↗</a></div>}
+          <TaskContributors key={task.id} taskId={task.id} rpc={contributorRpc}/>
           {/* Edit Navigation */}
           <div className="pt-4 border-t border-white/10">
             <button

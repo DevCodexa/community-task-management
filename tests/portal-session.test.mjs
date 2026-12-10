@@ -16,6 +16,7 @@ function load(file, deps) {
     if (name === 'react/jsx-runtime') return require(name);
     if (name in deps) return deps[name];
     if (name === './Notes') return { Notes: () => null };
+    if (name === './ContributorWorkspace') return { ContributorWorkspace: () => null };
     if (name === './AvatarPicker') return { AvatarPicker: () => null };
     throw new Error(`Unexpected import ${name}`);
   }});
