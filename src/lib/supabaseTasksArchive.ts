@@ -52,6 +52,13 @@ export const getArchivedTasks = async (params?: {
     if(actorError)throwError(actorError);
     for(const actor of actors??[])actorNames.set(actor.id,actor.name);
   }
+  const completionActors=new Map<string,string|null>();
+  const taskIds=(data??[]).map(row=>row.id);
+  if(taskIds.length){
+    const {data:actors,error:actorError}=await supabase.rpc('read_completion_actors',{p_ids:taskIds});
+    if(actorError && actorError.code!=='PGRST202' && actorError.code!=='42883')throwError(actorError);
+    for(const actor of actors??[])completionActors.set(actor.task_id,actor.actor_name);
+  }
   const mapped: ArchivedTask[] = (data || []).map((t: any) => ({
     id: t.id,
     title: t.title,
@@ -73,6 +80,7 @@ export const getArchivedTasks = async (params?: {
     archived_at: t.archived_at,
     archived_reason: t.archived_reason,
     done_completed_by_name: actorNames.get(t.done_completed_by) ?? null,
+    completion_actor_name: completionActors.get(t.id) ?? null,
     members: t.assignee
       ? {
           name: t.assignee.name,
