@@ -101,7 +101,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                 <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Son Tarih</th>
                 <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Durum</th>
                 <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Tamamlanma tarihi</th>
-                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Görev sahibi / arşivleyen</th>
+                <th className="px-3 py-2 text-center text-[11px] font-medium text-silver-400">Tamamlayan kişi</th>
                 <th className="w-32 px-2 py-2 text-center text-[11px] font-medium text-silver-400">İşlemler</th>
               </tr>
             </thead>
@@ -163,7 +163,8 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                     </td>
                     <td className="px-3 py-2 text-center">
                       <span className="text-xs text-silver-300">
-                        {task.members?.name ?? 'Bilinmiyor'}
+                        {task.completion_actor_name ?? 'Bilinmiyor'}
+                        {task.members?.name && <small className="block text-[10px] text-silver-500">Görev sahibi: {task.members.name}</small>}
                         {task.done_completed_by_name && <small className="block text-[10px] text-silver-500">Arşivleyen: {task.done_completed_by_name}</small>}
                       </span>
                     </td>
