@@ -9,7 +9,7 @@ import {
   Loader2 ,
   Image,
 } from 'lucide-react';
-import { createTask, updateTask, getMembersTaskCounts } from '../../lib/supabaseTasks';
+import { createTask, updateTask, isActiveStatus } from '../../lib/supabaseTasks';
 import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
 import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData } from '../../types/task';
@@ -40,7 +40,8 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
     status: 'backlog'
   });
 const [members, setMembers] = useState<FullMember[]>([]);
-  const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState('');
   const [loading, setLoading] = useState(false);
   const [archiveLoading, setArchiveLoading] = useState(false);
   const [error, setError] = useState('');
@@ -67,35 +68,34 @@ const [members, setMembers] = useState<FullMember[]>([]);
   }, [isOpen, task]);
 
 const fetchMembers = async () => {
+    setMembersLoading(true);
+    setMembersError('');
     try {
       const { getMembers } = await import('../../lib/supabaseMembers');
-      const response = await getMembers();
-      setMembers(response.data);
-      
-      // Fetch task counts for all members
-      const memberIds = response.data.map((m: FullMember) => m.id);
-      if (memberIds.length > 0) {
-        const counts = await getMembersTaskCounts(memberIds);
-        setTaskCounts(counts);
+      const all: FullMember[] = [];
+      let page = 1;
+      while (true) {
+        const response = await getMembers({ page, limit: 100, sortBy: 'id', sortOrder: 'asc' });
+        all.push(...response.data);
+        if (!response.hasNext) break;
+        page++;
       }
+      setMembers(all);
     } catch (err) {
-      console.error('Üyeler yüklenemedi:', err);
+      setMembers([]);
+      setMembersError(err instanceof Error ? err.message : 'Üyeler yüklenemedi.');
+    } finally {
+      setMembersLoading(false);
     }
   };
-  
-  // useMemo to calculate filtered members (those NOT at capacity)
-  const maxTaskLimit = 3;
-  const membersWithCapacity = useMemo(() => {
-    return members.map(member => {
-      const currentCount = taskCounts[member.id] || 0;
-      const isAtCapacity = currentCount >= maxTaskLimit;
-      return {
-        ...member,
-        currentTaskCount: currentCount,
-        isAtCapacity
-      };
-    });
-  }, [members, taskCounts]);
+
+  const membersWithCapacity = useMemo(() => members.map(member => {
+    const currentTaskCount = member.active_tasks ?? 0;
+    const limit = member.total_tasks ?? 3;
+    const alreadyActive = task?.assignee_id === member.id && isActiveStatus(task.status);
+    const isAtCapacity = isActiveStatus(formData.status ?? 'backlog') && !alreadyActive && currentTaskCount >= limit;
+    return { ...member, currentTaskCount, limit, isAtCapacity };
+  }), [members, task, formData.status]);
 
   const resetForm = () => {
     setFormData({
@@ -123,6 +123,9 @@ const fetchMembers = async () => {
     };
 
     try {
+      if (membersLoading || membersError) throw new Error('Üye bilgileri yüklenmeden görev kaydedilemez.');
+      if (isActiveStatus(cleanedData.status ?? 'backlog') && !cleanedData.assignee_id) throw new Error('Aktif görev için bir üye seçin.');
+      if (membersWithCapacity.some(m => m.id === cleanedData.assignee_id && m.isAtCapacity)) throw new Error('Seçilen üyenin aktif görev kapasitesi dolu.');
       if (cleanedData.resource_url && !/^https:\/\/[^\s@\\]+$/i.test(cleanedData.resource_url)) throw new Error('Görev bağlantısı geçerli bir HTTPS adresi olmalı');
       if (task) {
         await updateTask(task.id, cleanedData);
@@ -263,6 +266,7 @@ const fetchMembers = async () => {
               </label>
               <select
                 value={formData.assignee_id || ''}
+                disabled={membersLoading || !!membersError}
                 onChange={(e) => setFormData({...formData, assignee_id: e.target.value})}
                 className="w-full px-3 py-2.5 rounded-lg bg-coal-900 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               >
@@ -274,12 +278,14 @@ const fetchMembers = async () => {
                     disabled={member.isAtCapacity}
                     className={`bg-coal-900 text-silver-100 ${member.isAtCapacity ? 'opacity-50' : ''}`}
                   >
-                    {member.name} - {member.comm_title} {member.isAtCapacity ? '(Maksimum Kapasite 3/3)' : `(${member.currentTaskCount}/3)`}
+                    {member.name} - {member.comm_title} {member.isAtCapacity ? `(Kapasite dolu ${member.currentTaskCount}/${member.limit})` : `(${member.currentTaskCount}/${member.limit})`}
                   </option>
                 ))}
               </select>
+              {membersLoading && <p role="status">Üyeler yükleniyor…</p>}
+              {membersError && <p role="alert" className="text-red-400">{membersError} <button type="button" onClick={fetchMembers}>Tekrar dene</button></p>}
               <p className="text-[10px] text-silver-500 mt-1">
-                💡 Kapasitesi dolu üyeler seçilemez
+                💡 Yalnızca aktif görevler kapasiteye dahildir.
               </p>
             </div>
 
@@ -366,7 +372,7 @@ const fetchMembers = async () => {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || membersLoading || !!membersError}
               className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed border-0"
             >
               {loading ? (
