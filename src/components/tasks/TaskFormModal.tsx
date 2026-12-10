@@ -1,3 +1,4 @@
+import { TaskViewportDialog } from './TaskViewportDialog';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   X, 
@@ -158,12 +159,8 @@ const fetchMembers = async () => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-xl" 
-        onClick={onClose}
-      />
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[90vh] overflow-hidden flex flex-col">
+    <TaskViewportDialog label={task ? 'Görev Düzenle' : 'Yeni Görev'} onClose={onClose}>
+      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[calc(100dvh-3rem)] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="sticky top-0 bg-coal-900/50 border-b border-white/5 p-6 backdrop-blur-xl z-10">
           <div className="flex items-center justify-between">
@@ -181,7 +178,7 @@ const fetchMembers = async () => {
               </div>
             </div>
             <button
-              onClick={onClose}
+              type="button" aria-label="Kapat" onClick={onClose}
               className="p-2 rounded-xl text-silver-400 hover:text-silver-200 hover:bg-white/10 transition-all"
             >
               <X className="h-5 w-5" />
@@ -385,7 +382,6 @@ const fetchMembers = async () => {
 
         </form>
       </div>
-    </div>
+    </TaskViewportDialog>
   );
 };
-
