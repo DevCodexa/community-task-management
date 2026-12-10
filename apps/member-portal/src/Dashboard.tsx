@@ -3,6 +3,7 @@ import type { PortalProfile } from './types';
 import { formatTaskDate, isComplete, taskSummary, taskTiming } from './taskTiming';
 import { TaskBadge, TaskList } from './TaskList';
 import { safeResourceUrl } from './resourceUrl';
+import { TaskDelivery } from './TaskDelivery';
 
 function safePhoto(value?: string | null) {
   if (!value) return null;
@@ -60,7 +61,7 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
     </div>
     {selectedId && <section className="card detail-card" aria-label="Görev detayı">
       <a href="/" className="small">← Görev listesine dön</a>
-      {selectedTask ? <><h2>{selectedTask.title}</h2><TaskBadge task={selectedTask} now={now} /><p className="task-description">{selectedTask.description || 'Bu görev için açıklama eklenmemiş.'}</p><p className="small muted">Son tarih: {formatTaskDate(selectedTask.deadline)} · İstanbul</p>{resource && <p><a className="task-link" href={resource} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Görev / anket bağlantısını aç ↗</a></p>}<p className="small muted">Görev değişiklikleri topluluk yöneticiniz tarafından yapılır.</p></>
+      {selectedTask ? <><h2>{selectedTask.title}</h2><TaskBadge task={selectedTask} now={now} /><p className="task-description">{selectedTask.description || 'Bu görev için açıklama eklenmemiş.'}</p><p className="small muted">Son tarih: {formatTaskDate(selectedTask.deadline)} · İstanbul</p>{resource && <p><a className="task-link" href={resource} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Görev / anket bağlantısını aç ↗</a></p>}<TaskDelivery key={selectedTask.id+":"+selectedTask.status} task={selectedTask} onRefresh={onRefresh} /></>
         : <><h2>Görev bulunamadı</h2><p>Bu görev size atanmamış veya artık mevcut değil.</p></>}
     </section>}
     <div className="task-toolbar"><div><p className="eyebrow">GÖREVLERİM</p><h2>Yapılacaklar ve tamamlananlar</h2></div><label className="search-label"><span className="sr-only">Görevlerimde ara</span><input type="search" placeholder="Görevlerimde ara…" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
