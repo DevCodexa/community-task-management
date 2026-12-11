@@ -51,6 +51,9 @@ export const EventsPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
+  const detailRequest=useRef(0);
+  const [staffLoading,setStaffLoading]=useState(false);
+  const [staffError,setStaffError]=useState(false);
 
   const fetchEvents = async () => {
     setLoading(true);
@@ -86,15 +89,11 @@ export const EventsPage: React.FC = () => {
   };
 
   const handleView = async (event: FullEvent) => {
-    setViewedEvent(event);
-    try {
-      const staff = await getEventStaff(event.id);
-      setStaffForEvent(staff);
-    } catch (err) {
-      console.error('Staff yüklenemedi:', err);
-      setStaffForEvent([]);
-    }
-    setIsDetailsOpen(true);
+    const request=++detailRequest.current;
+    setViewedEvent(event);setStaffForEvent([]);setStaffError(false);setStaffLoading(true);setIsDetailsOpen(true);
+    try {const staff=await getEventStaff(event.id);if(request===detailRequest.current)setStaffForEvent(staff);}
+    catch {if(request===detailRequest.current)setStaffError(true);}
+    finally {if(request===detailRequest.current)setStaffLoading(false);}
   };
 
   const handleFormSuccess = () => {
@@ -261,12 +260,12 @@ export const EventsPage: React.FC = () => {
 
       {/* Details Modal (Fixed) */}
       <div className={`fixed inset-0 z-[65] ${isDetailsOpen ? 'flex' : 'hidden'} items-center justify-center p-4`}>
-        <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" onClick={() => setIsDetailsOpen(false)} />
+        <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" onClick={() => {++detailRequest.current;setIsDetailsOpen(false);}} />
         {viewedEvent && (
           <div className="relative w-full max-w-2xl mx-auto bg-coal-900/95 border border-white/10 rounded-3xl p-8 shadow-3xl max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-white">{viewedEvent.title}</h2>
-              <button onClick={() => setIsDetailsOpen(false)} className="p-2 rounded-xl text-silver-400 hover:text-white">
+              <button onClick={() => {++detailRequest.current;setIsDetailsOpen(false);}} className="p-2 rounded-xl text-silver-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -320,7 +319,7 @@ export const EventsPage: React.FC = () => {
     Görevliler
   </span>
   
-  {staffForEvent.length === 0 ? (
+  {staffLoading?<p role="status">Görevliler yükleniyor…</p>:staffError?<p role="alert">Görevliler alınamadı.</p>:staffForEvent.length === 0 ? (
     <span className="text-xs text-silver-500 italic">Henüz görevli atanmadı</span>
   ) : (
     <div className="flex flex-wrap gap-x-6 gap-y-4">
