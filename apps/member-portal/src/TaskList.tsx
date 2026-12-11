@@ -13,7 +13,7 @@ export function TaskList({ title, tasks, now, empty }: { title: string; tasks: P
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(tasks.length / 8));
   const currentPage = Math.min(page, totalPages);
-  useEffect(() => { setPage(1); }, [tasks]);
+  useEffect(() => { setPage(p=>Math.min(p,totalPages)); }, [totalPages]);
   const visible = tasks.slice((currentPage - 1) * 8, currentPage * 8);
   return <section className="card task-section" aria-label={title}>
     <div className="section-title"><h2>{title}</h2><span className="count">{tasks.length}</span></div>
@@ -32,7 +32,7 @@ export function TaskList({ title, tasks, now, empty }: { title: string; tasks: P
     </div>}
     {totalPages > 1 && <nav className="pagination" aria-label={`${title} sayfaları`}>
       <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Önceki</button>
-      <span>{currentPage} / {totalPages}</span>
+      <span role="status">{currentPage} / {totalPages}</span>
       <button disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Sonraki</button>
     </nav>}
   </section>;
