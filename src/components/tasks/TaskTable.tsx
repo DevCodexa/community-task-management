@@ -1,3 +1,4 @@
+import { TaskKindBadge } from './TaskKindBadge';
 import { TaskPriorityBadge } from './TaskPriorityBadge';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
@@ -77,7 +78,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
     }
   }, [currentPage, totalPages]);
 
-  const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString('tr-TR');
+  const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'});
 
   if (loading) {
     return (
@@ -155,7 +156,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                   >
                     <td className="px-3 py-2">
                       <div>
-                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title} <TaskPriorityBadge priority={task.task_priority}/></div>
+                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title} <TaskKindBadge kind={task.task_kind}/> <TaskPriorityBadge priority={task.task_priority}/></div>
                         {task.description && (
                              <div className="mt-1"><p className="line-clamp-2 break-words text-[10px] text-silver-500">{task.description}</p></div>
                       )}
@@ -168,7 +169,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                           {/*<div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
                             <User className="w-3 h-3 text-white" />
                           </div>*/}
-                          <img src={task.members?.avatar} alt={task.members?.name} className="h-6 w-6 rounded-full object-cover ring-1 ring-white/10" />
+                          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-xs text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'?'}{task.members?.avatar&&<img key={task.members.avatar} src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>
                           <span className="text-silver-400">{task.members?.name} Atandı</span>
                         </div>
                       ) : (
