@@ -3,13 +3,18 @@ type Member={id:string;name:string;avatar?:string|null};
 type Context={members:Member[];candidates:Member[];can_manage:boolean;me:string};
 export type ContributorRpc=(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:any;error:any}>;
 export function TaskContributors({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
+ return <ContributorPanel key={taskId} taskId={taskId} rpc={rpc}/>;
+}
+function ContributorPanel({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
  const [context,setContext]=useState<Context|null>(null);
  const [error,setError]=useState('');
  const [selected,setSelected]=useState('');
  const [busy,setBusy]=useState(false);
  const [invite,setInvite]=useState('');
- useEffect(()=>{let active=true;setContext(null);setInvite('');setError('');void Promise.resolve(rpc('get_task_contributors',{p_task:taskId})).then(({data,error})=>{if(active&&!error)setContext(data)}).catch(()=>{});return()=>{active=false}},[taskId,rpc]);
- if(!context)return null;
+ const [retry,setRetry]=useState(0);
+ const [loadFailed,setLoadFailed]=useState(false);
+ useEffect(()=>{let active=true;setContext(null);setInvite('');setError('');setLoadFailed(false);void Promise.resolve(rpc('get_task_contributors',{p_task:taskId})).then(({data,error})=>{if(active){if(error||!data)setLoadFailed(true);else setContext(data)}}).catch(()=>{if(active)setLoadFailed(true)});return()=>{active=false}},[taskId,rpc,retry]);
+ if(!context)return loadFailed?<p role="alert">Katkı verenler alınamadı. <button type="button" onClick={()=>setRetry(n=>n+1)}>Yeniden dene</button></p>:<p role="status">Katkı verenler yükleniyor…</p>;
  async function change(id:string,add:boolean){
   if(busy)return;setBusy(true);setError('');
   try{const {data,error}=await rpc('change_task_contributor',{p_task:taskId,p_member:id,p_add:add});if(error)throw error;setContext(data);setSelected('');}catch{setError('Katkı veren güncellenemedi.');}finally{setBusy(false)}
