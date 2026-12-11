@@ -78,7 +78,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
           <input
             type="text"
-            placeholder="Arşivde ara..."
+            aria-label="Arşivde ara" placeholder="Arşivde ara..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 placeholder-silver-700 focus:ring-1 focus:ring-ice-500/20 focus:border-ice-500/50 transition-all"
@@ -170,10 +170,10 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                     </td>
 
                     <td className="px-2 py-2 text-right">
-                      <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                      <div className="flex items-center justify-end gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all">
                         <button
                           onClick={() => onView(task)}
-                          title="Detay"
+                          type="button" aria-label="Görev detayını görüntüle" title="Detay"
                           className="p-1.5 rounded-lg text-silver-500 hover:text-ice-400 hover:bg-ice-500/10 transition-all"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -181,7 +181,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
 
                         <button
                           onClick={() => onRestore(task.id)}
-                          title="Arşivden çıkar"
+                          type="button" aria-label="Görevi arşivden çıkar" title="Arşivden çıkar"
                           className="p-1.5 rounded-lg text-silver-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
