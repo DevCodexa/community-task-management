@@ -43,3 +43,13 @@ Reference: https://supabase.com/docs/guides/auth/auth-email-passwordless
 ## Production localhost redirect recovery (#122)
 
 Supabase may substitute its Site URL if the requested redirect does not match the configured allowlist. A source-only URL validation fix cannot change hosted Auth configuration. Verify the actual deployed portal origin and VITE_MEMBER_PORTAL_URL in both Vercel projects first. In Supabase Authentication > URL Configuration, use the exact production HTTPS portal as Site URL (review existing management flows before changing it), add its /auth/confirm callback with the required query matching, and retain only necessary separately reviewed redirects. Keep localhost confined to development. In Email Templates, use the fragment-based RedirectTo template above rather than a legacy ConfirmationURL flow. Redeploy both builds after environment changes. Test a real approved login link, its task destination, expiry, replay and a different device; do not paste the token in logs. No hosted configuration is changed by this PR.
+
+## Email-code rollout (PR #194)
+
+Before enabling the email-code UI in production, review every application sharing the Supabase Auth project. The Magic Link and Confirm Signup templates must include the six-digit token in addition to any existing reviewed secure link. Example:
+
+```html
+<p>Giriş kodunuz: <strong>{{ .Token }}</strong></p>
+```
+
+Never log the code or copy it into a support issue. Retain the configured secure redirect link for clients that still require it. Do not replace password reset or invitation templates indiscriminately. Confirm OTP expiry and resend rate limits in the hosted project. Test valid, expired, incorrect and replayed codes, account switching, unknown internal accounts, verified public event signup, task return destination, and existing management login. Roll back the template if another application breaks. Production settings must be reviewed separately from the source PR; no live email or Auth settings are changed here.
