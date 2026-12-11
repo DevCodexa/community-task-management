@@ -113,3 +113,8 @@ select option {
 [data-theme='light'] button[data-event-category="İlk Konuşmam(Future)"] { --category-bg:#fce7f3; --category-fg:#be185d; }
 [data-theme='light'] button[data-speaker-category="green"] { --category-bg:#d1fae5; --category-fg:#047857; }
 [data-theme='light'] button[data-speaker-category="red"] { --category-bg:#fee2e2; --category-fg:#b91c1c; }
+
+.kanban-scroll-region { scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+.kanban-scroll-region::-webkit-scrollbar { width: 5px; height: 5px; }
+.kanban-scroll-region::-webkit-scrollbar-track { background: transparent; }
+.kanban-scroll-region::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
