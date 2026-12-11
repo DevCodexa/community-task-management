@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { deadlineToInput, deadlineForSave } from '../../lib/taskDeadline';
 import { X, Save, Calendar, AlertCircle, Loader2, CheckCircle2, CalendarClock } from 'lucide-react';
 import { createEvent, updateEvent, addStaffToEvent, addSpeakerToEvent, getEventStaff, getEventSpeakers } from '../../lib/supabaseEvents';
 import { getMembers } from '../../lib/supabaseMembers';
@@ -39,6 +40,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
+  const submitLock=useRef(false);
   const [error, setError] = useState('');
   const [dateError, setDateError] = useState('');
 
@@ -73,8 +75,8 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           title: event.title,
           description: event.description || '',
           event_type: event.event_type,
-          start_date: event.start_date.slice(0, 16),
-          end_date: event.end_date.slice(0, 16),
+          start_date: deadlineToInput(event.start_date),
+          end_date: deadlineToInput(event.end_date),
           drive_link: event.drive_link,
           location: event.location
         });
@@ -126,13 +128,13 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     };
 
     const missingFields = Object.entries(requiredFields)
-      .filter(([value]) => !value)
+      .filter(([,value]) => !value)
       .map(([key]) => {
         const labels = {
           title: 'Başlık',
           description: 'Açıklama',
           location: 'Konum',
-          event_type: 'Tür'
+          event_type: 'Tür', start_date:'Başlangıç tarihi', end_date:'Bitiş tarihi'
         };
         return labels[key as keyof typeof labels] || key;
       });
@@ -142,7 +144,8 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       return;
     }
 
-    if (dateError || loading) return;
+    if (dateError || loading || submitLock.current) return;
+    submitLock.current=true;
 
     setSubmitLoading(true);
     setError('');
@@ -155,7 +158,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     
     try {
       // DOĞRUSU BU (formData en sonda olmalı):
-      const eventData = { ...EVENT_DEFAULTS, ...formData };  
+      const start=deadlineForSave(formData.start_date,event?.start_date),end=deadlineForSave(formData.end_date,event?.end_date);
+      if(!start||!end||Date.parse(end)<=Date.parse(start))throw new Error('Geçerli başlangıç ve bitiş tarihi girin.');
+      const eventData = { ...EVENT_DEFAULTS, ...formData, start_date:start,end_date:end };  
       
       let savedEvent: FullEvent;
       if (event) {
@@ -196,7 +201,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       
       setError(errorMsg);
     } finally {
-      setSubmitLoading(false);
+      submitLock.current=false;setSubmitLoading(false);
     }
   };
 
