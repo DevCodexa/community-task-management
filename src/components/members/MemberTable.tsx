@@ -34,14 +34,14 @@ export const MemberTable: React.FC<MemberTableProps> = ({
   
   const rowBgClass = (index: number) => {
     if (isIceBlue) {
-      return index % 2 === 0 ? 'bg-white' : 'bg-iceBlue-50'
+      return index % 2 === 0 ? 'bg-[#e2edf6] text-slate-900' : 'bg-[#35536e] text-white'
     }
     return 'group hover:bg-white/[0.015]'
   }
   
-const textPrimaryClass = isIceBlue ? 'text-slate-700' : 'text-silver-100'
-  const textSecondaryClass = isIceBlue ? 'text-slate-600' : 'text-silver-300'
-  const textMutedClass = isIceBlue ? 'text-slate-500' : 'text-silver-700'
+const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
+  const textSecondaryClass = isIceBlue ? 'text-inherit' : 'text-silver-300'
+  const textMutedClass = isIceBlue ? 'text-inherit' : 'text-silver-700'
 
   return (
     <div className="w-full overflow-x-auto">
