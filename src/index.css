@@ -97,3 +97,8 @@ select option {
   }
 }
 
+
+.kanban-scroll-region { scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+.kanban-scroll-region::-webkit-scrollbar { width: 5px; height: 5px; }
+.kanban-scroll-region::-webkit-scrollbar-track { background: transparent; }
+.kanban-scroll-region::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
