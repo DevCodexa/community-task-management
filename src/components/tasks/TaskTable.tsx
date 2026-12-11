@@ -1,3 +1,4 @@
+import { TaskPriorityBadge } from './TaskPriorityBadge';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, 
@@ -154,7 +155,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                   >
                     <td className="px-3 py-2">
                       <div>
-                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title}</div>
+                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title} <TaskPriorityBadge priority={task.task_priority}/></div>
                         {task.description && (
                              <div className="mt-1"><p className="line-clamp-2 break-words text-[10px] text-silver-500">{task.description}</p></div>
                       )}
