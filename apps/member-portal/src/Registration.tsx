@@ -7,8 +7,8 @@ const messages:Record<string,string>={registered:'Kaydınız alındı.',already_
 export function Registration({slug,userId}:{slug:string;userId:string|null}) {
  const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[result,setResult]=useState(''),[pending,setPending]=useState(false),[retry,setRetry]=useState(0);
  const busy=useRef(false),alive=useRef(false);
- useEffect(()=>{let active=true;alive.current=true;setLoading(true);setError('');setResult('');
-  void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){if(error)setError('Etkinlik yüklenemedi.');else setPage(data);setLoading(false);}}).catch(()=>{if(active){setError('Etkinlik yüklenemedi.');setLoading(false);}});
+ useEffect(()=>{let active=true;alive.current=true;setLoading(true);setPage(null);setError('');setResult('');
+  void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){if(error){setPage(null);setError('Etkinlik yüklenemedi.');}else setPage(data);setLoading(false);}}).catch(()=>{if(active){setPage(null);setError('Etkinlik yüklenemedi.');setLoading(false);}});
   return()=>{active=false;alive.current=false;};
  },[slug,retry]);
  async function submit(event:React.FormEvent<HTMLFormElement>) {
