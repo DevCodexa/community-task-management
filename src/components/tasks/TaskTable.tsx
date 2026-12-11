@@ -7,7 +7,7 @@ import {
   Eye, 
   Loader2,
   AlertCircle,
-  MoreVertical, 
+
 } from 'lucide-react';
 import { FullTask, TaskStatus } from '../../types/task';
 
@@ -133,12 +133,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
           <table className="w-full">
             <thead className="bg-white/5">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-silver-400">Görev</th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-silver-400">Atanan</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Puan</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Son Tarih</th>
-                <th className="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">Durum</th>
-                <th className="w-32 px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-silver-400">İşlemler</th>
+                <th className="px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-silver-400">Görev</th>
+                <th className="px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-silver-400">Atanan</th>
+                <th className="px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-silver-400">Puan</th>
+                <th className="px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-silver-400">Son Tarih</th>
+                <th className="px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-silver-400">Durum</th>
+                <th className="w-32 px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-silver-400">İşlemler</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -152,48 +152,34 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                       isOverdueTask ? 'border-l-4 border-red-500/50 bg-red-500/5' : ''
                     }`}
                   >
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <div>
-                        <div className="font-medium text-silver-100 group-hover:text-white">{task.title}</div>
+                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title}</div>
                         {task.description && (
-                             <div className="mt-2 space-y-1">
-                         <p className="text-xs text-silver-500 text-left leading-relaxed">
-                           {task.description.length > 50 
-                              ? `${task.description.substring(0, 50)}...` 
-                      : task.description}
-                          </p>
-    
-                         {task.description.length > 50 && (
-                                  <div className="flex justify-end">
-                            <span className="text-[10px] text-ice-400 font-semibold bg-ice-400/5 px-1.5 py-0.5 rounded border border-ice-400/20">
-                             ...
-                                 </span>
-                                     </div>
-                              )}
-                       </div>
+                             <div className="mt-1"><p className="line-clamp-2 break-words text-[10px] text-silver-500">{task.description}</p></div>
                       )}
                         {/*<div className="text-xs text-silver-500 mt-1 line-clamp-2">{task.description}</div>*/}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-left">
                       {task.assignee_id ? (
-                        <div className="flex items-center justify-center gap-2 text-xs">
+                        <div className="flex items-center gap-2 text-xs">
                           {/*<div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
                             <User className="w-3 h-3 text-white" />
                           </div>*/}
-                          <img src={task.members?.avatar} alt={task.members?.name} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/10 mb-3" />
+                          <img src={task.members?.avatar} alt={task.members?.name} className="h-6 w-6 rounded-full object-cover ring-1 ring-white/10" />
                           <span className="text-silver-400">{task.members?.name} Atandı</span>
                         </div>
                       ) : (
                         <span className="text-silver-500 px-2 py-1 bg-white/5 rounded-full text-xs">Boş</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-400 text-sm font-bold border border-emerald-500/20">
                         {task.points}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       {task.deadline ? (
                         <div className={`text-xs font-medium px-2 py-1 rounded-full ${
                           isOverdueTask 
@@ -206,7 +192,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                         <span className="text-silver-500 text-xs">Yok</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 text-center">
                       {/*<span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold capitalize bg-${getStatusColor(task.status)}! -500/20 text-${getStatusColor(task.status)}! -400 ring-1 ring-${getStatusColor(task.status)}! -500/30`}>
                         {task.status.replace('_', ' ')}
                       </span>*/}
@@ -219,8 +205,8 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                    <td className="px-3 py-2 text-right">
+                      <div className="flex items-center justify-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all">
                         <button
                           onClick={() => onView(task)}
                           title="Detay"
@@ -243,9 +229,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="w-6 h-6 opacity-20 group-hover:opacity-100 mx-auto">
-                        <MoreVertical className="h-4 w-4 text-silver-500" />
-                      </div>
+                      
                     </td>
                   </tr>
                 );
