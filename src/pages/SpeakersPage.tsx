@@ -170,6 +170,8 @@ export const SpeakersPage: React.FC = () => {
           <button
             key={tab.key}
             onClick={() => setActiveFilter(tab.key)}
+            data-speaker-category={tab.key}
+            aria-pressed={activeFilter===tab.key}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeFilter === tab.key
                 ? 'bg-white/10 text-white border border-white/20'
