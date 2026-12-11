@@ -72,16 +72,9 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
       <div className="border-b border-white/[0.06] p-4">
         <div className="flex items-center gap-3">
           {/* Avatar */}
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] ring-2 ring-white/10">
-            {hasAvatar ? (
-              <img
-                src={profile.avatar}
-                alt={profile.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="text-lg font-semibold text-white">
-                {getInitials(profile.name)}
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] ring-2 ring-white/10">
+            <span className="text-lg font-semibold text-white">{getInitials(profile.name)}</span>
+            {hasAvatar&&<img key={profile.avatar} src={profile.avatar} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
               </span>
             )}
           </div>
