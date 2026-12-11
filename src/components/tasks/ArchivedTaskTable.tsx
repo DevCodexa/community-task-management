@@ -6,6 +6,8 @@ import {
   Eye,
   RotateCcw,
 } from 'lucide-react';
+import { TaskKindBadge } from './TaskKindBadge';
+import { TaskPriorityBadge } from './TaskPriorityBadge';
 import { ArchivedTask } from '../../types/taskArchive';
 
 interface ArchivedTaskTableProps {
@@ -122,7 +124,7 @@ export const ArchivedTaskTable: React.FC<ArchivedTaskTableProps> = ({
                   >
                     <td className="px-3 py-2">
                       <div>
-                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title}</div>
+                        <div className="text-xs font-medium text-silver-100 group-hover:text-white">{task.title}</div><div className="flex flex-wrap gap-1"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></div>
                         {task.description ? (
                           <div className="mt-0.5">
                             <p className="text-[11px] text-silver-500 text-left leading-tight">
