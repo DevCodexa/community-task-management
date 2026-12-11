@@ -51,7 +51,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   if (!isOpen || !task) return null;
 
   const formatDateTime = (dateStr: string) => {
+    if(!Number.isFinite(Date.parse(dateStr)))return 'Tarih bilinmiyor';
     return new Date(dateStr).toLocaleString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -61,7 +63,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   };
 
   const formatDate = (dateStr: string) => {
+    if(!Number.isFinite(Date.parse(dateStr)))return 'Tarih bilinmiyor';
     return new Date(dateStr).toLocaleDateString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
