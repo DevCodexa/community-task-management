@@ -14,10 +14,11 @@ export function Tickets() {
    {selected&&!rows.some(t=>t.id===selected)&&<p role="alert">Bu bilet bulunamadı veya size ait değil.</p>}
    {!rows.length&&<p>Henüz biletiniz yok. Bir etkinlik kayıt bağlantısından katılabilirsiniz.</p>}
    <div className="note-grid">{rows.filter(t=>!selected||t.id===selected).map(t=>{
-    const available=['open','closed'].includes(t.event_state)&&t.registration_state==='confirmed'&&t.state!=='revoked';
+    const ended=!!t.ends_at&&Date.parse(t.ends_at)<=Date.now();
+    const available=!ended&&['open','closed'].includes(t.event_state)&&t.registration_state==='confirmed'&&t.state!=='revoked';
     const code=ticketCode(t.reference);
     return <article key={t.id} className="note-card"><h3>{t.title}</h3><p>{t.location}</p><p>{t.starts_at?new Date(t.starts_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'Tarih belirtilmemiş'} · İstanbul</p>
-     <p role="status">{!available?'Bilet kullanıma kapalı / iptal edildi':t.state==='checked_in'?'Giriş kaydedildi':'Biletiniz hazır'}</p>
+     <p role="status">{t.state==='checked_in'?'Giriş kaydedildi':t.state==='revoked'||t.registration_state!=='confirmed'?'Bilet iptal edildi':ended?'Etkinlik sona erdi':!available?'Bilet kullanıma kapalı':'Biletiniz hazır'}</p>
      {available&&t.state==='valid'&&code&&<><TicketQr value={code} label={t.title+' giriş bileti'}/><p className="small muted">Bu QR kapı girişinde kullanılır. Giriş bağlantısı değildir.</p></>}
      <p className="small" style={{overflowWrap:'anywhere'}}>Bilet referansı: {t.reference}</p>
      {t.checked_in_at&&<p className="small">Giriş: {new Date(t.checked_in_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>}
