@@ -210,7 +210,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     <>
       {mutationError && <p role="alert" className="mb-4 text-sm text-red-400">{mutationError}</p>}
       <p className="mb-3 text-sm text-silver-500">Atanmış ve henüz başlamamış işler Yapılacak kolonunda görünür. Atanmamış işler Backlog'dadır.</p>
-      <div className="flex items-start gap-3 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
+      <div className="flex items-start gap-3 overflow-x-auto pb-4 kanban-scroll-region">
         {COLUMNS.map((column) => {
           const colTasks = columns[column.id] || [];
           return (
@@ -227,7 +227,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                 <div className={`h-3 w-3 rounded-full bg-${column.color}-400`} />
               </div>
 
-              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[120px] max-h-[min(65dvh,680px)] space-y-1.5 overflow-y-auto overscroll-contain pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
+              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[120px] max-h-[min(65dvh,680px)] space-y-1.5 overflow-y-auto overscroll-contain pr-1 kanban-scroll-region focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
                 <AnimatePresence mode="popLayout">
                   {colTasks.map((task) => (
                     <motion.div
