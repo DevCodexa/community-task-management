@@ -5,14 +5,17 @@ import { safeResourceUrl } from './resourceUrl';
 type Page={event_id:string;slug:string;title:string;summary:string;location:string;starts_at:string;registration_closes_at:string;state:string;privacy_url:string;consent_version:string;consent_text:string};
 const messages:Record<string,string>={registered:'Kaydınız alındı.',already_registered:'Bu etkinliğe zaten kayıtlısınız.',registration_cancelled:'Kaydınız iptal edilmiş. Etkinlik yöneticisiyle iletişime geçin.',cancelled:'Etkinlik iptal edildi.',full:'Etkinliğin kontenjanı doldu.',closed:'Etkinlik kaydı kapandı.',consent_required:'Bilgilendirme metni değişmiş olabilir. Sayfayı yenileyip tekrar onaylayın.',verification_required:'Önce e-posta adresinizi doğrulayın.',rate_limited:'Çok fazla deneme yaptınız. On dakika sonra tekrar deneyin.',invalid_input:'Adınızı kontrol edin.',session_changed:'Oturum değişti. Sayfayı yenileyin.',not_found:'Etkinlik bulunamadı.'};
 export function Registration({slug,userId}:{slug:string;userId:string|null}) {
+ return <RegistrationForm key={slug+':'+(userId??'anonymous')} slug={slug} userId={userId}/>;
+}
+function RegistrationForm({slug,userId}:{slug:string;userId:string|null}) {
  const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[result,setResult]=useState(''),[pending,setPending]=useState(false),[retry,setRetry]=useState(0);
  const busy=useRef(false),alive=useRef(false);
- useEffect(()=>{let active=true;alive.current=true;setLoading(true);setError('');setResult('');
-  void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){if(error)setError('Etkinlik yüklenemedi.');else setPage(data);setLoading(false);}}).catch(()=>{if(active){setError('Etkinlik yüklenemedi.');setLoading(false);}});
+ useEffect(()=>{let active=true;alive.current=true;setLoading(true);setPage(null);setError('');setResult('');
+  void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){if(error){setPage(null);setError('Etkinlik yüklenemedi.');}else setPage(data);setLoading(false);}}).catch(()=>{if(active){setPage(null);setError('Etkinlik yüklenemedi.');setLoading(false);}});
   return()=>{active=false;alive.current=false;};
  },[slug,retry]);
  async function submit(event:React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();if(busy.current || !page) return;busy.current=true;setPending(true);setError('');
+  event.preventDefault();if(busy.current || !page || !userId || page.state!=='open' || Date.parse(page.registration_closes_at)<=Date.now()) return;busy.current=true;setPending(true);setError('');
   const form=new FormData(event.currentTarget);
   try {
    const {data,error}=await client.rpc('register_for_event',{p_slug:slug,p_name:String(form.get('name')??''),p_consent_version:page.consent_version,p_accepted:form.get('consent')==='on',p_expected_user_id:userId});

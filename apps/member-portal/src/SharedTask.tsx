@@ -7,6 +7,7 @@ export function SharedTask(){
  const token=useRef(new URLSearchParams(window.location.hash.slice(1)).get('access')??'');
  const [task,setTask]=useState<TaskPreview|null>(null);
  const [loading,setLoading]=useState(true);
+ const [networkError,setNetworkError]=useState(false);
  useEffect(()=>{
    window.history.replaceState(null,'','/task/view');
    let active=true;
@@ -14,9 +15,10 @@ export function SharedTask(){
    void Promise.resolve(client.rpc('read_task_mail_link',{p_token:token.current})).then(({data,error})=>{
       if(!active)return;
       if(!error&&data&&typeof data.title==='string')setTask(data);
+      if(error)setNetworkError(true);
       setLoading(false);
-   }).catch(()=>{if(active)setLoading(false)});
+   }).catch(()=>{if(active){setNetworkError(true);setLoading(false)}});
    return()=>{active=false};
  },[]);
- return <main className="portal-main"><section className="card" aria-label="Görev detayı"><p className="eyebrow">Turkish Tech Community · Görev Yöneticisi</p>{loading?<p role="status">Görev açılıyor…</p>:task?<><h1>{task.title}</h1><p className="task-description">{task.description||'Açıklama bulunmuyor.'}</p><p>Durum: {labels[task.status??'']??'—'}</p><p>Son tarih: {formatTaskDate(task.deadline)} · İstanbul</p><p>Puan: {task.points??0}</p><p className="small muted">Bu bağlantı yalnız bu görevi görüntüler. Görevi değiştirmek veya diğer görevleri görmek için normal üye girişi gerekir.</p></>:<><h1>Görev bağlantısı kullanılamıyor</h1><p>Bağlantı geçersiz, süresi dolmuş veya görevin ataması değişmiş olabilir. E-postadaki güncel bağlantıyı açın.</p></>}</section></main>
+ return <main className="portal-main"><section className="card" aria-label="Görev detayı"><p className="eyebrow">Turkish Tech Community · Görev Yöneticisi</p>{loading?<p role="status">Görev açılıyor…</p>:task?<><h1>{task.title}</h1><p className="task-description">{task.description||'Açıklama bulunmuyor.'}</p><p>Durum: {labels[task.status??'']??'—'}</p><p>Son tarih: {formatTaskDate(task.deadline)} · İstanbul</p><p>Puan: {task.points??0}</p><p className="small muted">Bu bağlantı yalnız bu görevi görüntüler. Görevi değiştirmek veya diğer görevleri görmek için normal üye girişi gerekir.</p></>:<><h1>{networkError?'Görev yüklenemedi':'Görev bağlantısı kullanılamıyor'}</h1><p>{networkError?'Bağlantı hatası oluştu. E-postadaki bağlantıyı yeniden açın.':'Bağlantı geçersiz, süresi dolmuş veya görevin ataması değişmiş olabilir. E-postadaki güncel bağlantıyı açın.'}</p><a href="/">Üye paneline git</a></>}</section></main>
 }

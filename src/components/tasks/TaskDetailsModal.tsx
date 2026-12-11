@@ -12,6 +12,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { FullTask, TaskStatus, isOverdue, isLateCompleted } from '../../types/task';
+import { TaskKindBadge } from './TaskKindBadge';
+import { TaskPriorityBadge } from './TaskPriorityBadge';
 import { TaskViewportDialog } from './TaskViewportDialog';
 import { TaskContributors,type ContributorRpc } from './TaskContributors';
 import {supabase} from '../../lib/supabase';
@@ -49,7 +51,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   if (!isOpen || !task) return null;
 
   const formatDateTime = (dateStr: string) => {
+    if(!Number.isFinite(Date.parse(dateStr)))return 'Tarih bilinmiyor';
     return new Date(dateStr).toLocaleString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -59,7 +63,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   };
 
   const formatDate = (dateStr: string) => {
+    if(!Number.isFinite(Date.parse(dateStr)))return 'Tarih bilinmiyor';
     return new Date(dateStr).toLocaleDateString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -126,6 +132,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
           
           {/* Status Badge + Overdue Warning */}
+          <div className="flex flex-wrap gap-2"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></div>
           <div className="flex flex-wrap items-center gap-3">
             <div className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold ring-1 ${STATUS_BADGE_CLASSES[task.status]}`}>
               <CheckCircle2 className="h-4 w-4" />

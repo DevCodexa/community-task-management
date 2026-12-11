@@ -6,6 +6,8 @@
 // 1. ENUM TYPES
 // -----------------------------------------------------------
 
+export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+export const TASK_PRIORITY_LABELS: Record<TaskPriority,string> = {low:'Düşük',normal:'Normal',high:'Yüksek',urgent:'Acil'};
 export type TaskKind = 'general' | 'bug' | 'enhancement' | 'research';
 export const TASK_KIND_LABELS: Record<TaskKind,string> = {general:'Genel',bug:'Bug',enhancement:'Geliştirme',research:'Araştırma'};
 export type TaskStatus = 'backlog' | 'started' | 'in_progress' | 'completed' | 'done';
@@ -34,6 +36,7 @@ export interface FullTask {
   resource_url?: string | null;
   requires_delivery_link?: boolean;
   task_kind?: TaskKind;
+  task_priority?: TaskPriority;
   delivery_url?: string | null;
   points: number;
   assignee_id: string | null;
@@ -60,6 +63,7 @@ export interface TaskFormData {
   resource_url?: string | null;
   requires_delivery_link?: boolean;
   task_kind?: TaskKind;
+  task_priority?: TaskPriority;
   delivery_url?: string | null;
   points?: number;
   assignee_id?: string | null;

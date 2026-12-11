@@ -1,3 +1,4 @@
+import { TaskPriorityBadge } from '../tasks/TaskPriorityBadge';
 import React, { useState, useEffect, useRef } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -210,7 +211,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     <>
       {mutationError && <p role="alert" className="mb-4 text-sm text-red-400">{mutationError}</p>}
       <p className="mb-3 text-sm text-silver-500">Atanmış ve henüz başlamamış işler Yapılacak kolonunda görünür. Atanmamış işler Backlog'dadır.</p>
-      <div className="flex items-start gap-3 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-white/20">
+      <div className="flex items-start gap-3 overflow-x-auto pb-4 kanban-scroll-region">
         {COLUMNS.map((column) => {
           const colTasks = columns[column.id] || [];
           return (
@@ -227,7 +228,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                 <div className={`h-3 w-3 rounded-full bg-${column.color}-400`} />
               </div>
 
-              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[120px] max-h-[min(65dvh,680px)] space-y-1.5 overflow-y-auto overscroll-contain pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
+              <div role="region" aria-label={`${column.title} görevleri`} tabIndex={0} className="relative min-h-[120px] max-h-[min(65dvh,680px)] space-y-1.5 overflow-y-auto overscroll-contain pr-1 kanban-scroll-region focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">
                 <AnimatePresence mode="popLayout">
                   {colTasks.map((task) => (
                     <motion.div
@@ -240,6 +241,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                       // Tip hatasını çözmek için 'any' casting yapıyoruz
                       draggable
                       onDragStart={(e: any) => handleDragStart(e, task.id)}
+                      onMouseLeave={e=>{e.currentTarget.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(menu=>{menu.open=false;});}}
                       className={`group relative rounded-md p-2 border border-white/20 bg-white/5 backdrop-blur-sm shadow-sm cursor-grab active:cursor-grabbing hover:border-white/40 transition-colors ${
                         isOverdue(task) ? 'ring-2 ring-red-500/30 border-red-400/50 bg-red-500/5' : ''
                       }`}
@@ -249,12 +251,12 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                           <button type="button" onClick={()=>handleViewTask(task)} className="min-w-0 flex-1 text-left break-words text-xs font-medium text-silver-100 leading-snug hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice-500">{task.title}</button>
                           <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                             <button type="button" aria-label="Düzenle" title="Düzenle" onClick={()=>handleEditTask(task)} className="p-1 rounded text-silver-400 hover:bg-white/10"><Edit3 className="h-3 w-3"/></button>
-                            <details className="relative"><summary aria-label="Daha fazla işlem" title="Daha fazla işlem" className="cursor-pointer list-none p-1 rounded text-silver-400 hover:bg-white/10"><MoreHorizontal className="h-3 w-3"/></summary><div className="absolute right-0 top-full z-20 min-w-28 rounded-md border border-[var(--border-color)] bg-coal-800 p-1 shadow-lg"><button type="button" onClick={()=>handleViewTask(task)} className="block w-full text-left p-1.5 text-xs hover:bg-white/10">Görüntüle</button><button type="button" disabled={deleting} onClick={()=>void handleDeleteTask(task.id)} className="block w-full text-left p-1.5 text-xs text-red-400 hover:bg-white/10">Sil</button></div></details>
+                            <details className="relative" onMouseLeave={e=>{e.currentTarget.open=false;}} onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus();}}}><summary aria-label="Daha fazla işlem" title="Daha fazla işlem" className="cursor-pointer list-none p-1 rounded text-silver-400 hover:bg-white/10"><MoreHorizontal className="h-3 w-3"/></summary><div className="absolute right-0 top-full z-20 min-w-28 rounded-md border border-[var(--border-color)] bg-coal-800 p-1 shadow-lg"><button type="button" onClick={()=>handleViewTask(task)} className="block w-full text-left p-1.5 text-xs hover:bg-white/10">Görüntüle</button><button type="button" disabled={deleting} onClick={()=>void handleDeleteTask(task.id)} className="block w-full text-left p-1.5 text-xs text-red-400 hover:bg-white/10">Sil</button></div></details>
                           </div>
                         </div>
                         {task.deadline&&<div className={`flex items-center gap-1 text-[10px] ${isOverdue(task)?'text-red-400 font-medium':'text-silver-400'}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}{isLateCompleted(task)&&<span title="Geç tamamlandı"><Clock className="h-3 w-3 text-red-400"/></span>}</div>}
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
-                          <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/></span>
+                          <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></span>
                           <span className="inline-flex items-center gap-1" title="Görev puanı"><Star className="h-3 w-3 text-amber-400"/>{task.points??0}</span>
                           {(contributorBadges[task.id]??[]).slice(0,4).map(member=><span key={member.member_id} title={`Katkı veren: ${member.name}`} aria-label={`Katkı veren: ${member.name}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{member.name.slice(0,1)}{member.avatar&&<img src={member.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>)}{(contributorBadges[task.id]?.length??0)>4&&<span title="Diğer katkı verenler">+{contributorBadges[task.id].length-4}</span>}
                           {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}

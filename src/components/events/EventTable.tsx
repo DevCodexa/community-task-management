@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Users, Mic, Search, Edit3, Eye, Trash2, Loader2, AlertCircle, MoreVertical } from 'lucide-react';
+import { Users, Mic, Search, Edit3, Eye, Trash2, Loader2, AlertCircle } from 'lucide-react';
 
 import { FullEvent, EventType } from '../../types/event';
 import { getEventsStaffCounts, getEventsSpeakerCounts } from '../../lib/supabaseEvents';
@@ -16,8 +16,8 @@ interface EventTableProps {
 
 const isEventUpcoming = (event: FullEvent) => new Date(event.start_date) > new Date();
 const formatDateRange = (start: string, end: string) => {
-  const s = new Date(start).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const e = new Date(end).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const s = new Date(start).toLocaleDateString('tr-TR', { timeZone:'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const e = new Date(end).toLocaleDateString('tr-TR', { timeZone:'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `${s} - ${e}`;
 };
 
@@ -71,17 +71,12 @@ export const EventTable: React.FC<EventTableProps> = ({
 
   const [staffCounts, setStaffCounts] = useState<Record<string, number>>({});
   const [speakerCounts, setSpeakerCounts] = useState<Record<string, number>>({});
+  const [countError,setCountError]=useState(false);
   useEffect(() => {
-    if (events.length > 0) {
-      Promise.all([
-        getEventsStaffCounts(events.map(e => e.id)),
-        getEventsSpeakerCounts(events.map(e => e.id))
-      ]).then(([staff, speakers]) => {
-        setStaffCounts(staff);
-        setSpeakerCounts(speakers);
-      });
-    }
-  }, [events]);
+    let active=true;setStaffCounts({});setSpeakerCounts({});setCountError(false);
+    if(events.length)void Promise.all([getEventsStaffCounts(events.map(e=>e.id)),getEventsSpeakerCounts(events.map(e=>e.id))]).then(([staff,speakers])=>{if(active){setStaffCounts(staff);setSpeakerCounts(speakers);}}).catch(()=>{if(active)setCountError(true);});
+    return()=>{active=false;};
+  },[events]);
 
 
   if (loading) {
@@ -100,13 +95,14 @@ export const EventTable: React.FC<EventTableProps> = ({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
         <input
           type="text"
-          placeholder="Etkinlik ara..."
+          aria-label="Etkinlik ara" placeholder="Etkinlik ara..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 placeholder-silver-700 focus:ring-1 focus:ring-ice-500/20 focus:border-ice-500/50 transition-all"
         />
       </div>
 
+      {countError&&<p role="alert">Görevli ve konuşmacı sayıları alınamadı.</p>}
       {/* Table */}
       <div className="rounded-2xl border border-white/10 bg-coal-800/50 backdrop-blur-xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
@@ -158,18 +154,18 @@ export const EventTable: React.FC<EventTableProps> = ({
                   <td className="px-6 py-4 text-center">
                     <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-500/20 to-indigo-500/20 text-blue-400 text-xs font-bold border border-blue-500/30">
                       <Users className="h-3 w-3" />
-                      {staffCounts[event.id] || 0}
+                      {countError?'—':staffCounts[event.id]??'…'}
                     </div>
                   </td>
                   <td className="px-4 py-4 text-center">
                     <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-400 text-xs font-bold border border-purple-500/30">
                       <Mic className="h-3 w-3" />
-                      {speakerCounts[event.id] || 0}
+                      {countError?'—':speakerCounts[event.id]??'…'}
                     </div>
                   </td>
                   <td className="px-4 py-4 text-right">
 
-                    <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                    <div className="flex items-center justify-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all">
                       <button onClick={() => onView(event)} title="Detay" className="p-1.5 rounded-lg text-silver-500 hover:text-ice-400 hover:bg-ice-500/10 transition-all">
                         <Eye className="h-3.5 w-3.5" />
                       </button>
@@ -180,9 +176,7 @@ export const EventTable: React.FC<EventTableProps> = ({
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <div className="w-6 h-6 opacity-20 group-hover:opacity-100 mx-auto">
-                      <MoreVertical className="h-4 w-4 text-silver-500" />
-                    </div>
+                    
                   </td>
                 </tr>
               ))}

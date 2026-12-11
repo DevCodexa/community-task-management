@@ -11,10 +11,10 @@ import {
   Loader2 ,
   Image,
 } from 'lucide-react';
-import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability, getTaskKindCapability } from '../../lib/supabaseTasks';
+import { createTask, updateTask, isActiveStatus, getTaskDeliveryCapability, getTaskKindCapability, getTaskPriorityCapability } from '../../lib/supabaseTasks';
 import { archiveTaskNow } from '../../lib/supabaseManualArchive';
 
-import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData, TaskKind, TASK_KIND_LABELS } from '../../types/task';
+import { FullTask, TaskStatus, TASK_STATUS_VALUES, TaskFormData, TaskKind, TASK_KIND_LABELS, TaskPriority, TASK_PRIORITY_LABELS } from '../../types/task';
 import { FullMember } from '../../types/member';
 import { TaskViewportDialog } from './TaskViewportDialog';
 
@@ -40,6 +40,7 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
       resource_url: '',
       requires_delivery_link: false,
       task_kind: 'general',
+      task_priority: 'normal',
     points: 1,
     assignee_id: '',
     status: 'backlog'
@@ -47,6 +48,8 @@ const descriptionRef = useRef<HTMLTextAreaElement>(null);
 const [members, setMembers] = useState<FullMember[]>([]);
   const [deliverySupported,setDeliverySupported]=useState(false);
   const [kindSupported,setKindSupported]=useState(false);
+  const [prioritySupported,setPrioritySupported]=useState(false);
+  useEffect(()=>{let active=true;setPrioritySupported(!!task?.task_priority);if(isOpen&&!task?.task_priority)void getTaskPriorityCapability().then(ok=>{if(active)setPrioritySupported(ok)});return()=>{active=false}},[isOpen,task]);
   useEffect(()=>{let active=true;setKindSupported(!!task?.task_kind);if(isOpen&&!task?.task_kind)void getTaskKindCapability().then(ok=>{if(active)setKindSupported(ok)});return()=>{active=false}},[isOpen,task]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState('');
@@ -74,6 +77,7 @@ const [members, setMembers] = useState<FullMember[]>([]);
           resource_url: task.resource_url || '',
           requires_delivery_link: task.requires_delivery_link ?? false,
           task_kind: task.task_kind ?? 'general',
+          task_priority: task.task_priority ?? 'normal',
           points: task.points,
           assignee_id: task.assignee_id || '',
           status: task.status
@@ -123,6 +127,7 @@ const fetchMembers = async () => {
       resource_url: '',
       requires_delivery_link: false,
       task_kind: 'general',
+      task_priority: 'normal',
       points: 1,
       assignee_id: '',
       status: 'backlog'
@@ -135,11 +140,12 @@ const fetchMembers = async () => {
     setError('');
 
     // Fix UUID error: convert empty string to null
-    const {requires_delivery_link,task_kind,...legacyForm}=formData;
+    const {requires_delivery_link,task_kind,task_priority,...legacyForm}=formData;
     const cleanedData = {
       ...legacyForm,
       ...(deliverySupported?{requires_delivery_link:requires_delivery_link??false}:{}),
       ...(kindSupported?{task_kind:task_kind??'general'}:{}),
+      ...(prioritySupported?{task_priority:task_priority??'normal'}:{}),
       resource_url: formData.resource_url?.trim() || null,
       assignee_id: formData.assignee_id === '' ? null : formData.assignee_id
     };
@@ -278,11 +284,12 @@ const fetchMembers = async () => {
             )}
           </div>
 
-          {kindSupported&&<label className="block text-xs font-medium text-silver-300">Görev türü<select value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-3 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+          {!kindSupported&&<p role="status" className="text-xs text-amber-400">Görev etiketi için veritabanı migration kurulumu gerekli.</p>}
+          {kindSupported&&<label className="block text-xs font-medium text-silver-300">Görev etiketi<select value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-3 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
           {/* Grid: Assignee, Points, Status, Deadline */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
 {/* Assignee */}
-            <div>
+            <div className="sm:col-span-3">
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
                 Atanan Üye
               </label>
@@ -290,7 +297,7 @@ const fetchMembers = async () => {
                 value={formData.assignee_id || ''}
                 disabled={membersLoading || !!membersError}
                 onChange={(e) => setFormData({...formData, assignee_id: e.target.value})}
-                className="w-full px-3 py-2.5 rounded-lg bg-coal-900 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
+                className="w-full px-2 py-2 rounded-lg bg-coal-900 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
               >
                 <option value="" className="bg-coal-900 text-silver-100">Kimse atanmadı</option>
                 {membersWithCapacity.map(member => (
@@ -311,6 +318,7 @@ const fetchMembers = async () => {
               </p>
             </div>
 
+            {prioritySupported&&<label className="block text-xs font-medium text-silver-300">Öncelik<select aria-label="Öncelik" value={formData.task_priority??'normal'} onChange={e=>setFormData({...formData,task_priority:e.target.value as TaskPriority})} className="task-status-select mt-1 w-full rounded-lg border px-2 py-2 text-xs">{Object.entries(TASK_PRIORITY_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
             {/* Points */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2 flex items-center gap-1">
@@ -322,7 +330,7 @@ const fetchMembers = async () => {
                 max="100"
                 value={formData.points}
                 onChange={(e) => setFormData({...formData, points: Number(e.target.value)})}
-                className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition-all"
+                className="w-full px-2 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition-all"
               />
             </div>
 
@@ -335,7 +343,7 @@ const fetchMembers = async () => {
                 value={formData.status}
                 onChange={(e) => setFormData({...formData, status: e.target.value as TaskStatus})}
                 aria-label="Durum"
-                className="task-status-select w-full px-3 py-2.5 rounded-lg border text-sm transition-all"
+                className="task-status-select w-full px-2 py-2 rounded-lg border text-sm transition-all"
               >
                 {TASK_STATUS_VALUES.map(status => (
                   <option key={status} value={status}>
@@ -356,7 +364,7 @@ const fetchMembers = async () => {
                   type="datetime-local"
                   value={formData.deadline || ''}
                   onChange={(e) => setFormData({...formData, deadline: e.target.value})}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500/50 transition-all"
+                  className="w-full pl-8 pr-2 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500/50 transition-all"
                 />
               </div>
             </div>

@@ -97,3 +97,24 @@ select option {
   }
 }
 
+
+/* Category colors are intentionally scoped to the light theme only. */
+[data-theme='light'] button[data-event-category][aria-pressed='true'],
+[data-theme='light'] button[data-speaker-category][aria-pressed='true'] { background: var(--category-bg,#e5e7eb); color: var(--category-fg,#374151); border-color: var(--category-fg,#374151); }
+[data-theme='light'] button[data-event-category][aria-pressed='true'] > span,
+[data-theme='light'] button[data-speaker-category][aria-pressed='true'] > span { color: inherit; }
+[data-theme='light'] button[data-event-category="Workshop"] { --category-bg:#dbeafe; --category-fg:#1d4ed8; }
+[data-theme='light'] button[data-event-category="Face-to-Face"] { --category-bg:#d1fae5; --category-fg:#047857; }
+[data-theme='light'] button[data-event-category="Bootcamp"] { --category-bg:#ffedd5; --category-fg:#9a3412; }
+[data-theme='light'] button[data-event-category="Webinar"] { --category-bg:#ede9fe; --category-fg:#6d28d9; }
+[data-theme='light'] button[data-event-category="Quiz Night"] { --category-bg:#fef3c7; --category-fg:#854d0e; }
+[data-theme='light'] button[data-event-category="Mülakat Yayını"] { --category-bg:#cffafe; --category-fg:#0e7490; }
+[data-theme='light'] button[data-event-category="Coffee Talk"] { --category-bg:#fed7aa; --category-fg:#9a3412; }
+[data-theme='light'] button[data-event-category="İlk Konuşmam(Future)"] { --category-bg:#fce7f3; --category-fg:#be185d; }
+[data-theme='light'] button[data-speaker-category="green"] { --category-bg:#d1fae5; --category-fg:#047857; }
+[data-theme='light'] button[data-speaker-category="red"] { --category-bg:#fee2e2; --category-fg:#b91c1c; }
+
+.kanban-scroll-region { scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+.kanban-scroll-region::-webkit-scrollbar { width: 5px; height: 5px; }
+.kanban-scroll-region::-webkit-scrollbar-track { background: transparent; }
+.kanban-scroll-region::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }

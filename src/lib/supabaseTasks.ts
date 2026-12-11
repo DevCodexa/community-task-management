@@ -13,6 +13,9 @@ import {
   ValidationResult,
 } from '../types/task';
 
+export const getTaskPriorityCapability = async (): Promise<boolean> => {
+  try { const {error}=await supabase.from('tasks').select('task_priority',{head:true}).limit(1); return !error; } catch { return false; }
+};
 export const getTaskKindCapability = async (): Promise<boolean> => {
   try { const {error}=await supabase.from('tasks').select('task_kind',{head:true}).limit(1); return !error; }
   catch { return false; }

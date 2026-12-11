@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { MemberFormData } from '../../types/member';
 
-const days = Array.from({ length: 31 }, (_, i) => i + 1);
+const daysForMonth = (month:number) => Array.from({length: month>=1&&month<=12 ? new Date(Date.UTC(2000,month,0)).getUTCDate():31},(_,i)=>i+1);
 const months = [
   { value: 1, label: 'Ocak' },
   { value: 2, label: 'Şubat' },
@@ -188,11 +188,14 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
               <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
               <select
                 name="birth_day"
+                aria-label="Doğum günü"
+                required
                 value={formData.birth_day}
                 onChange={onChange}
                 className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 text-sm focus:outline-none focus:border-ice-500/50 focus:ring-1 focus:ring-ice-500/20 transition-all appearance-none cursor-pointer"
               >
-                {days.map((day) => (
+                {!daysForMonth(Number(formData.birth_month)).includes(Number(formData.birth_day))&&<option value={formData.birth_day}>Geçersiz gün — düzeltin</option>}
+                {daysForMonth(Number(formData.birth_month)).map((day) => (
                   <option key={day} value={day} className="bg-coal-800">
                     {day}
                   </option>
@@ -201,6 +204,7 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
             </div>
             <select
               name="birth_month"
+              aria-label="Doğum ayı"
               value={formData.birth_month}
               onChange={onChange}
               className="w-full px-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 text-sm focus:outline-none focus:border-ice-500/50 focus:ring-1 focus:ring-ice-500/20 transition-all appearance-none cursor-pointer"
