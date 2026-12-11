@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FullEvent } from '../../types/event';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { supabase } from '../../lib/supabase';
+import { ExternalParticipantRoster } from './ExternalParticipantRoster';
 import { TicketQr } from './TicketQr';
 import { memberPortalUrl } from '../../lib/memberPortalUrl';
 type Page={event_id:string;slug:string;title:string;summary:string;location:string;starts_at:string;ends_at:string;registration_closes_at:string;capacity:number;state:string;privacy_url:string;consent_version:string;consent_text:string};
@@ -12,7 +13,7 @@ export function PublicRegistrationAdmin({events}:{events:FullEvent[]}) {
 function Editor({events}:{events:FullEvent[]}) {
  const [selected,setSelected]=useState('');
  const event=events.find(e=>e.id===selected);
- return <section className="my-6 rounded-xl border border-white/10 p-5 text-silver-200"><h2 className="text-xl font-semibold">Dış katılımcı kaydı</h2><p className="my-2 text-sm">Herkese açık kayıt sayfası. İç açıklamalar ve Drive bağlantıları yayınlanmaz.</p><label>Etkinlik<select className="m-2 rounded bg-coal-800 p-2" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Etkinlik seçin</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>{event&&<><PageEditor key={event.id} event={event}/><AttendanceSummary key={'attendance-'+event.id} eventId={event.id}/></>}</section>;
+ return <section className="my-6 rounded-xl border border-white/10 p-5 text-silver-200"><h2 className="text-xl font-semibold">Dış katılımcı kaydı</h2><p className="my-2 text-sm">Herkese açık kayıt sayfası. İç açıklamalar ve Drive bağlantıları yayınlanmaz.</p><label>Etkinlik<select className="m-2 rounded bg-coal-800 p-2" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Etkinlik seçin</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>{event&&<><PageEditor key={event.id} event={event}/><AttendanceSummary key={'attendance-'+event.id} eventId={event.id}/><ExternalParticipantRoster key={'roster-'+event.id} eventId={event.id}/></>}</section>;
 }
 function AttendanceSummary({eventId}:{eventId:string}) {
  const [counts,setCounts]=useState<number[]|null>(null),[error,setError]=useState(false),[retry,setRetry]=useState(0);
