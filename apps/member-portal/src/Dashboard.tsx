@@ -18,6 +18,7 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
   const [now, setNow] = useState(Date.now);
   const [motion, setMotion] = useState(true);
   const [search, setSearch] = useState('');
+  const [group,setGroup]=useState<'active'|'completed'>('active');
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(timer);
@@ -72,8 +73,9 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
         : <><h2>Görev bulunamadı</h2><p>Bu görev size atanmamış veya artık mevcut değil.</p></>}
     </dialog>}
     <div className="task-toolbar"><div><p className="eyebrow">GÖREVLERİM</p><h2>Yapılacaklar ve tamamlananlar</h2></div><label className="search-label"><span className="sr-only">Görevlerimde ara</span><input type="search" placeholder="Görevlerimde ara…" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
-    <TaskList title="Bekleyen / aktif görevler" tasks={active} now={now} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />
-    <TaskList title="Tamamlanan görevler" tasks={completed} now={now} empty={search ? 'Aramanızla eşleşen tamamlanmış görev yok.' : 'Henüz tamamlanan göreviniz yok.'} />
+    <div role="group" aria-label="Görev grupları" className="note-actions" style={{marginBottom:12}}><button type="button" aria-pressed={group==='active'} onClick={()=>setGroup('active')}>Aktif görevler ({active.length})</button><button type="button" aria-pressed={group==='completed'} onClick={()=>setGroup('completed')}>Tamamlananlar ({completed.length})</button></div>
+    {group==='active'?<TaskList key="active" title="Bekleyen / aktif görevler" tasks={active} now={now} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />:
+    <TaskList key="completed" title="Tamamlanan görevler" tasks={completed} now={now} empty={search ? 'Aramanızla eşleşen tamamlanmış görev yok.' : 'Henüz tamamlanan göreviniz yok.'} /> }
     <footer className="dashboard-footer">Tarihler İstanbul saatine göredir. Tamamlanma tarihi kayıtlı olmayan geçmiş görevlerde zaman bilgisi gösterilmez.</footer>
   </div>;
 }
