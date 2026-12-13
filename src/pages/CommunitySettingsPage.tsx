@@ -36,6 +36,7 @@ const iconOptions: Array<{ key: string; label: string }> = [
 export const CommunitySettingsPage: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [saving,setSaving]=useState(false)
+  const [loaded,setLoaded]=useState(false)
   const [saveMessage,setSaveMessage]=useState('')
   const [saveError,setSaveError]=useState(false)
   const [menuItems, setMenuItemsState] = useState<MenuItem[]>([])
@@ -77,6 +78,7 @@ export const CommunitySettingsPage: React.FC = () => {
         setDashboardTitle(s.dashboard_title || '')
         setDashboardSubtitle(s.dashboard_subtitle || '')
         setMenuItemsState(items)
+        setLoaded(true)
       } catch {
         setSaveError(true);setSaveMessage('Ayarlar yüklenemedi. Sayfayı yenileyin.')
       } finally {
@@ -87,15 +89,15 @@ export const CommunitySettingsPage: React.FC = () => {
   }, [])
 
   const handleSaveSettings = async () => {
-    if(saving)return
+    if(saving||!loaded)return
     setSaving(true);setSaveError(false);setSaveMessage('')
-    try { await upsertCommunitySettings({
+    try { const saved=await upsertCommunitySettings({
       logo_url: logoUrl.trim(),
       app_name: appName.trim(),
       app_subtitle: appSubtitle.trim(),
       dashboard_title: dashboardTitle.trim(),
       dashboard_subtitle: dashboardSubtitle.trim(),
-    });setSaveMessage('Ayarlar kaydedildi.')
+    });setLogoUrl(saved.logo_url);setAppName(saved.app_name);setAppSubtitle(saved.app_subtitle);setDashboardTitle(saved.dashboard_title);setDashboardSubtitle(saved.dashboard_subtitle);setSaveMessage('Ayarlar kaydedildi.')
     } catch {setSaveError(true);setSaveMessage('Ayarlar kaydedilemedi. Yetkinizi ve bağlantınızı kontrol edin.')} finally {setSaving(false)}
   }
 
@@ -223,7 +225,7 @@ export const CommunitySettingsPage: React.FC = () => {
 
         <div className="mt-5 flex justify-end">
           <button
-            onClick={handleSaveSettings} disabled={saving}
+            onClick={handleSaveSettings} disabled={saving||!loaded}
             className="inline-flex items-center gap-2 rounded-xl bg-ice-400/20 px-4 py-2 text-sm font-medium text-ice-100 hover:bg-ice-400/25 border border-ice-400/30"
           >
             <Save className="h-4 w-4" />
@@ -233,7 +235,7 @@ export const CommunitySettingsPage: React.FC = () => {
       </div>
 
       {/* Menu section */}
-      <div className="rounded-2xl border border-wood-600/20 bg-wood-700/20 p-5">
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-sm font-semibold text-silver-100">Menü Öğeleri</h2>
           <button
@@ -326,7 +328,7 @@ export const CommunitySettingsPage: React.FC = () => {
             </thead>
             <tbody>
               {menuItems.map((item) => (
-                <tr key={item.id} className="border-t border-white/[0.06]">
+                <tr key={item.id} className="border-t border-[var(--border-color)]">
                   <td className="py-3">
                     <span className="text-silver-100">{item.label}</span>
                   </td>
