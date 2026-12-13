@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import { client } from './client';
 import { usePortalSession } from './usePortalSession';
 import { SignIn } from './SignIn';
@@ -14,6 +14,8 @@ export function App() {
 }
 function AuthenticatedApp() {
   const { user, loading, error } = usePortalSession();
+  const [theme,setTheme]=useState(()=>{try{const v=localStorage.getItem('ttc.portal.theme');return v&&['light','dark','iceBlue','blueMor'].includes(v)?v:'dark'}catch{return 'dark'}});
+  useEffect(()=>{document.documentElement.dataset.portalTheme=theme;try{localStorage.setItem('ttc.portal.theme',theme)}catch{};return()=>{delete document.documentElement.dataset.portalTheme}},[theme]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   async function signOut() {
@@ -32,7 +34,7 @@ function AuthenticatedApp() {
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
     <header className="portal-header"><a className="brand" href="/">Turkish Tech Community <span>Görev Yöneticisi</span></a>
-      <button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
+      <label>Tema <select aria-label="Portal teması" value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Açık</option><option value="dark">Karanlık</option><option value="blueMor">Mor</option><option value="iceBlue">Buz mavisi</option></select></label><button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
     <main id="main" className="portal-main"><Tickets key={'tickets:'+user.id}/><Profile key={user.id} /></main>
