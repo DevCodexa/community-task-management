@@ -118,3 +118,14 @@ select option {
 .kanban-scroll-region::-webkit-scrollbar { width: 5px; height: 5px; }
 .kanban-scroll-region::-webkit-scrollbar-track { background: transparent; }
 .kanban-scroll-region::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
+
+[data-theme="light"] .ttc-links-page .ttc-link-heading:hover,[data-theme="light"] .ttc-links-page .ttc-link-heading:focus-visible,[data-theme="light"] .ttc-links-page .group:hover .ttc-link-title,[data-theme="light"] .ttc-links-page .ttc-link-title:focus-visible{color:#183963!important}
+
+/* Settings contrast only; other pages and themes remain unchanged. */
+[data-theme="light"] .ttc-community-settings :is(input,select){background:#fff!important;color:#20354d!important;border-color:#a9b9ca!important}
+[data-theme="light"] .ttc-community-settings :is(.text-silver-100,.text-silver-400,.text-silver-600){color:#354b63!important}
+[data-theme="light"] .ttc-community-settings table{border:1px solid #b6c5d4;border-collapse:collapse}
+[data-theme="light"] .ttc-community-settings :is(th,td){padding:10px;border-bottom:1px solid #c5d0dc}
+[data-theme="light"] .ttc-community-settings thead{background:#e9eff6}
+[data-theme="light"] .ttc-community-settings button:not(:disabled){color:#203f62!important;border-color:#9bafc4!important}
+[data-theme="light"] .ttc-community-settings button:hover:not(:disabled){background:#e2ebf5!important}

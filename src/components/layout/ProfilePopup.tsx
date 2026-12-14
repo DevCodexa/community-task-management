@@ -10,7 +10,7 @@ import {
   Mail, 
   Briefcase, 
   LogOut, 
-  Settings,
+
   Shield,
   Calendar,
 } from 'lucide-react';
@@ -32,11 +32,11 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
   
   // Get initials for avatar fallback
   const getInitials = (name: string) => {
-    const parts = name.trim().split(' ');
+    const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      return `${parts[0][0]}${parts[1][0]}`.toLocaleUpperCase('tr-TR');
     }
-    return name.slice(0, 2).toUpperCase();
+    return (parts[0]?.slice(0,2)||'?').toLocaleUpperCase('tr-TR');
   };
 
   // Handle sign out
@@ -152,18 +152,6 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
         </button>
 
         <MailDashboardLink user={user} origin={import.meta.env.VITE_MAIL_DASHBOARD_URL} />
-
-        {/* Settings Button */}
-        <button
-          onClick={() => {
-            onClose();
-            navigate('/ayarlar');
-          }}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-white/[0.04] transition-colors"
-        >
-          <Settings className="h-4 w-4" />
-          <span>Ayarlar</span>
-        </button>
 
         {/* Sign Out Button */}
         <button

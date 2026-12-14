@@ -140,10 +140,10 @@ const fetchMembers = async () => {
     setError('');
 
     // Fix UUID error: convert empty string to null
-    const {requires_delivery_link,task_kind,task_priority,...legacyForm}=formData;
+    const {requires_delivery_link: _requiresDeliveryLink,task_kind,task_priority,...legacyForm}=formData;
     const cleanedData = {
       ...legacyForm,
-      ...(deliverySupported?{requires_delivery_link:requires_delivery_link??false}:{}),
+      ...(deliverySupported?{requires_delivery_link:false}:{}),
       ...(kindSupported?{task_kind:task_kind??'general'}:{}),
       ...(prioritySupported?{task_priority:task_priority??'normal'}:{}),
       resource_url: formData.resource_url?.trim() || null,
@@ -220,10 +220,6 @@ const fetchMembers = async () => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
-          <label className="block text-silver-200">Görev / anket bağlantısı (HTTPS)
-            <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
-          </label>
-          {deliverySupported&&<label className="flex items-center gap-2 text-silver-200 text-sm"><input type="checkbox" checked={formData.requires_delivery_link??false} onChange={e=>setFormData({...formData,requires_delivery_link:e.target.checked})}/> Üye tamamladığında HTTPS teslim bağlantısı zorunlu olsun</label>}
           {error && (
             <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
@@ -265,31 +261,15 @@ const fetchMembers = async () => {
             </p>
           </div>
 
-          {/* Image URL */}
-          <div>
-            <label className="block text-sm font-semibold text-silver-300 mb-2">
-              Resim URL (Opsiyonel)
-            </label>
-            <input
-              type="url"
-              value={formData.image_url}
-              onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:ring-2 focus:ring-ice-500/30 focus:border-white/50 transition-all"
-              placeholder="https://example.com/image.jpg"
-            />
-            {formData.image_url && (
-              <div className="mt-2 p-1">
-                <img src={formData.image_url} alt="Önizleme" className="max-w-full max-h-32 rounded-xl object-cover border border-white/20 shadow-lg" />
-              </div>
-            )}
-          </div>
+          <label className="block text-silver-200">Görev çalışma bağlantısı (opsiyonel)
+            <input type="url" maxLength={2048} value={formData.resource_url || ''} onChange={e => setFormData({...formData, resource_url: e.target.value})} placeholder="https://…" className="mt-2 w-full rounded-xl bg-coal-800 p-3" />
+          </label>
 
           {!kindSupported&&<p role="status" className="text-xs text-amber-400">Görev etiketi için veritabanı migration kurulumu gerekli.</p>}
-          {kindSupported&&<label className="block text-xs font-medium text-silver-300">Görev etiketi<select value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-3 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
           {/* Grid: Assignee, Points, Status, Deadline */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
 {/* Assignee */}
-            <div className="sm:col-span-3">
+            <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">
                 Atanan Üye
               </label>
@@ -318,7 +298,8 @@ const fetchMembers = async () => {
               </p>
             </div>
 
-            {prioritySupported&&<label className="block text-xs font-medium text-silver-300">Öncelik<select aria-label="Öncelik" value={formData.task_priority??'normal'} onChange={e=>setFormData({...formData,task_priority:e.target.value as TaskPriority})} className="task-status-select mt-1 w-full rounded-lg border px-2 py-2 text-xs">{Object.entries(TASK_PRIORITY_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+            <label className="block text-xs font-medium text-silver-300">Görev etiketi<select aria-label="Görev etiketi" disabled={!kindSupported} value={formData.task_kind??'general'} onChange={e=>setFormData({...formData,task_kind:e.target.value as TaskKind})} className="task-status-select mt-1 w-full rounded-lg border px-2 py-2 text-xs">{Object.entries(TASK_KIND_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+            {<label className="block text-xs font-medium text-silver-300">Öncelik<select aria-label="Öncelik" disabled={!prioritySupported} value={formData.task_priority??'normal'} onChange={e=>setFormData({...formData,task_priority:e.target.value as TaskPriority})} className="task-status-select mt-1 w-full rounded-lg border px-2 py-2 text-xs">{Object.entries(TASK_PRIORITY_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
             {/* Points */}
             <div>
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2 flex items-center gap-1">

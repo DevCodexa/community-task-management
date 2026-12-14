@@ -35,7 +35,7 @@ test('dashboard has separate task groups and no mutation controls; motion and se
  const {Dashboard}=modules('?task=t1')('Dashboard');let view;let refreshes=0;
  await act(async()=>{view=create(React.createElement(Dashboard,{data,onRefresh:()=>refreshes++}));});
  assert.match(JSON.stringify(view.toJSON()),/Anket sorularını değerlendir/);
- assert.equal(view.root.findAllByType('table').length,2);
+ assert.equal(view.root.findAllByType('table').length,1);
  assert.equal(view.root.findByType('dialog').props['aria-label'],'Görev detayı');
  assert.ok(view.root.findByProps({role:'img'}).props['aria-label'].includes('2 görev'));
  assert.doesNotMatch(JSON.stringify(view.toJSON()),/Görevi sil|Görevi düzenle|Görevi tamamla/);
@@ -43,6 +43,9 @@ test('dashboard has separate task groups and no mutation controls; motion and se
  await act(async()=>checkbox.props.onChange({target:{checked:false}}));
  assert.equal(view.root.findByProps({className:'dashboard motion-off'}).type,'div');
  await act(async()=>view.root.findByProps({type:'search'}).props.onChange({target:{value:'Etkinlik'}}));
+ assert.equal(view.root.findAllByType('table').length,0);
+ const completed=view.root.findAllByType('button').find(b=>b.props['aria-pressed']===false && b.children.join('').includes('Tamamlananlar'));
+ await act(async()=>completed.props.onClick());
  assert.equal(view.root.findAllByType('table').length,1);
  const refresh=view.root.findAllByType('button').find(b=>b.children.includes('Bilgileri yenile'));
  await act(async()=>refresh.props.onClick());assert.equal(refreshes,1);

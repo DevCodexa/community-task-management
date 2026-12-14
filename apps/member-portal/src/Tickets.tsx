@@ -8,7 +8,8 @@ export function Tickets() {
  useEffect(()=>{let active=true;setRows(null);setError(false);
   void Promise.resolve(client.rpc('get_my_tickets')).then(({data,error})=>{if(active){if(error)setError(true);else setRows(data??[]);}}).catch(()=>{if(active)setError(true);});return()=>{active=false;};
  },[retry]);
- const selected=new URLSearchParams(window.location.search).get('ticket');
+ const [selected,setSelected]=useState(()=>new URLSearchParams(window.location.search).get('ticket'));
+ function showAll(){const url=new URL(window.location.href);url.searchParams.delete('ticket');window.history.replaceState(null,'',url.pathname+url.search);setSelected(null);}
  return <section className="card" aria-label="Biletlerim"><p className="eyebrow">ETKİNLİK KATILIMI</p><h2>Biletlerim</h2><button onClick={()=>setRetry(n=>n+1)}>Biletleri yenile</button>
   {error?<p role="alert">Biletler yüklenemedi. Yeniden deneyin.</p>:rows===null?<p role="status">Biletler yükleniyor…</p>:<>
    {selected&&!rows.some(t=>t.id===selected)&&<p role="alert">Bu bilet bulunamadı veya size ait değil.</p>}
@@ -23,7 +24,7 @@ export function Tickets() {
      <p className="small" style={{overflowWrap:'anywhere'}}>Bilet referansı: {t.reference}</p>
      {t.checked_in_at&&<p className="small">Giriş: {new Date(t.checked_in_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>}
     </article>;
-   })}</div>{selected&&<a href="/">Tüm biletlerim</a>}
+   })}</div>{selected&&<button type="button" onClick={showAll}>Tüm biletlerim</button>}
   </>}
  </section>;
 }

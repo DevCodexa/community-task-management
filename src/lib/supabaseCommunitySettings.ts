@@ -70,11 +70,10 @@ export const upsertCommunitySettings = async (
     ...patch,
   }
 
-  const { data, error } = await supabase
-    .from('community_settings')
-    .upsert(payload, { onConflict: 'id' })
-    .select('*')
-    .single()
+  const existing=await supabase.from('community_settings').select('id').eq('id',ensureSingletonId).maybeSingle()
+  if(existing.error)throw existing.error
+  const query=existing.data?supabase.from('community_settings').update(patch).eq('id',ensureSingletonId):supabase.from('community_settings').insert(payload)
+  const {data,error}=await query.select('*').single()
 
   if (error) throw error
   return brandSettings(data as CommunitySettings)

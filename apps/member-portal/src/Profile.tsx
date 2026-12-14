@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { client } from './client';
 import { Dashboard } from './Dashboard';
 import { Notes } from './Notes';
-import {ContributorWorkspace} from './ContributorWorkspace';
-import { AvatarPicker } from './AvatarPicker';
+import { ProfileEditor } from './ProfileEditor';
 import type { PortalProfile } from './types';
 
 // Mounted with key=Auth user ID, so account switches discard all prior data.
@@ -12,21 +11,24 @@ export function Profile() {
   const [state, setState] = useState<'loading' | 'error' | 'unregistered' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [refreshing,setRefreshing]=useState(false);
+  const [refreshError,setRefreshError]=useState(false);
+  const hasData=useRef(false);
   useEffect(() => {
     let active = true;
-    if(retry===0){setData(null);setState('loading');}
-    setRefreshing(true);
+    if(!hasData.current){setData(null);setState('loading');}
+    setRefreshing(true);setRefreshError(false);
     void client.rpc('get_my_profile').then(({ data: result, error }) => {
       if (!active) return;
       setRefreshing(false);
-      if (error) { setData(null);setState('error'); return; }
-      if (!result) { setState('unregistered'); return; }
+      if (error) { if(hasData.current){setRefreshError(true);return;}setData(null);setState('error'); return; }
+      if (!result) { hasData.current=false;setData(null);setState('unregistered'); return; }
       if (!result.member?.id || typeof result.member.name !== 'string' || !Array.isArray(result.tasks)) {
-        setState('error'); return;
+        hasData.current=false;setData(null);setState('error'); return;
       }
+      hasData.current=true;
       setData(result as PortalProfile);
       setState('ready');
-    }, () => { if (active){setRefreshing(false);setData(null);setState('error');} });
+    }, () => { if (active){setRefreshing(false);if(hasData.current){setRefreshError(true);return;}setData(null);setState('error');} });
     return () => { active = false; };
   }, [retry]);
   if (state === 'loading') return <p role="status">Bilgileriniz yükleniyor…</p>;
@@ -35,5 +37,5 @@ export function Profile() {
     <h1>Bilgileriniz yüklenemedi</h1><p>Tekrar deneyin. Sorun sürerse topluluk yöneticinize bildirin.</p>
     <button onClick={() => setRetry((count) => count + 1)}>Tekrar dene</button>
   </section>;
-  return <>{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /><AvatarPicker current={data.member.avatar} onSaved={()=>setRetry(n=>n+1)}/><ContributorWorkspace/><Notes key={data.member.id} ownerId={data.member.id} /></>;
+  return <>{refreshError&&<p role="alert">Bilgiler yenilenemedi. <button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></p>}{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<div className="note-actions" aria-label="Kişisel panel işlemleri" style={{justifyContent:'flex-end',marginBottom:12}}><ProfileEditor member={data.member} onSaved={()=>setRetry(n=>n+1)}/><Notes key={data.member.id} ownerId={data.member.id}/></div><Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /></>;
 }

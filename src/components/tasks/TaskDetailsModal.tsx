@@ -277,6 +277,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             </div>
           </div>
 
+          {task.resource_url && /^https:\/\/[^\s@\\]+$/i.test(task.resource_url) && <div className="border-t border-[var(--border-color)] pt-3"><a className="underline text-[var(--text-primary)] break-all" href={task.resource_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Görev çalışma bağlantısını aç ↗</a></div>}
           {task.delivery_url && /^https:\/\/[^\s@\\]+$/i.test(task.delivery_url) && <div className="border-t border-[var(--border-color)] pt-3"><a className="underline text-silver-100 break-all" href={task.delivery_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Üyenin teslim bağlantısını aç ↗</a></div>}
           <TaskContributors key={task.id} taskId={task.id} rpc={contributorRpc}/>
           {/* Edit Navigation */}

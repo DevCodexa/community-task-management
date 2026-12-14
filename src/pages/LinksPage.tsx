@@ -84,7 +84,7 @@ export const LinksPage: React.FC = () => {
   }
 
   return (
-    <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="ttc-links-page relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -138,7 +138,7 @@ export const LinksPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleCategory(group.category)}
-                      className="w-full flex items-center gap-2 text-silver-200 hover:text-white transition-colors"
+                      className="ttc-link-heading w-full flex items-center gap-2 text-silver-200 hover:text-white transition-colors"
                       aria-expanded={isOpen}
                     >
                       <Folder className="h-5 w-5 text-silver-400" />
@@ -167,7 +167,7 @@ export const LinksPage: React.FC = () => {
                                     href={linkLink.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="font-semibold text-lg text-silver-100 group-hover:text-white truncate block line-clamp-1 hover:underline pr-2"
+                                    className="ttc-link-title font-semibold text-lg text-silver-100 group-hover:text-white truncate block line-clamp-1 hover:underline pr-2"
                                     title={linkLink.url}
                                   >
                                     {linkLink.title}

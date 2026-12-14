@@ -17,7 +17,10 @@ const button=(view,label)=>view.root.findAllByType('button').find(b=>b.children.
 test('note CRUD persists, deletion requires confirmation, failures preserve draft and double submit is suppressed',async()=>{
  let rows=[note],writes=0,deletes=0,fail=true,release;
  const store={notePageSize:24,listNotes:async()=>rows,saveNote:async(owner,draft)=>{writes++;assert.equal(owner,'a');if(fail)throw new Error('Not kaydedilemedi');await new Promise(r=>release=r);rows=[{...note,...draft}];return rows[0];},deleteNote:async()=>{deletes++;rows=[];}};
- const Notes=load(store);let view;await act(async()=>{view=create(React.createElement(Notes,{ownerId:'a'}));});
+ const Notes=load(store);let view;let opened=false;await act(async()=>{view=create(React.createElement(Notes,{ownerId:'a'}),{createNodeMock:element=>element.type==='dialog'?{showModal(){opened=true},close(){opened=false}}:null});});
+ await act(async()=>button(view,'Notlarım').props.onClick());assert.equal(opened,true);
+ await act(async()=>view.root.findByProps({'aria-label':'Notları kapat'}).props.onClick());assert.equal(opened,false);
+ await act(async()=>button(view,'Notlarım').props.onClick());assert.equal(opened,true);
  assert.match(text(view),/plain text/);assert.equal(view.root.findAllByType('b').length,0);
  await act(async()=>button(view,'Düzenle').props.onClick());
  await act(async()=>view.root.findByType('textarea').props.onChange({target:{value:'Yeni içerik'}}));

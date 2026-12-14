@@ -34,7 +34,8 @@ function PageEditor({event}:{event:FullEvent}) {
   const fields:Page={event_id:event.id,slug:page.slug.trim(),title:page.title.trim(),summary:page.summary,location:page.location,starts_at:page.starts_at,ends_at:page.ends_at,registration_closes_at:page.registration_closes_at,capacity:page.capacity,state:page.state,privacy_url:page.privacy_url.trim(),consent_version:page.consent_version.trim(),consent_text:page.consent_text.trim()};
   const dates=[fields.starts_at,fields.ends_at,fields.registration_closes_at].map(v=>Date.parse(v));
   let validation='';
-  if(!fields.title||!fields.consent_version||!fields.consent_text)validation='Başlık ve onay alanları boş bırakılamaz.';
+  if(!/^[a-z0-9][a-z0-9-]{2,79}$/.test(fields.slug))validation='Bağlantı adı 3–80 karakter, küçük harf, rakam ve tire içermelidir.';
+  else if(!fields.title||!fields.consent_version||!fields.consent_text)validation='Başlık ve onay alanları boş bırakılamaz.';
   else if(dates.some(v=>!Number.isFinite(v))||dates[1]<=dates[0]||dates[2]>dates[1])validation='Bitiş başlangıçtan sonra, kayıt kapanışı bitişten önce veya aynı anda olmalı.';
   else if(fields.state==='open'&&dates[2]<=Date.now())validation='Kayıt açıkken kapanış tarihi gelecekte olmalı.';
   else if(!Number.isInteger(fields.capacity)||fields.capacity<1||fields.capacity>100000)validation='Kontenjan 1–100000 arasında tam sayı olmalı.';

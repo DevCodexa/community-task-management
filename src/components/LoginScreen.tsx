@@ -22,7 +22,7 @@ export const LoginScreen: React.FC = () => {
                 <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
               </div>
               <h3 className="font-display text-lg font-semibold text-silver-200">
-               Zentra Work
+               Turkish Tech Community
               </h3>
               <p className="mt-2 max-w-[180px] text-center text-xs leading-relaxed text-silver-600">
                Bir topluluktan daha fazlası.
@@ -42,7 +42,7 @@ export const LoginScreen: React.FC = () => {
         {/* Alt metin */}
         <div className="absolute bottom-10 left-10">
           <p className="text-xs text-silver-700">
-            Zentra Work · Topluluk Yönetimi
+            Turkish Tech Community · Topluluk Yönetimi
           </p>
         </div>
       </div>
@@ -56,7 +56,7 @@ export const LoginScreen: React.FC = () => {
               <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
             </div>
             <span className="font-display text-sm font-semibold tracking-wide text-silver-300">
-              Zentra Work · Turkish Tech Community
+              Turkish Tech Community
             </span>
           </div>
 
