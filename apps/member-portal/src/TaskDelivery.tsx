@@ -17,12 +17,12 @@ function TaskDeliveryForm({task,onRefresh}:{task:PortalTask;onRefresh:()=>void})
  // Missing capability indicates a pre-migration profile; fail closed.
  if(typeof task.requires_delivery_link!=='boolean')return <p role="status" className="small muted">Görev teslimi şu anda kullanılamıyor. Yöneticinizin görev teslimi veritabanı güncellemesini tamamlaması gerekiyor.</p>;
  const isBacklog=!task.archived&&task.status==='backlog';
- const active=!task.archived&&(task.status==='started'||task.status==='in_progress');
+ const active=!task.archived&&['backlog','started','in_progress'].includes(task.status??'');
  const delivered=safeResourceUrl(task.delivery_url);
  async function transition(action:'start'|'complete'){
   if(inFlight.current||submitted)return;
   const value=link.trim();
-  if(action==='complete'&&((task.requires_delivery_link&&!value)||(value&&!safeResourceUrl(value)))){
+  if(action==='complete'&&(value&&!safeResourceUrl(value))){
    setError('Geçerli bir HTTPS teslim bağlantısı girin.');return;
   }
   inFlight.current=true;setBusy(true);setError('');setNotice('');
@@ -40,8 +40,8 @@ function TaskDeliveryForm({task,onRefresh}:{task:PortalTask;onRefresh:()=>void})
   {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {isBacklog&&<button className="primary" disabled={busy||submitted} onClick={()=>void transition('start')}>{busy?'Başlatılıyor…':'İşe başla'}</button>}
   {active&&<form onSubmit={e=>{e.preventDefault();void transition('complete')}}>
-   <label htmlFor="delivery-url">Teslim bağlantısı {task.requires_delivery_link?'(zorunlu)':'(isteğe bağlı)'}</label>
-   <input id="delivery-url" type="url" maxLength={2048} required={task.requires_delivery_link} placeholder="https://…" value={link} disabled={busy||submitted} onChange={e=>setLink(e.target.value)}/>
+   <label htmlFor="delivery-url">Teslim bağlantısı (isteğe bağlı)</label>
+   <input id="delivery-url" type="url" maxLength={2048} placeholder="https://…" value={link} disabled={busy||submitted} onChange={e=>setLink(e.target.value)}/>
    <button className="primary" type="submit" disabled={busy||submitted}>{busy?'Teslim ediliyor…':'Görevi tamamla'}</button>
   </form>}
   {!isBacklog&&!active&&<p className="small muted">Son onay ve arşivleme yöneticiye aittir.</p>}
