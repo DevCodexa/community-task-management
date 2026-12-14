@@ -18,7 +18,7 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
   const [now, setNow] = useState(Date.now);
   const [motion, setMotion] = useState(true);
   const [search, setSearch] = useState('');
-  const [group,setGroup]=useState<'active'|'completed'>('active');
+  const [group,setGroup]=useState<'active'|'completed'>(()=>{const q=new URLSearchParams(window.location.search);return q.get('group')==='completed'||data.tasks.some(t=>t.id===q.get('task')&&isComplete(t))?'completed':'active'});
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(timer);
@@ -37,7 +37,7 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
   const detailRef=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=detailRef.current;if(dialog&&selectedId&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close()}},[selectedId]);
   const resource = safeResourceUrl(selectedTask?.resource_url);
-  const closeDetail=()=>{const url=new URL(window.location.href);url.searchParams.delete('task');window.location.replace(url.pathname+url.search);};
+  const closeDetail=()=>{const url=new URL(window.location.href);url.searchParams.delete('task');if(group==='completed')url.searchParams.set('group','completed');else url.searchParams.delete('group');window.location.replace(url.pathname+url.search);};
   const completeAngle = stats.total ? stats.complete / stats.total * 360 : 0;
   const overdueAngle = stats.total ? stats.overdue / stats.total * 360 : 0;
   const soon = data.tasks.filter(task => ['urgent', 'soon'].includes(taskTiming(task, now).kind)).length;
