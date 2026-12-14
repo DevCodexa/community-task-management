@@ -22,7 +22,7 @@ function ContributorPanel({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
  if(!context)return loadFailed?<p role="alert">Katkı verenler alınamadı. <button type="button" onClick={()=>setRetry(n=>n+1)}>Yeniden dene</button></p>:<p role="status">Katkı verenler yükleniyor…</p>;
  async function change(id:string,add:boolean){
   if(lock.current)return;lock.current=true;setBusy(true);setError('');
-  try{const {data,error}=await rpc('change_task_contributor',{p_task:taskId,p_member:id,p_add:add});if(error)throw error;setContext(data);setSelected([]);}catch{setError('Katkı veren güncellenemedi.');}finally{lock.current=false;setBusy(false)}
+  try{const {data,error}=await rpc('change_task_contributor',{p_task:taskId,p_member:id,p_add:add});if(error||!data)throw Error('Contributor context unavailable');setContext(data);setSelected([]);}catch{setError('Katkı veren güncellenemedi.');}finally{lock.current=false;setBusy(false)}
  }
  async function addSelected(){
   if(lock.current||!selected.length)return;lock.current=true;setBusy(true);setError('');
