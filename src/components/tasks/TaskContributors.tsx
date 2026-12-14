@@ -1,9 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
+import {TaskComments} from './TaskComments';
 type Member={id:string;name:string;avatar?:string|null};
 type Context={members:Member[];candidates:Member[];can_manage:boolean;me:string};
 export type ContributorRpc=(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:any;error:any}>;
 export function TaskContributors({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
- return <ContributorPanel key={taskId} taskId={taskId} rpc={rpc}/>;
+ return <TaskConversation key={taskId} taskId={taskId} rpc={rpc}/>;
+}
+function TaskConversation({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
+ const [revision,setRevision]=useState(0);
+ return <><ContributorPanel key={revision} taskId={taskId} rpc={rpc}/><TaskComments taskId={taskId} rpc={rpc} onSaved={()=>setRevision(n=>n+1)}/></>;
 }
 function ContributorPanel({taskId,rpc}:{taskId:string;rpc:ContributorRpc}){
  const [context,setContext]=useState<Context|null>(null);
