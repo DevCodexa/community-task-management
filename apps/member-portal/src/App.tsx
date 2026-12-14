@@ -17,6 +17,7 @@ function AuthenticatedApp() {
   const [theme,setTheme]=useState(()=>{try{const v=localStorage.getItem('ttc.portal.theme');return v&&['light','dark','iceBlue','blueMor'].includes(v)?v:'dark'}catch{return 'dark'}});
   useEffect(()=>{document.documentElement.dataset.portalTheme=theme;try{localStorage.setItem('ttc.portal.theme',theme)}catch{};return()=>{delete document.documentElement.dataset.portalTheme}},[theme]);
   const [section,setSection]=useState<'tasks'|'tickets'>(()=>new URLSearchParams(window.location.search).has('ticket')?'tickets':'tasks');
+  function switchSection(next:'tasks'|'tickets'){const url=new URL(window.location.href);if(next==='tasks')url.searchParams.delete('ticket');else{url.searchParams.delete('task');url.searchParams.delete('group');}window.history.replaceState(null,'',url.pathname+url.search);setSection(next);}
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   async function signOut() {
@@ -38,6 +39,6 @@ function AuthenticatedApp() {
       <label>Tema <select aria-label="Portal teması" value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Açık</option><option value="dark">Karanlık</option><option value="blueMor">Mor</option><option value="iceBlue">Buz mavisi</option></select></label><button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
-    <main id="main" className="portal-main"><nav aria-label="Panel bölümleri" className="note-actions" style={{marginBottom:20}}><button type="button" aria-pressed={section==='tasks'} onClick={()=>setSection('tasks')}>Görevlerim</button><button type="button" aria-pressed={section==='tickets'} onClick={()=>setSection('tickets')}>Biletlerim</button></nav>{section==='tickets'?<Tickets key={'tickets:'+user.id}/>:<Profile key={user.id}/>} </main>
+    <main id="main" className="portal-main"><nav aria-label="Panel bölümleri" className="note-actions" style={{marginBottom:20}}><button type="button" aria-pressed={section==='tasks'} onClick={()=>switchSection('tasks')}>Görevlerim</button><button type="button" aria-pressed={section==='tickets'} onClick={()=>switchSection('tickets')}>Biletlerim</button></nav>{section==='tickets'?<Tickets key={'tickets:'+user.id}/>:<Profile key={user.id}/>} </main>
   </>;
 }
