@@ -52,3 +52,13 @@ test('misconfigured production portal refuses localhost or a different origin be
   assert.equal(calls,0);assert.match(JSON.stringify(view.toJSON()),/yapılandırılmamış/);view.unmount();
  }
 });
+
+test('empty code submission does not request another login email',async()=>{
+ let sends=0,verifies=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:''}};
+ const C=component('SignIn',{signInWithOtp:async()=>{sends++;return {error:null}},verifyOtp:async()=>{verifies++;return {data:{session:{}},error:null}}},window);let view;
+ await act(async()=>{view=create(React.createElement(C));});
+ const submit=()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}});
+ await act(async()=>submit());await act(async()=>submit());
+ assert.equal(sends,1);assert.equal(verifies,0);assert.match(JSON.stringify(view.toJSON()),/Altı haneli kodu girin/);
+ await act(async()=>view.unmount());
+});
