@@ -27,3 +27,10 @@ from pg_class c join pg_namespace n on n.oid=c.relnamespace
 where n.nspname='private' and c.relname in ('task_comments','task_contributors','task_completion_actors');
 ```
 Expect eight columns, each listed RPC present with member_execute=true and anonymous_execute=false, and private tables with RLS=true and both read flags=false. Investigate missing rows as well as false checks. No row contents are returned.
+
+## Verified production evidence — 2026-12-15 (Istanbul)
+- Management production deployment READY: DevCodexa/community-task-management merge PR #14, commit 536390ac9cdd6ae686e371d72d5a98a92d3a63e3.
+- Member portal production deployment READY: codelovingcat/zentra-work-management commit 7f7c4cbd40f5413fb439278f947b91c739a4c6d6.
+- Shared Supabase catalog: all eight expected columns present across active/archive tables, task_kind default general, task_priority default normal, requires_delivery_link default false. All eight checked RPCs (get_my_profile, set_own_preset_avatar, get_task_contributors, change_task_contributor, transition_own_task, get_task_comments, add_task_comment, update_own_profile) grant authenticated execution and deny anonymous execution.
+- Three December 15 migrations applied successfully in order. Direct completion definition verified; comments table RLS enabled with no direct anonymous or authenticated SELECT. Existing task counts unchanged at 22 active and 24 archived.
+- This evidence does not certify a real signed-in browser interaction or an end-to-end mail send. Do not replay the migrations. Verify actual avatar save, contributor changes and task kind/priority on live UI before marking #225 fully verified.
