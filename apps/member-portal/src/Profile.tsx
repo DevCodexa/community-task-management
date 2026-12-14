@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { client } from './client';
 import { Dashboard } from './Dashboard';
 import { Notes } from './Notes';
@@ -12,21 +12,23 @@ export function Profile() {
   const [retry, setRetry] = useState(0);
   const [refreshing,setRefreshing]=useState(false);
   const [refreshError,setRefreshError]=useState(false);
+  const hasData=useRef(false);
   useEffect(() => {
     let active = true;
-    if(retry===0){setData(null);setState('loading');}
+    if(!hasData.current){setData(null);setState('loading');}
     setRefreshing(true);setRefreshError(false);
     void client.rpc('get_my_profile').then(({ data: result, error }) => {
       if (!active) return;
       setRefreshing(false);
-      if (error) { if(retry>0){setRefreshError(true);return;}setData(null);setState('error'); return; }
-      if (!result) { setData(null);setState('unregistered'); return; }
+      if (error) { if(hasData.current){setRefreshError(true);return;}setData(null);setState('error'); return; }
+      if (!result) { hasData.current=false;setData(null);setState('unregistered'); return; }
       if (!result.member?.id || typeof result.member.name !== 'string' || !Array.isArray(result.tasks)) {
-        setState('error'); return;
+        hasData.current=false;setData(null);setState('error'); return;
       }
+      hasData.current=true;
       setData(result as PortalProfile);
       setState('ready');
-    }, () => { if (active){setRefreshing(false);if(retry>0){setRefreshError(true);return;}setData(null);setState('error');} });
+    }, () => { if (active){setRefreshing(false);if(hasData.current){setRefreshError(true);return;}setData(null);setState('error');} });
     return () => { active = false; };
   }, [retry]);
   if (state === 'loading') return <p role="status">Bilgileriniz yükleniyor…</p>;
