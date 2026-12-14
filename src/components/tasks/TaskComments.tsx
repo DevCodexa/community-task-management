@@ -1,0 +1,16 @@
+import {useEffect,useRef,useState} from 'react';
+import type {ContributorRpc} from './TaskContributors';
+type Context={comments:{id:string;author_name:string;body:string;contributor_names:string[];created_at:string}[];candidates:{id:string;name:string}[]};
+export function TaskComments({taskId,rpc,onSaved}:{taskId:string;rpc:ContributorRpc;onSaved:()=>void}){
+ return <Comments key={taskId} taskId={taskId} rpc={rpc} onSaved={onSaved}/>;
+}
+function Comments({taskId,rpc,onSaved}:{taskId:string;rpc:ContributorRpc;onSaved:()=>void}){
+ const [data,setData]=useState<Context|null>(null),[open,setOpen]=useState(false),[body,setBody]=useState(''),[members,setMembers]=useState<string[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0);
+ const lock=useRef(false);
+ useEffect(()=>{let live=true;setError('');void Promise.resolve(rpc('get_task_comments',{p_task:taskId})).then(r=>{if(live){if(r.error||!r.data)setError('Yorumlar yüklenemedi.');else setData(r.data)}}).catch(()=>{if(live)setError('Yorumlar yüklenemedi.')});return()=>{live=false}},[taskId,rpc,retry]);
+ async function save(){if(lock.current||!body.trim())return;lock.current=true;setBusy(true);setError('');try{const r=await rpc('add_task_comment',{p_task:taskId,p_body:body.trim(),p_members:members});if(r.error||!r.data)throw Error();setData(r.data);setBody('');setMembers([]);setOpen(false);onSaved()}catch{setError('Yorum kaydedilemedi. Tekrar deneyin.')}finally{lock.current=false;setBusy(false)}}
+ return <section aria-label="Görev yorumları" style={{display:'grid',gap:10,borderTop:'1px solid var(--border-color,#8292a8)',paddingTop:12}}>
+ <strong>Yorumlar</strong>{error&&<p role="alert">{error} <button type="button" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Yenile</button></p>}
+ {data&&<>{data.comments.map(c=><article key={c.id} style={{border:'1px solid var(--border-color,#8292a8)',borderRadius:8,padding:10}}><strong>{c.author_name}</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{c.body}</p>{c.contributor_names.length>0&&<small>Katkı verenler: {c.contributor_names.join(', ')}</small>}<p><small>{new Date(c.created_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</small></p></article>)}{!data.comments.length&&<small>Henüz yorum yok.</small>}<button type="button" disabled={busy} onClick={()=>setOpen(v=>!v)}>{open?'Vazgeç':'Yorum ekle'}</button>{open&&<form onSubmit={e=>{e.preventDefault();void save()}} style={{display:'grid',gap:8}}><textarea aria-label="Yorum" required rows={4} maxLength={4000} value={body} disabled={busy} onChange={e=>setBody(e.target.value)} style={{width:'100%',color:'inherit',background:'transparent',border:'1px solid var(--border-color,#8292a8)',borderRadius:8,padding:8}}/><details><summary>Katkı verenler ({members.length})</summary><div style={{maxHeight:180,overflowY:'auto'}}>{data.candidates.map(m=><label key={m.id} style={{display:'flex',gap:8}}><input type="checkbox" disabled={busy} checked={members.includes(m.id)} onChange={e=>setMembers(prev=>e.target.checked?[...prev,m.id]:prev.filter(id=>id!==m.id))}/>{m.name}</label>)}</div></details><button type="submit" disabled={busy||!body.trim()}>Yorumu kaydet</button></form>}</>}
+ </section>;
+}
