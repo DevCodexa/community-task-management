@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useUserProfile } from '../context/UserProfileContext';
+import { PersonalTaskPanel } from './PersonalTaskPanel';
+import type { PortalTask } from '../../apps/member-portal/src/types';
 
-type MemberTask = {
-  id: string;
-  title: string;
-  description?: string | null;
-  status?: string | null;
-  deadline?: string | null;
-  points?: number | null;
-};
+type MemberTask = PortalTask;
 
 type ProfilePageData = {
+  score?:number;
   member: {
     id: string;
     name: string;
@@ -149,23 +145,7 @@ export default function ProfilePage() {
       <section className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)]"><h2 className="text-sm font-semibold">Avatar seç</h2><div className="mt-2 flex flex-wrap gap-2">{[['cat','Kedi'],['robot','Robot'],['fox','Tilki'],['owl','Baykuş'],['frog','Kurbağa'],['bear','Ayı']].map(([id,label])=>{const path='/avatars/'+id+'.svg';return <button key={id} type="button" disabled={avatarBusy} aria-pressed={avatarUrl===path} onClick={()=>void saveAvatar(path)} className="rounded-lg border border-[var(--border-color)] p-1 aria-pressed:ring-2 aria-pressed:ring-ice-500"><img src={path} alt={label} className="h-10 w-10"/></button>})}<button type="button" disabled={avatarBusy} onClick={()=>void saveAvatar('')}>Baş harf</button></div>{avatarError&&<p role="alert">{avatarError}</p>}</section>
       {/* Grid Layout */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm px-5 py-5">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Görevler</h2>
-          <div className="mt-3 space-y-2">
-            {tasks.length ? (
-              tasks.map((t) => (
-                <div key={t.id} className="text-sm text-[var(--text-secondary)]">
-                  <div className="font-medium text-[var(--text-primary)]">{t.title}</div>
-                  <div className="text-xs text-[var(--text-secondary)]">
-                    {t.status ? t.status : '—'}{t.points !== null && t.points !== undefined ? ` • ${t.points} puan` : ''}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-sm text-[var(--text-secondary)]">—</div>
-            )}
-          </div>
-        </div>
+        <div className="md:col-span-2 lg:col-span-4"><PersonalTaskPanel tasks={tasks} score={data.score??0} onRefresh={()=>setRetryCount(n=>n+1)}/></div>
 
         <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm px-5 py-5">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Bölgeler</h2>
@@ -224,7 +204,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="mt-6 text-xs text-[var(--text-secondary)]">Bu sayfa salt okunur (read-only).</div>
+      <div className="mt-6 text-xs text-[var(--text-secondary)]">Görev bilgileri yalnız görüntülenebilir; kendi görevinizi tamamlayabilirsiniz.</div>
     </div>
   );
 }
