@@ -1,3 +1,3 @@
 import {TASK_KIND_LABELS,type TaskKind} from '../../types/task';
-const palette:Record<TaskKind,string>={general:'bg-coal-600 text-silver-200',bug:'bg-red-500/15 text-red-400',enhancement:'bg-ice-500/15 text-ice-400',research:'bg-purple-500/15 text-purple-400'};
+const palette:Record<TaskKind,string>={general:'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',bug:'bg-red-500/15 text-red-600 dark:text-red-300',enhancement:'bg-ice-500/15 text-blue-600 dark:text-blue-300',research:'bg-purple-500/15 text-purple-600 dark:text-purple-300'};
 export function TaskKindBadge({kind}:{kind?:TaskKind}){if(!kind||!Object.prototype.hasOwnProperty.call(TASK_KIND_LABELS,kind))return null;return <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${palette[kind]}`}>{TASK_KIND_LABELS[kind]}</span>}
