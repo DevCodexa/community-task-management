@@ -28,7 +28,7 @@ function TaskDeliveryForm({task,onRefresh}:{task:PortalTask;onRefresh:()=>void})
   inFlight.current=true;setBusy(true);setError('');setNotice('');
   try{
    const {error:failure}=await client.rpc('transition_own_task',{p_task_id:task.id,p_action:action,p_delivery_url:action==='complete'?value||null:null});
-   if(failure)throw new Error(failure.message);
+   if(failure){const message=failure.code==='PGRST202'||failure.code==='42883'?'Görev teslimi henüz etkin değil. Yöneticinize bildirin.':failure.code==='42501'?'Bu görev için işlem yetkiniz yok.':failure.code==='22023'?'Görev durumu veya teslim bağlantısı geçersiz. Bilgileri yenileyip tekrar deneyin.':'Görev işlemi tamamlanamadı. Tekrar deneyin.';throw new Error(message);}
    setSubmitted(true);
    setNotice(action==='start'?'Görev başlatıldı.':'Görev teslim edildi.');
    onRefresh();
