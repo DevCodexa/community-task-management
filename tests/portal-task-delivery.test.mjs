@@ -37,3 +37,22 @@ test('member can only start and submit their own task through the scoped RPC',as
   await db.exec("RESET ROLE; SET ROLE anon");await assert.rejects(transition(ids.a,'start'),e=>e.code==='42501');
  }finally{await db.close()}
 });
+
+test('direct completion is owner-scoped and optional delivery stays optional',async()=>{
+ const db=await portalDb();try{
+  await migrate(db,'20261113200634_task_completion_scores.sql');
+  await migrate(db,migration);
+  await migrate(db,'20261215000100_direct_member_completion.sql');
+  await db.exec('CREATE TRIGGER trg_guard_task_updates BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION public.guard_task_updates(); DELETE FROM archived_tasks;');
+  await asUser(db,'admin');await db.query('UPDATE tasks SET requires_delivery_link=true WHERE id=$1',[ids.a]);
+  await asUser(db,'a');
+  const transition=(id,link=null)=>db.query("SELECT transition_own_task($1,'complete',$2) AS result",[id,link]);
+  await assert.rejects(transition(ids.b),e=>e.code==='42501');
+  await assert.rejects(transition(ids.a,'javascript:alert(1)'),e=>e.code==='22023');
+  assert.equal((await transition(ids.a)).rows[0].result.status,'completed');
+  assert.equal((await transition(ids.a)).rows[0].result.status,'completed');
+  const result=(await db.query('SELECT get_my_profile() AS p')).rows[0].p;
+  assert.equal(result.score,10);assert.equal(result.tasks[0].delivery_url,null);assert.ok(result.tasks[0].completed_at);
+  await asUser(db,'outsider');await assert.rejects(transition(ids.a),e=>e.code==='42501');
+ }finally{await db.close()}
+});

@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useUserProfile } from '../context/UserProfileContext';
+import { PersonalTaskPanel } from './PersonalTaskPanel';
 import {PersonalProfileEditor} from './PersonalProfileEditor';
+import type { PortalTask } from '../../apps/member-portal/src/types';
 
-type MemberTask = {
-  id: string;
-  title: string;
-  description?: string | null;
-  status?: string | null;
-  deadline?: string | null;
-  points?: number | null;
-};
+type MemberTask = PortalTask;
 
 type ProfilePageData = {
+  score?:number;
   member: {
     bio?:string|null;
     id: string;
@@ -147,23 +143,7 @@ export default function ProfilePage() {
       <PersonalProfileEditor member={member} onSaved={()=>{void refreshProfile();setRetryCount(n=>n+1)}}/>
       {/* Grid Layout */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm px-5 py-5">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Görevler</h2>
-          <div className="mt-3 space-y-2">
-            {tasks.length ? (
-              tasks.map((t) => (
-                <div key={t.id} className="text-sm text-[var(--text-secondary)]">
-                  <div className="font-medium text-[var(--text-primary)]">{t.title}</div>
-                  <div className="text-xs text-[var(--text-secondary)]">
-                    {t.status ? t.status : '—'}{t.points !== null && t.points !== undefined ? ` • ${t.points} puan` : ''}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-sm text-[var(--text-secondary)]">—</div>
-            )}
-          </div>
-        </div>
+        <div className="md:col-span-2 lg:col-span-4"><PersonalTaskPanel tasks={tasks} score={data.score??0} onRefresh={()=>setRetryCount(n=>n+1)}/></div>
 
         <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm px-5 py-5">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Bölgeler</h2>
@@ -222,7 +202,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="mt-6 text-xs text-[var(--text-secondary)]">Bu sayfa salt okunur (read-only).</div>
+      <div className="mt-6 text-xs text-[var(--text-secondary)]">Görev bilgileri yalnız görüntülenebilir; kendi görevinizi tamamlayabilirsiniz.</div>
     </div>
   );
 }
