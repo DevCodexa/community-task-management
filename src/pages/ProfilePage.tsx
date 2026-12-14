@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useUserProfile } from '../context/UserProfileContext';
 import { PersonalTaskPanel } from './PersonalTaskPanel';
+import {PersonalProfileEditor} from './PersonalProfileEditor';
 import type { PortalTask } from '../../apps/member-portal/src/types';
 
 type MemberTask = PortalTask;
@@ -9,6 +10,7 @@ type MemberTask = PortalTask;
 type ProfilePageData = {
   score?:number;
   member: {
+    bio?:string|null;
     id: string;
     name: string;
     email: string;
@@ -36,10 +38,6 @@ export default function ProfilePage() {
   const [error, setError] = useState(false);
   const [data, setData] = useState<ProfilePageData | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [avatarBusy,setAvatarBusy]=useState(false);
-  const [avatarError,setAvatarError]=useState('');
-  const avatarLock=useRef(false);
-  async function saveAvatar(value:string){if(avatarLock.current)return;avatarLock.current=true;setAvatarBusy(true);setAvatarError('');try{const {error}=await supabase.rpc('set_own_preset_avatar',{p_avatar:value});if(error)throw error;await refreshProfile();setRetryCount(n=>n+1);}catch{setAvatarError('Avatar kaydedilemedi. Yetki veya migration durumunu kontrol edin.');}finally{avatarLock.current=false;setAvatarBusy(false);}}
 
   useEffect(() => {
     let active = true;
@@ -113,7 +111,7 @@ export default function ProfilePage() {
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">{member.name}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">Merhaba, {member.name}</h1>
                 {member.comm_title ? (
                   <span className="inline-flex items-center rounded-full border bg-[var(--bg-card)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
                     {member.comm_title}
@@ -142,7 +140,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <section className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)]"><h2 className="text-sm font-semibold">Avatar seç</h2><div className="mt-2 flex flex-wrap gap-2">{[['cat','Kedi'],['robot','Robot'],['fox','Tilki'],['owl','Baykuş'],['frog','Kurbağa'],['bear','Ayı']].map(([id,label])=>{const path='/avatars/'+id+'.svg';return <button key={id} type="button" disabled={avatarBusy} aria-pressed={avatarUrl===path} onClick={()=>void saveAvatar(path)} className="rounded-lg border border-[var(--border-color)] p-1 aria-pressed:ring-2 aria-pressed:ring-ice-500"><img src={path} alt={label} className="h-10 w-10"/></button>})}<button type="button" disabled={avatarBusy} onClick={()=>void saveAvatar('')}>Baş harf</button></div>{avatarError&&<p role="alert">{avatarError}</p>}</section>
+      <PersonalProfileEditor member={member} onSaved={()=>{void refreshProfile();setRetryCount(n=>n+1)}}/>
       {/* Grid Layout */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="md:col-span-2 lg:col-span-4"><PersonalTaskPanel tasks={tasks} score={data.score??0} onRefresh={()=>setRetryCount(n=>n+1)}/></div>
