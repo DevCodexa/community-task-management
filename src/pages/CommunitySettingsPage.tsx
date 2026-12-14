@@ -37,6 +37,7 @@ export const CommunitySettingsPage: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [saving,setSaving]=useState(false)
   const [loaded,setLoaded]=useState(false)
+  const [loadAttempt,setLoadAttempt]=useState(0)
   const [saveMessage,setSaveMessage]=useState('')
   const [saveError,setSaveError]=useState(false)
   const [menuItems, setMenuItemsState] = useState<MenuItem[]>([])
@@ -69,7 +70,7 @@ export const CommunitySettingsPage: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
-      setLoading(true)
+      setLoading(true);setLoaded(false);setSaveMessage('')
       try {
         const [s, items] = await Promise.all([getCommunitySettings(), getMenuItems()])
         setLogoUrl(s.logo_url || '')
@@ -86,7 +87,7 @@ export const CommunitySettingsPage: React.FC = () => {
       }
     }
     load()
-  }, [])
+  }, [loadAttempt])
 
   const handleSaveSettings = async () => {
     if(saving||!loaded)return
@@ -155,14 +156,14 @@ export const CommunitySettingsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="ttc-community-settings relative mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="h-8 w-56 animate-pulse rounded bg-wood-700/30" />
       </div>
     )
   }
 
   return (
-    <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="ttc-community-settings relative mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-bold tracking--tight text-silver-100 sm:text-3xl">
           Topluluk Ayarları
@@ -171,6 +172,7 @@ export const CommunitySettingsPage: React.FC = () => {
       </div>
 
       {saveMessage&&<p role={saveError?'alert':'status'} className="mb-3 text-[var(--text-primary)]">{saveMessage}</p>}
+      {!loaded&&<button type="button" onClick={()=>setLoadAttempt(n=>n+1)}>Ayarları yeniden yükle</button>}
       {/* Settings form */}
       <div className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
         <h2 className="text-sm font-semibold text-silver-100 mb-4">Uygulama Ayarları</h2>
