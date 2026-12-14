@@ -62,3 +62,9 @@ test('empty code submission does not request another login email',async()=>{
  assert.equal(sends,1);assert.equal(verifies,0);assert.match(JSON.stringify(view.toJSON()),/Altı haneli kodu girin/);
  await act(async()=>view.unmount());
 });
+
+test('ticket workspace is an exact allowlisted authentication return',()=>{
+ assert.equal(links.safePortalReturn('/?section=tickets'),'/?section=tickets');
+ assert.equal(links.safePortalReturn('/?section=tickets&next=https://evil.test'),'/');
+ assert.equal(new URL(links.portalAuthRedirect('https://portal.example.com','/?section=tickets')).searchParams.get('next'),'/?section=tickets');
+});
