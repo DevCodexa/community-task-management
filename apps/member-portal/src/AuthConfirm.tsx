@@ -16,6 +16,6 @@ export function AuthConfirm() {
     } catch {setStatus('error');}
   }
   return <main className="portal-login"><p className="eyebrow">GÜVENLİ GİRİŞ</p><h1>Panelinize devam edin</h1>
-    {status==='error'?<><p role="alert">Bağlantı geçersiz, kullanılmış veya süresi dolmuş olabilir. Yeni bir giriş bağlantısı isteyin.</p><a href={entry.next}>Giriş ekranına dön</a></>:<><p className="muted">Bu e-postanın gönderildiği hesapla oturum açılacak.</p><button className="primary" disabled={status==='pending'} onClick={()=>void confirm()}>{status==='pending'?'Doğrulanıyor…':'Girişi onayla'}</button></>}
+    {status==='error'?<><p role="alert">Bağlantı geçersiz, kullanılmış veya süresi dolmuş olabilir. Yeni bir giriş bağlantısı isteyin.</p><a href={entry.next}>Giriş ekranına dön</a></>:<><p className="muted">Bu e-postanın gönderildiği hesapla oturum açılacak.</p>{status==='pending'&&<p role="status">Güvenli giriş doğrulanıyor…</p>}<button type="button" aria-busy={status==='pending'} className="primary" disabled={status==='pending'} onClick={()=>void confirm()}>{status==='pending'?'Doğrulanıyor…':'Girişi onayla'}</button></>}
   </main>;
 }
