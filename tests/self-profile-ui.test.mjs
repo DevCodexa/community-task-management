@@ -20,6 +20,8 @@ function loadComponents(state, rpc) {
     'react/jsx-runtime': require('react/jsx-runtime'),
     '../lib/supabase': { supabase: { rpc } },
     '../context/UserProfileContext': { useUserProfile: () => state.current },
+    './PersonalTaskPanel': { PersonalTaskPanel: () => null },
+    './PersonalProfileEditor': { PersonalProfileEditor: () => null },
   };
   runInNewContext(code, {
     exports, console,
