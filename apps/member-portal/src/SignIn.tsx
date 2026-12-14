@@ -16,7 +16,7 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     const values = new FormData(event.currentTarget);
     setPending(true); setError(''); setNotice('');
     try {
-      if(method==='link' && codeEmail && code){
+      if(method==='link' && codeEmail){
         if(!/^\d{6}$/.test(code)){setError('Altı haneli kodu girin.');return;}
         const {data,error}=await client.auth.verifyOtp({email:codeEmail,token:code,type:'email'});
         if(error||!data.session)setError('Kod geçersiz veya süresi dolmuş. Tekrar deneyin.');
@@ -44,10 +44,10 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     <div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');setCodeEmail('');setCode('');}}>E-posta koduyla / bağlantıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');setCodeEmail('');setCode('');}}>Şifreyle</button></div>
     <form onSubmit={(event) => void submit(event)}>
       <label htmlFor="email">E-posta</label><input id="email" name="email" type="email" autoComplete="username" required disabled={pending} readOnly={!!codeEmail} />
-      {method==='link'&&codeEmail&&<><label htmlFor="otp">E-posta giriş kodu</label><input id="otp" value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} disabled={pending}/><button type="button" disabled={pending} onClick={()=>{setCodeEmail('');setCode('');setNotice('');}}>E-postayı değiştir / yeni kod iste</button></>}
+      {method==='link'&&codeEmail&&<><label htmlFor="otp">E-posta giriş kodu</label><input id="otp" value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required pattern="[0-9]{6}" disabled={pending}/><button type="button" disabled={pending} onClick={()=>{setCodeEmail('');setCode('');setNotice('');}}>E-postayı değiştir / yeni kod iste</button></>}
       {method === 'password' && <><label htmlFor="password">Şifre</label><input id="password" name="password" type="password" autoComplete="current-password" required disabled={pending} /></>}
       {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="error">{error}</p>}
-      <button type="submit" className="primary" disabled={pending}>{pending ? 'İşlem sürüyor…' : method === 'link' ? (codeEmail&&code?'Kodu doğrula':'Giriş e-postası gönder') : 'Giriş yap'}</button>
+      <button type="submit" className="primary" disabled={pending}>{pending ? 'İşlem sürüyor…' : method === 'link' ? (codeEmail?'Kodu doğrula':'Giriş e-postası gönder') : 'Giriş yap'}</button>
     </form>
     <p className="muted small">{registration ? 'Etkinliğe kayıt için önce e-posta adresinizi doğrulayın. Bu işlem topluluk üyeliği vermez.' : 'Mevcut hesabınızı kullanın. Topluluk üyeliğiniz için yöneticinizle iletişime geçin.'}</p>
   </main>;
