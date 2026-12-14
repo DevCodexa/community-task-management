@@ -34,5 +34,5 @@ export function Profile() {
     <h1>Bilgileriniz yüklenemedi</h1><p>Tekrar deneyin. Sorun sürerse topluluk yöneticinize bildirin.</p>
     <button onClick={() => setRetry((count) => count + 1)}>Tekrar dene</button>
   </section>;
-  return <>{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /><AvatarPicker current={data.member.avatar} onSaved={()=>setRetry(n=>n+1)}/><Notes key={data.member.id} ownerId={data.member.id} /></>;
+  return <>{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<div className="note-actions" aria-label="Kişisel panel işlemleri" style={{justifyContent:'flex-end',marginBottom:12}}><AvatarPicker current={data.member.avatar} onSaved={()=>setRetry(n=>n+1)}/><Notes key={data.member.id} ownerId={data.member.id}/></div><Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /></>;
 }
