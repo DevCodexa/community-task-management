@@ -16,8 +16,8 @@ function AuthenticatedApp() {
   const { user, loading, error } = usePortalSession();
   const [theme,setTheme]=useState(()=>{try{const v=localStorage.getItem('ttc.portal.theme');return v&&['light','dark','iceBlue','blueMor'].includes(v)?v:'dark'}catch{return 'dark'}});
   useEffect(()=>{document.documentElement.dataset.portalTheme=theme;try{localStorage.setItem('ttc.portal.theme',theme)}catch{};return()=>{delete document.documentElement.dataset.portalTheme}},[theme]);
-  const [section,setSection]=useState<'tasks'|'tickets'>(()=>new URLSearchParams(window.location.search).has('ticket')?'tickets':'tasks');
-  function switchSection(next:'tasks'|'tickets'){const url=new URL(window.location.href);if(next==='tasks')url.searchParams.delete('ticket');else{url.searchParams.delete('task');url.searchParams.delete('group');}window.history.replaceState(null,'',url.pathname+url.search);setSection(next);}
+  const [section,setSection]=useState<'tasks'|'tickets'>(()=>{const q=new URLSearchParams(window.location.search);return q.has('ticket')||q.get('section')==='tickets'?'tickets':'tasks'});
+  function switchSection(next:'tasks'|'tickets'){const url=new URL(window.location.href);if(next==='tasks'){url.searchParams.delete('ticket');url.searchParams.delete('section');}else{url.searchParams.delete('task');url.searchParams.delete('group');url.searchParams.set('section','tickets');}window.history.replaceState(null,'',url.pathname+url.search);setSection(next);}
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   async function signOut() {
