@@ -32,11 +32,11 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
   
   // Get initials for avatar fallback
   const getInitials = (name: string) => {
-    const parts = name.trim().split(' ');
+    const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      return `${parts[0][0]}${parts[1][0]}`.toLocaleUpperCase('tr-TR');
     }
-    return name.slice(0, 2).toUpperCase();
+    return (parts[0]?.slice(0,2)||'?').toLocaleUpperCase('tr-TR');
   };
 
   // Handle sign out
