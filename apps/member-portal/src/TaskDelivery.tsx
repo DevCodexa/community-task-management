@@ -15,7 +15,7 @@ function TaskDeliveryForm({task,onRefresh}:{task:PortalTask;onRefresh:()=>void})
  const [submitted,setSubmitted]=useState(false);
  const inFlight=useRef(false);
  // Missing capability indicates a pre-migration profile; fail closed.
- if(typeof task.requires_delivery_link!=='boolean')return null;
+ if(typeof task.requires_delivery_link!=='boolean')return <p role="status" className="small muted">Görev teslimi şu anda kullanılamıyor. Yöneticinizin görev teslimi veritabanı güncellemesini tamamlaması gerekiyor.</p>;
  const isBacklog=!task.archived&&task.status==='backlog';
  const active=!task.archived&&(task.status==='started'||task.status==='in_progress');
  const delivered=safeResourceUrl(task.delivery_url);
