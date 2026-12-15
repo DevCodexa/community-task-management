@@ -10,7 +10,8 @@ import {
   isLateCompleted 
 } from '../../types/task';
 import { getTasks,  updateTask as supabaseUpdateTask, deleteTask as supabaseDeleteTask } from '../../lib/supabaseTasks';
-import { Clock, Calendar, Edit3, MoreHorizontal, AlertTriangle, Star } from 'lucide-react';
+import { Clock, Calendar, Edit3, MoreHorizontal, AlertTriangle } from 'lucide-react';
+import { InlineTaskPoints } from '../tasks/InlineTaskPoints';
 import { TaskKindBadge } from '../tasks/TaskKindBadge';
 import { TaskFormModal } from '../tasks/TaskFormModal';
 import { TaskDetailsModal } from '../tasks/TaskDetailsModal';
@@ -25,7 +26,7 @@ const COLUMNS = [
 ] as const;
 
 export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=0}) => {
-  const { isAuthenticated, isLoading: authLoading } = useUserProfile();
+  const { isAuthenticated, isLoading: authLoading, profile } = useUserProfile();
   
   const [contributorBadges,setContributorBadges]=useState<Record<string,{member_id:string;name:string;avatar?:string|null}[]>>({});
   const [tasks, setTasks] = useState<FullTask[]>([]);
@@ -257,7 +258,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                         {task.deadline&&<div className={`flex items-center gap-1 text-[10px] ${isOverdue(task)?'text-red-400 font-medium':'text-silver-400'}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}{isLateCompleted(task)&&<span title="Geç tamamlandı"><Clock className="h-3 w-3 text-red-400"/></span>}</div>}
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
                           <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></span>
-                          <span className="inline-flex items-center gap-1" title="Görev puanı"><Star className="h-3 w-3 text-amber-400"/>{task.points??0}</span>
+                          <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaved={()=>fetchTasks(true)}/>
                           {(contributorBadges[task.id]??[]).slice(0,4).map(member=><span key={member.member_id} title={`Katkı veren: ${member.name}`} aria-label={`Katkı veren: ${member.name}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{member.name.slice(0,1)}{member.avatar&&<img src={member.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>)}{(contributorBadges[task.id]?.length??0)>4&&<span title="Diğer katkı verenler">+{contributorBadges[task.id].length-4}</span>}
                           {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
                         </div>
