@@ -36,6 +36,8 @@ export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
   const fetchGeneration=useRef(0);
+  const pendingPoints=useRef(new Set<string>());
+  const savedPoints=useRef(new Map<string,number>());
   const [columns, setColumns] = useState<Record<TaskStatus, FullTask[]>>({} as any);
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -75,6 +77,7 @@ const fetchTasks = async (quiet=false) => {
       console.log('getTasks data:', data ? data.length : 0);
       if(generation!==fetchGeneration.current)return;
       const unique=[...new Map(data.map(task=>[task.id,task])).values()];
+      savedPoints.current.clear();
       setTasks(unique);
       groupTasks(unique);
       const badges:typeof contributorBadges={};
@@ -97,7 +100,9 @@ const fetchTasks = async (quiet=false) => {
   };
 
 const handleEditTask = (task: FullTask) => {
-    setSelectedTask(task);
+    if(pendingPoints.current.has(task.id)){setMutationError('Puan kaydediliyor. İşlem bitince tekrar düzenleyin.');return;}
+    setMutationError(null);
+    setSelectedTask({...task,points:savedPoints.current.get(task.id)??task.points});
     setIsFormOpen(true);
   };
 
@@ -258,7 +263,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                         {task.deadline&&<div className={`flex items-center gap-1 text-[10px] ${isOverdue(task)?'text-red-400 font-medium':'text-silver-400'}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}{isLateCompleted(task)&&<span title="Geç tamamlandı"><Clock className="h-3 w-3 text-red-400"/></span>}</div>}
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
                           <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></span>
-                          <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaved={()=>fetchTasks(true)}/>
+                          <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaving={pending=>{if(pending)pendingPoints.current.add(task.id);else pendingPoints.current.delete(task.id)}} onSaved={saved=>{fetchGeneration.current++;savedPoints.current.set(saved.id,saved.points??0);setTasks(prev=>prev.map(t=>t.id===saved.id?{...t,points:saved.points}:t));setColumns(prev=>Object.fromEntries(Object.entries(prev).map(([status,rows])=>[status,rows.map(t=>t.id===saved.id?{...t,points:saved.points}:t)])) as Record<TaskStatus,FullTask[]>);setViewedTask(prev=>prev?.id===saved.id?{...prev,points:saved.points}:prev);void fetchTasks(true)}}/>
                           {(contributorBadges[task.id]??[]).slice(0,4).map(member=><span key={member.member_id} title={`Katkı veren: ${member.name}`} aria-label={`Katkı veren: ${member.name}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{member.name.slice(0,1)}{member.avatar&&<img src={member.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>)}{(contributorBadges[task.id]?.length??0)>4&&<span title="Diğer katkı verenler">+{contributorBadges[task.id].length-4}</span>}
                           {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
                         </div>
