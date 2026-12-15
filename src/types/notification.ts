@@ -23,7 +23,14 @@ export type NotificationType =
   | 'member_added' 
   | 'member_removed' 
   | 'member_updated' 
-  | 'birthday';
+  | 'birthday'
+  | 'task_assigned'
+  | 'task_due'
+  | 'task_overdue'
+  | 'task_contributor'
+  | 'area_assigned'
+  | 'department_assigned'
+  | 'birthday_upcoming';
 
 export const NOTIFICATION_TYPE_VALUES: NotificationType[] = [
   'task_added',
@@ -33,6 +40,13 @@ export const NOTIFICATION_TYPE_VALUES: NotificationType[] = [
   'member_removed',
   'member_updated',
   'birthday',
+  'task_assigned',
+  'task_due',
+  'task_overdue',
+  'task_contributor',
+  'area_assigned',
+  'department_assigned',
+  'birthday_upcoming',
 ];
 
 /**
@@ -44,6 +58,13 @@ export const NOTIFICATION_TYPE_CONFIG: Record<NotificationType, {
   bgColor: string;
   label: string;
 }> = {
+  task_assigned: {icon:'📋',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Görev Atandı'},
+  task_due: {icon:'⏰',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Yaklaşan Görev'},
+  task_overdue: {icon:'⏰',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Görev Zamanı Geçti'},
+  task_contributor: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Göreve Eklendiniz'},
+  area_assigned: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Alana Eklendiniz'},
+  department_assigned: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Bölüme Eklendiniz'},
+  birthday_upcoming: {icon:'🎉',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Yaklaşan Doğum Günü'},
   task_added: {
     icon: '📋',
     color: 'text-ice-400',
