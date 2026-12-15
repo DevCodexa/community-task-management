@@ -14,7 +14,7 @@ import {
   Calendar,
   Puzzle,
   Megaphone,
-  Handshake,
+
 } from 'lucide-react';
 import { useCommunityRealtimeSettings } from '../../hooks/useCommunityRealtimeSettings';
 
@@ -36,7 +36,7 @@ const menuItemsStatic = [
   { label: 'Doğum Günleri', path: '/dogum-gunleri', icon: Cake },
   { label: 'Bölümler', path: '/organizasyon/bolumler', icon: Puzzle },
 
-  { label: 'Çalışmalar', path: '/calismalar', icon: Handshake },
+  { label: 'Çalışmalar', path: '/calismalar', icon: Users },
   { label: 'Duyurular', path: '/duyurular', icon: Megaphone },
   { label: 'Topluluk Ayarları', path: '/topluluk-ayarlar', icon: Settings },
 ];
