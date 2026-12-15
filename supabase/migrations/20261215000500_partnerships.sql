@@ -21,6 +21,13 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON public.partnerships TO authenticated;
 CREATE FUNCTION private.guard_partnership() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid;
 BEGIN
+ -- Referential cleanup is allowed only after the referenced member is gone.
+ IF TG_OP='UPDATE' AND pg_trigger_depth()>1 AND (
+   (OLD.created_by IS NOT NULL AND NEW.created_by IS NULL AND NOT EXISTS(SELECT 1 FROM public.members WHERE id=OLD.created_by)) OR
+   (OLD.responsible_id IS NOT NULL AND NEW.responsible_id IS NULL AND NOT EXISTS(SELECT 1 FROM public.members WHERE id=OLD.responsible_id))
+ ) THEN
+  NEW.created_by_name:=OLD.created_by_name; NEW.created_at:=OLD.created_at; NEW.updated_at:=statement_timestamp(); RETURN NEW;
+ END IF;
  actor:=private.session_member_id();
  IF actor IS NULL THEN RAISE EXCEPTION 'Active member required' USING ERRCODE='42501'; END IF;
  IF NEW.responsible_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.members WHERE id=NEW.responsible_id AND is_active) THEN RAISE EXCEPTION 'Active responsible member required' USING ERRCODE='22023'; END IF;
