@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { deadlineToInput, deadlineForSave } from '../../lib/taskDeadline';
 import { X, Save, Calendar, AlertCircle, Loader2, CheckCircle2, CalendarClock } from 'lucide-react';
-import { createEvent, updateEvent, addStaffToEvent, addSpeakerToEvent, getEventStaff, getEventSpeakers } from '../../lib/supabaseEvents';
+import { createEvent, updateEvent, addStaffToEvent, addSpeakerToEvent, getEventStaff, getEventSpeakers, getEventById, removeStaffFromEvent, removeSpeakerFromEvent } from '../../lib/supabaseEvents';
 import { getMembers } from '../../lib/supabaseMembers';
 import { getSpeakers } from '../../lib/supabaseSpeakers';
 import { Speaker } from '../../types/speaker';
@@ -35,6 +35,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   });
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedSpeakers, setSelectedSpeakers] = useState<string[]>([]);
+  const [loaded,setLoaded]=useState(false);
   const [members, setMembers] = useState<FullMember[]>([]);
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
 
@@ -53,6 +54,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const loadData = async () => {
     setLoading(true);
+    setLoaded(false);
     setError('');
     try {
       // Load members and speakers
@@ -65,20 +67,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
       // Load existing staff and speakers if editing
       if (event) {
-        const [staff, speakersList] = await Promise.all([
+        const [staff, speakersList, current] = await Promise.all([
           getEventStaff(event.id),
-          getEventSpeakers(event.id)
+          getEventSpeakers(event.id),
+          getEventById(event.id)
         ]);
+        if(!current)throw Error('Etkinlik bulunamadı');
         setSelectedStaff(staff.map(s => s.member_id));
         setSelectedSpeakers(speakersList.map(s => s.speaker_id));
         setFormData({
-          title: event.title,
-          description: event.description || '',
-          event_type: event.event_type,
-          start_date: deadlineToInput(event.start_date),
-          end_date: deadlineToInput(event.end_date),
-          drive_link: event.drive_link,
-          location: event.location
+          title: current.title,
+          description: current.description || '',
+          event_type: current.event_type,
+          start_date: deadlineToInput(current.start_date),
+          end_date: deadlineToInput(current.end_date),
+          drive_link: current.drive_link ?? '',
+          location: current.location ?? ''
         });
       } else {
         setSelectedStaff([]);
@@ -93,6 +97,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           location: ''
         });
       }
+      setLoaded(true);
     } catch (err) {
       setError('Veriler yüklenemedi');
     } finally {
@@ -144,7 +149,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       return;
     }
 
-    if (dateError || loading || submitLock.current) return;
+    if (dateError || loading || !loaded || submitLock.current) return;
     submitLock.current=true;
 
     setSubmitLoading(true);
@@ -173,15 +178,14 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
       console.log('✅ EVENT SAVED:', savedEvent);
 
-      // Add selected staff
-      for (const memberId of selectedStaff) {
-        await addStaffToEvent(savedEvent.id, memberId);
-      }
-
-      // Add selected speakers (NEW)
-      for (const speakerId of selectedSpeakers) {
-        await addSpeakerToEvent(savedEvent.id, speakerId);
-      }
+      // Reconcile against persisted assignments; unchanged rows never get inserted again.
+      const [staffNow,speakersNow]=await Promise.all([getEventStaff(savedEvent.id),getEventSpeakers(savedEvent.id)]);
+      const oldStaff=new Set(staffNow.map(s=>s.member_id)),oldSpeakers=new Set(speakersNow.map(s=>s.speaker_id));
+      const nextStaff=new Set(selectedStaff),nextSpeakers=new Set(selectedSpeakers);
+      for(const id of nextStaff)if(!oldStaff.has(id))await addStaffToEvent(savedEvent.id,id);
+      for(const id of nextSpeakers)if(!oldSpeakers.has(id))await addSpeakerToEvent(savedEvent.id,id);
+      for(const id of oldStaff)if(!nextStaff.has(id))await removeStaffFromEvent(savedEvent.id,id);
+      for(const id of oldSpeakers)if(!nextSpeakers.has(id))await removeSpeakerFromEvent(savedEvent.id,id);
 
       onSuccess();
       onClose();
@@ -199,7 +203,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         errorMsg += ` (Kod: ${err.code})`;
       }
       
-      setError(errorMsg);
+      setError(errorMsg+' — Etkinlik bilgileri kısmen kaydedilmiş olabilir; tekrar denemeden önce listeyi yenileyin.');
     } finally {
       submitLock.current=false;setSubmitLoading(false);
     }
