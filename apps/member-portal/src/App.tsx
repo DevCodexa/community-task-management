@@ -19,7 +19,6 @@ function AuthenticatedApp() {
   const [section,setSection]=useState<'tasks'|'tickets'>(()=>{const q=new URLSearchParams(window.location.search);return q.has('ticket')||q.get('section')==='tickets'?'tickets':'tasks'});
   function switchSection(next:'tasks'|'tickets'){const url=new URL(window.location.href);if(next==='tasks'){url.searchParams.delete('ticket');url.searchParams.delete('section');}else{url.searchParams.delete('task');url.searchParams.delete('group');url.searchParams.set('section','tickets');}window.history.replaceState(null,'',url.pathname+url.search);setSection(next);}
   const [greeting,setGreeting]=useState<{id:string;name:string}|null>(null);
-  useEffect(()=>{let alive=true;setGreeting(null);if(user?.id)void Promise.resolve(client.rpc('get_my_profile')).then(({data,error})=>{if(alive&&!error&&typeof data?.member?.name==='string')setGreeting({id:user.id,name:data.member.name.trim().split(/\s+/)[0]})}).catch(()=>{});return()=>{alive=false}},[user?.id]);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   async function signOut() {
@@ -41,6 +40,6 @@ function AuthenticatedApp() {
       <span className="workspace-greeting">{greeting?.id===user.id?`Merhaba, ${greeting.name}`:"Hoş geldiniz"}</span><div className="workspace-header-actions"><label>Tema <select aria-label="Portal teması" value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Açık</option><option value="dark">Karanlık</option><option value="blueMor">Mor</option><option value="iceBlue">Buz mavisi</option></select></label><button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button></div>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
-    <main id="main" className="portal-main"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p><nav aria-label="Panel bölümleri" className="note-actions" style={{marginBottom:20}}><button type="button" aria-pressed={section==='tasks'} onClick={()=>switchSection('tasks')}>Görevlerim</button><button type="button" aria-pressed={section==='tickets'} onClick={()=>switchSection('tickets')}>Biletlerim</button></nav>{section==='tickets'?<Tickets key={'tickets:'+user.id}/>:<Profile key={user.id}/>} </main>
+    <main id="main" className="portal-main"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p><nav aria-label="Panel bölümleri" className="note-actions" style={{marginBottom:20}}><button type="button" aria-pressed={section==='tasks'} onClick={()=>switchSection('tasks')}>Görevlerim</button><button type="button" aria-pressed={section==='tickets'} onClick={()=>switchSection('tickets')}>Biletlerim</button></nav>{section==='tickets'&&<Tickets key={'tickets:'+user.id}/>}<div hidden={section!=='tasks'}><Profile key={user.id} onMemberName={name=>setGreeting(name?{id:user.id,name:name.trim().split(/\s+/)[0]}:null)}/></div> </main>
   </>;
 }

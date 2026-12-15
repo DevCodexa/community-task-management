@@ -5,13 +5,16 @@ import { Notes } from './Notes';
 import type { PortalProfile } from './types';
 
 // Mounted with key=Auth user ID, so account switches discard all prior data.
-export function Profile() {
+export function Profile({onMemberName}:{onMemberName?:(name:string|null)=>void}={}) {
   const [data, setData] = useState<PortalProfile | null>(null);
   const [state, setState] = useState<'loading' | 'error' | 'unregistered' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [refreshing,setRefreshing]=useState(false);
   const [refreshError,setRefreshError]=useState(false);
   const hasData=useRef(false);
+  const nameCallback=useRef(onMemberName);
+  nameCallback.current=onMemberName;
+  useEffect(()=>{nameCallback.current?.(data?.member.name??null)},[data?.member.name]);
   useEffect(() => {
     let active = true;
     if(!hasData.current){setData(null);setState('loading');}
