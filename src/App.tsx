@@ -19,6 +19,7 @@ import { ProjectsPage } from './pages/ProjectsPage'
 import { MemberPortalRedirect } from './pages/MemberPortalRedirect'
 import { LegacyProfileLink } from './pages/ProfilePage'
 import { CommunitySettingsPage } from './pages/CommunitySettingsPage'
+import { PartnershipsPage } from './pages/PartnershipsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 
 function App() {
@@ -45,6 +46,7 @@ function App() {
             <Route path="/linkler" element={<Layout><LinksPage /></Layout>} />
             <Route path="/konusmacilar" element={<Layout><SpeakersPage /></Layout>} />
             <Route path="/etkinlikler" element={<Layout><EventsPage /></Layout>} />
+            <Route path="/calismalar" element={<Layout><PartnershipsPage /></Layout>} />
             <Route path="/duyurular" element={<Layout><AnnouncementsPage /></Layout>} />
             <Route path="/profile" element={<MemberPortalRedirect />} />
             <Route path="/profile/:token" element={<LegacyProfileLink />} />
