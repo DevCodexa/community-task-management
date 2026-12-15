@@ -4,7 +4,7 @@ type Context={comments:{id:string;author_name:string;body:string;contributor_nam
 export function TaskComments({taskId,rpc,onSaved,readOnly=false}:{taskId:string;rpc:ContributorRpc;onSaved:()=>void;readOnly?:boolean}){
  return <Comments key={taskId} taskId={taskId} rpc={rpc} onSaved={onSaved} readOnly={readOnly}/>;
 }
-function Comments({taskId,rpc,onSaved}:{taskId:string;rpc:ContributorRpc;onSaved:()=>void}){
+function Comments({taskId,rpc,onSaved,readOnly}:{taskId:string;rpc:ContributorRpc;onSaved:()=>void;readOnly:boolean}){
  const [data,setData]=useState<Context|null>(null),[open,setOpen]=useState(false),[body,setBody]=useState(''),[members,setMembers]=useState<string[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0);
  const lock=useRef(false);
  const [search,setSearch]=useState('');
