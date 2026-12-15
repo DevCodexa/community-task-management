@@ -44,6 +44,7 @@ const TaskManagement: React.FC = () => {
 
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const viewedFromArchive=useRef(false);
   const [viewedTask, setViewedTask] = useState<FullTask | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -65,7 +66,7 @@ const TaskManagement: React.FC = () => {
       }
       if(generation!==fetchGeneration.current)return;
       setTasks(all);
-      setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??null:null);
+      if(!viewedFromArchive.current)setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??null:null);
     } catch (error) {
       if(generation===fetchGeneration.current)setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
     } finally {
@@ -140,6 +141,7 @@ const TaskManagement: React.FC = () => {
   };
 
 const handleViewTask = (task: FullTask) => {
+    viewedFromArchive.current=false;
     setViewedTask(task);
     setIsDetailsOpen(true);
   };
@@ -227,6 +229,7 @@ const handleViewTask = (task: FullTask) => {
                 onPageChange={(nextPage) => setArchivePage(nextPage)}
                 onView={(task) => {
                   // archived task için detay modal’ı FullTask bekliyor; şu an archived modelinden minimal alanlarla dönüyoruz.
+                  viewedFromArchive.current=true;
                   setViewedTask(task as any);
                   setIsDetailsOpen(true);
                 }}
