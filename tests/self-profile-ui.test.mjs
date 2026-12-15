@@ -18,7 +18,7 @@ function loadComponents(state, rpc) {
   const dependencies = {
     react: React,
     'react/jsx-runtime': require('react/jsx-runtime'),
-    '../lib/supabase': { supabase: { rpc } },
+    '../lib/supabase': { supabase: { rpc: (...args) => args[0]==='get_my_membership_summary'?Promise.resolve({data:{areas:[],events:[]},error:null}):rpc(...args) } },
     '../context/UserProfileContext': { useUserProfile: () => state.current },
     './PersonalTaskPanel': { PersonalTaskPanel: () => null },
     './PersonalProfileEditor': { PersonalProfileEditor: () => null },
