@@ -51,7 +51,9 @@ const TaskManagement: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
 
+  const fetchGeneration=useRef(0);
   const fetchTasks = async () => {
+    const generation=++fetchGeneration.current;
     setLoading(true);
     try {
       setTaskError(null);
@@ -61,11 +63,13 @@ const TaskManagement: React.FC = () => {
         all.push(...response.data);
         if(!response.hasNext)break;
       }
+      if(generation!==fetchGeneration.current)return;
       setTasks(all);
+      setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??prev:null);
     } catch (error) {
-      setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
+      if(generation===fetchGeneration.current)setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
     } finally {
-      setLoading(false);
+      if(generation===fetchGeneration.current)setLoading(false);
     }
   };
 
