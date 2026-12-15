@@ -65,7 +65,7 @@ const TaskManagement: React.FC = () => {
       }
       if(generation!==fetchGeneration.current)return;
       setTasks(all);
-      setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??prev:null);
+      setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??null:null);
     } catch (error) {
       if(generation===fetchGeneration.current)setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
     } finally {

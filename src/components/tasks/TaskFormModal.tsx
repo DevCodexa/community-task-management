@@ -158,7 +158,10 @@ const fetchMembers = async () => {
       if (cleanedData.resource_url && !/^https:\/\/[^\s@\\]+$/i.test(cleanedData.resource_url)) throw new Error('Görev bağlantısı geçerli bir HTTPS adresi olmalı');
       if (task) {
         const saved=await updateTask(task.id, cleanedData);
-        if((kindSupported&&saved.task_kind!==cleanedData.task_kind)||(prioritySupported&&saved.task_priority!==cleanedData.task_priority))throw Error('Görev etiketi veya önceliği kaydedilemedi. Lütfen tekrar deneyin.');
+        if((kindSupported&&saved.task_kind!==cleanedData.task_kind)||(prioritySupported&&saved.task_priority!==cleanedData.task_priority)){
+          onSuccess();
+          throw Error('Görev etiketi veya önceliği kaydedilemedi. Lütfen tekrar deneyin.');
+        }
       } else {
         await createTask(cleanedData);
       }
