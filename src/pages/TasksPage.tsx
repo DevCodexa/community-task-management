@@ -44,6 +44,7 @@ const TaskManagement: React.FC = () => {
 
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const viewedFromArchive=useRef(false);
   const [viewedTask, setViewedTask] = useState<FullTask | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -51,7 +52,9 @@ const TaskManagement: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
 
+  const fetchGeneration=useRef(0);
   const fetchTasks = async () => {
+    const generation=++fetchGeneration.current;
     setLoading(true);
     try {
       setTaskError(null);
@@ -61,11 +64,13 @@ const TaskManagement: React.FC = () => {
         all.push(...response.data);
         if(!response.hasNext)break;
       }
+      if(generation!==fetchGeneration.current)return;
       setTasks(all);
+      if(!viewedFromArchive.current)setViewedTask(prev=>prev?all.find(t=>t.id===prev.id)??null:null);
     } catch (error) {
-      setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
+      if(generation===fetchGeneration.current)setTaskError(error instanceof Error?error.message:'Görevler yüklenemedi.');
     } finally {
-      setLoading(false);
+      if(generation===fetchGeneration.current)setLoading(false);
     }
   };
 
@@ -136,6 +141,7 @@ const TaskManagement: React.FC = () => {
   };
 
 const handleViewTask = (task: FullTask) => {
+    viewedFromArchive.current=false;
     setViewedTask(task);
     setIsDetailsOpen(true);
   };
@@ -223,6 +229,7 @@ const handleViewTask = (task: FullTask) => {
                 onPageChange={(nextPage) => setArchivePage(nextPage)}
                 onView={(task) => {
                   // archived task için detay modal’ı FullTask bekliyor; şu an archived modelinden minimal alanlarla dönüyoruz.
+                  viewedFromArchive.current=true;
                   setViewedTask(task as any);
                   setIsDetailsOpen(true);
                 }}
