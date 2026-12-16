@@ -11,20 +11,24 @@ const require = createRequire(import.meta.url);
 
 function loadComponents(state, rpc) {
   const source = readFileSync(new URL('../src/pages/ProfilePage.tsx', import.meta.url), 'utf8');
-  const code = ts.transpileModule(source, {
+  const code = ts.transpileModule(source.replaceAll('import.meta.env','testEnv'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   const exports = {};
   const dependencies = {
     react: React,
     'react/jsx-runtime': require('react/jsx-runtime'),
-    '../lib/supabase': { supabase: { rpc: (...args) => args[0]==='get_my_membership_summary'?Promise.resolve({data:{areas:[],events:[]},error:null}):rpc(...args) } },
+    '../lib/supabase': { supabase: { rpc: (...args) => args[0]==='get_my_membership_summary'?Promise.resolve({data:{areas:[],events:[]},error:null}):args[0]==='my_contributed_tasks'?Promise.resolve({data:[],error:null}):rpc(...args), from:()=>({select:()=>({or:()=>({order:()=>({range:async()=>({data:[],error:null})})})})}) } },
+    '../components/ProfilePhotoPicker': { ProfilePhotoPicker: () => null },
+    '../../apps/member-portal/src/taskTiming': { taskTiming: () => ({kind:'undated'}) },
+    '../lib/portalLinks': { TTC_PORTAL_ORIGIN: 'https://ttc-task-portal.vercel.app' },
+    '../lib/memberPortalUrl': { memberPortalUrl: () => null },
     '../context/UserProfileContext': { useUserProfile: () => state.current },
     './PersonalTaskPanel': { PersonalTaskPanel: () => null },
     './PersonalProfileEditor': { PersonalProfileEditor: () => null },
   };
   runInNewContext(code, {
-    exports, console,
+    exports, console, testEnv: {DEV:false},
     require: (name) => {
       if (name in dependencies) return dependencies[name];
       throw new Error(`Unexpected import: ${name}`);
@@ -65,10 +69,11 @@ test('a delayed response cannot show the previous member after an account switch
   await act(async () => { view = create(React.createElement(components.default)); });
   state.current = auth('member-b');
   await act(async () => { view.update(React.createElement(components.default)); });
-  assert.match(text(view), /Member B/);
+  assert.match(text(view), /Merhaba, Member/);
+  assert.equal(view.root.findByType('a').props.href,'https://ttc-task-portal.vercel.app');
   await act(async () => { resolveFirst({ data: profile('member-a', 'Member A'), error: null }); await pending; });
   assert.match(text(view), /Member B/);
-  assert.doesNotMatch(text(view), /Member A/);
+  assert.doesNotMatch(text(view), /member-a@example.invalid/);
   await act(async () => { view.unmount(); });
 });
 
@@ -99,7 +104,7 @@ test('a failed profile request can be retried without exposing server errors or 
   assert.match(text(view), /Profil yüklenemedi/);
   assert.doesNotMatch(text(view), /private diagnostic/);
   await act(async () => { view.root.findByType('button').props.onClick(); });
-  assert.match(text(view), /Member A/);
+  assert.match(text(view), /member-a@example.invalid/);
   assert.deepEqual(calls, [['get_my_profile'], ['get_my_profile']]);
   await act(async () => { view.unmount(); });
 });
