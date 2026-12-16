@@ -117,6 +117,7 @@ export const validateEventData = (data: Partial<EventFormData>): ValidationResul
     if (end <= start) errors.push('Bitiş tarihi başlangıç tarihinden sonra olmalı');
   }
 
+  if(data.registration_capacity!=null&&(!Number.isInteger(data.registration_capacity)||data.registration_capacity<1||data.registration_capacity>100000)) errors.push('Kontenjan 1–100000 arasında tam sayı olmalı veya boş bırakılmalı');
   if (data.drive_link !== undefined && data.drive_link) {
     try {
       new URL(data.drive_link);
@@ -208,7 +209,9 @@ export const createEvent = async (eventData: EventFormData): Promise<FullEvent> 
     start_date: eventData.start_date,
     end_date: eventData.end_date,
     drive_link: eventData.drive_link || '',
-    location: eventData.location || ''
+    location: eventData.location || '',
+    registration_capacity: eventData.registration_capacity,
+    registration_open: eventData.registration_open
   };
 
   const { data, error } = await supabase.from('events').insert([normalizedData]).select().single();
@@ -238,7 +241,9 @@ export const updateEvent = async (id: string, updateData: EventUpdateData): Prom
     start_date: updateData.start_date,
     end_date: updateData.end_date,
     drive_link: updateData.drive_link !== undefined ? updateData.drive_link || '' : undefined,
-    location: updateData.location !== undefined ? updateData.location || '' : undefined
+    location: updateData.location !== undefined ? updateData.location || '' : undefined,
+    registration_capacity: updateData.registration_capacity,
+    registration_open: updateData.registration_open
   };
 
   // Filter undefined values
