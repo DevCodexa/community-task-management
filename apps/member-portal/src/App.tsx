@@ -37,7 +37,7 @@ function AuthenticatedApp() {
   if (loading) return <main className="portal-login" role="status">Oturum kontrol ediliyor…</main>;
   const registration = /^\/register\/([a-z0-9][a-z0-9-]{2,79})$/.exec(window.location.pathname);
   if (registration) return <Registration key={registration[1]+':'+(user?.id??'guest')} slug={registration[1]} userId={user?.id??null}/>;
-  if (!user) return <>{error && <p role="alert">Oturum alınamadı. Lütfen yeniden giriş yapın.</p>}<SignIn /></>;
+  if (!user) return <>{error && <p role="alert">Oturum alınamadı. Lütfen yeniden giriş yapın.</p>}<SignIn ticketsOnly={section==='tickets'}/></>;
   return <MemberWorkspace key={user.id} userId={user.id} section={section} switchSection={switchSection} theme={theme} setTheme={setTheme} greeting={greeting} setGreeting={setGreeting} signingOut={signingOut} signOutError={signOutError} signOut={signOut}/>;
 }
 function MemberWorkspace({userId,section,switchSection,theme,setTheme,greeting,setGreeting,signingOut,signOutError,signOut}:{userId:string;section:'tasks'|'tickets'|'notes';switchSection:(next:'tasks'|'tickets'|'notes')=>void;theme:string;setTheme:(v:string)=>void;greeting:{id:string;name:string}|null;setGreeting:(v:{id:string;name:string}|null)=>void;signingOut:boolean;signOutError:boolean;signOut:()=>Promise<void>}){
