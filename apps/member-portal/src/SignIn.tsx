@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { client } from './client';
 import { portalLoginDestination, safePortalReturn } from '../../../src/lib/portalLinks';
-export function SignIn({ registration = false }: { registration?: boolean }) {
+export function SignIn({ registration = false, ticketsOnly = false }: { registration?: boolean; ticketsOnly?: boolean }) {
+  const eventEntry=registration||ticketsOnly;
   const [method, setMethod] = useState<'link' | 'password'>('link');
   const [notice, setNotice] = useState('');
   const [codeEmail,setCodeEmail]=useState('');
@@ -39,10 +40,10 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     } catch { setError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'); }
     finally { busy.current=false; setPending(false); }
   }
-  if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>Yeni görev paneline devam edin</h1><p>Giriş e-postaları yeni TTC portal adresinden istenir. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>Yeni üye portalını aç</a></main>;
+  if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>{eventEntry?'TTC etkinlik portalına devam edin':'Yeni görev paneline devam edin'}</h1><p>Giriş e-postaları yeni TTC portal adresinden istenir. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>{eventEntry?'Etkinlik portalını aç':'Yeni üye portalını aç'}</a></main>;
   return <main className="portal-login">
-    <p className="eyebrow">Turkish Tech Community</p><h1>Görev Yöneticisi'ne<br />hoş geldiniz.</h1>
-    <p className="muted">Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.</p>
+    <p className="eyebrow">Turkish Tech Community</p><h1>{registration?'Etkinlik kaydı':ticketsOnly?'Etkinlik biletlerim':"Görev Yöneticisi'ne hoş geldiniz."}</h1>
+    <p className="muted">{registration?'Katılmak için e-posta adresinizi doğrulayın.':ticketsOnly?'Kişisel biletlerinizi açmak için giriş yapın.':'Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.'}</p>
     <div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');setCodeEmail('');setCode('');}}>E-posta koduyla / bağlantıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');setCodeEmail('');setCode('');}}>Şifreyle</button></div>
     <form onSubmit={(event) => void submit(event)}>
       <label htmlFor="email">E-posta</label><input id="email" name="email" type="email" autoComplete="username" required disabled={pending} readOnly={!!codeEmail} />
@@ -51,6 +52,6 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
       {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="error">{error}</p>}
       <button type="submit" className="primary" disabled={pending}>{pending ? 'İşlem sürüyor…' : method === 'link' ? (codeEmail?'Kodu doğrula':'Giriş e-postası gönder') : 'Giriş yap'}</button>
     </form>
-    <p className="muted small">{registration ? 'Etkinliğe kayıt için önce e-posta adresinizi doğrulayın. Bu işlem topluluk üyeliği vermez.' : 'Mevcut hesabınızı kullanın. Topluluk üyeliğiniz için yöneticinizle iletişime geçin.'}</p>
+    <p className="muted small">{registration ? 'Etkinliğe kayıt için önce e-posta adresinizi doğrulayın. Bu işlem topluluk üyeliği vermez.' : ticketsOnly?'Biletler yalnız doğrulanmış hesabınıza gösterilir.':'Mevcut hesabınızı kullanın. Topluluk üyeliğiniz için yöneticinizle iletişime geçin.'}</p>
   </main>;
 }
