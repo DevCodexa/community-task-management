@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useUserProfile } from '../context/UserProfileContext';
+import {ProfilePhotoPicker} from '../components/ProfilePhotoPicker';
 import {PersonalProfileEditor} from './PersonalProfileEditor';
 import type { PortalTask } from '../../apps/member-portal/src/types';
 import { taskTiming } from '../../apps/member-portal/src/taskTiming';
@@ -111,7 +112,6 @@ export default function ProfilePage() {
   }
 
   const member = data.member;
-  const avatarUrl = member.avatar?.trim() ? member.avatar : null;
 
   const tasks=data.tasks??[];
   const completed=tasks.filter(t=>t.archived||['completed','done'].includes(t.status??'')).length;
@@ -127,8 +127,8 @@ export default function ProfilePage() {
   const counts=[{label:'Tamamlanan görevler',n:completed,color:'#22c55e'},{label:'Aktif görevler',n:activeCount,color:'#60a5fa'},{label:'Gecikmiş görevler',n:overdue,color:'#ef4444'},{label:'Yaklaşan görevler',n:upcoming,color:'#f97316'}];
   return <div className="mx-auto max-w-6xl px-4 py-8 text-[var(--text-primary)]">
     <section className="grid gap-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 md:grid-cols-2">
-      <div className="min-w-0 space-y-3"><div className="flex items-start gap-4"><div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--border-color)] text-xl font-semibold">{avatarUrl?<img src={avatarUrl} alt={member.name} className="h-full w-full object-cover"/>:member.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('tr-TR')}</div><div className="min-w-0"><h1 className="text-xl font-bold">Merhaba, {member.name.trim().split(/\s+/)[0]}</h1><p className="mt-1 text-sm">{[member.job_title,member.company].filter(Boolean).join(' · ')||'—'}{member.comm_title&&<span className="text-[var(--text-secondary)]"> | {member.comm_title}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]"><span className="break-all">{member.email}</span>{member.phone&&<span>{member.phone}</span>}</div></div></div>{member.bio&&<p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{member.bio}</p>}
-      <PersonalProfileEditor member={{...member,birth_day:profile?.birth_day,birth_month:profile?.birth_month}} onAvatarSaved={avatar=>{setData(prev=>prev?{...prev,member:{...prev.member,avatar}}:prev);}} onEditorClosed={()=>{void refreshProfile?.()}} onSaved={()=>{void refreshProfile?.();setRetryCount(n=>n+1)}}/></div>
+      <div className="min-w-0 space-y-3"><div className="flex items-start gap-4"><ProfilePhotoPicker client={supabase} current={member.avatar} name={member.name} onSaved={avatar=>{setData(prev=>prev?{...prev,member:{...prev.member,avatar}}:prev);void refreshProfile?.()}}/><div className="min-w-0"><h1 className="text-xl font-bold">Merhaba, {member.name.trim().split(/\s+/)[0]}</h1><p className="mt-1 text-sm">{[member.job_title,member.company].filter(Boolean).join(' · ')||'—'}{member.comm_title&&<span className="text-[var(--text-secondary)]"> | {member.comm_title}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]"><span className="break-all">{member.email}</span>{member.phone&&<span>{member.phone}</span>}</div></div></div>{member.bio&&<p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{member.bio}</p>}
+      <PersonalProfileEditor member={{...member,birth_day:profile?.birth_day,birth_month:profile?.birth_month}} onSaved={()=>{void refreshProfile?.();setRetryCount(n=>n+1)}}/></div>
       <div className="flex flex-wrap items-center justify-center gap-5 md:justify-end"><div role="img" aria-label={completed+' tamamlanan, '+activeCount+' aktif görev'} className="grid h-32 w-32 shrink-0 place-items-center rounded-full" style={{background:completed+activeCount?'conic-gradient(#22c55e 0deg '+angle+'deg,#60a5fa '+angle+'deg 360deg)':'#94a3b8'}}><div className="grid place-content-center rounded-full bg-[var(--bg-card)] text-center" style={{width:104,height:104}}><strong className="text-2xl">{data.score??0}</strong><span className="text-xs">Kişisel puan</span></div></div><div className="min-w-[150px] space-y-2">{counts.map(item=><div key={item.label} className="flex items-center gap-2 text-xs"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{background:item.color}}/><span>{item.label}</span><strong className="ml-auto tabular-nums">{item.n}</strong></div>)}</div></div>
     </section>
     {summaryFailed&&<p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">Bazı özet bilgileri alınamadı. <button className="underline" onClick={()=>setRetryCount(n=>n+1)}>Tekrar dene</button></p>}
