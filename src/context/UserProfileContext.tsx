@@ -5,6 +5,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { getCurrentMember } from '../lib/supabaseMembers';
+import { retainPartnershipDraftOwner } from '../lib/partnershipDraft';
 import { FullMember } from '../types/member';
 import { User, Session } from '@supabase/supabase-js';
 
@@ -62,6 +63,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({ childr
   const applySession = (session: Session | null, deferLookup: boolean) => {
     const request = ++generation.current;
     const nextUser = session?.user ?? null;
+    retainPartnershipDraftOwner(nextUser?.id??null);
     currentUser.current = nextUser;
     setProfile(null);
     setUser(nextUser);
