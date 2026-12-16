@@ -15,6 +15,8 @@ interface SpeakerModalProps {
   onClose: () => void;
   speaker?: Speaker | null;
   onSuccess: () => void;
+  contributorId?: string|null;
+  canManage?: boolean;
 }
 
 const initialFormData: SpeakerFormData = {
@@ -34,6 +36,8 @@ export const SpeakerModal: React.FC<SpeakerModalProps> = ({
   onClose,
   speaker,
   onSuccess,
+  contributorId=null,
+  canManage=true,
 }) => {
   const [formData, setFormData] = useState<SpeakerFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,7 +82,7 @@ useEffect(() => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submissionInFlight.current) return;
+    if (submissionInFlight.current || (!canManage&&(!contributorId||isEditing))) return;
     const validation = validateSpeakerData(formData);
     if (!validation.valid) {
       setError(validation.errors.join(', '));
@@ -117,7 +121,7 @@ useEffect(() => {
           return;
         }
       } else {
-        await createSpeaker(savedForm);
+        await createSpeaker({...savedForm,added_by:canManage?(savedForm.added_by??contributorId):contributorId,status:canManage?savedForm.status:'neutral'});
       }
       committed=true;
       const old=photoPath(speaker?.image_url);if(old&&old!==photoPath(savedForm.image_url))await discardPhoto(supabase,old);
@@ -230,7 +234,7 @@ useEffect(() => {
             </div>
 
             {/* Status */}
-            <div>
+            {canManage&&<div>
               <label className="block text-sm font-semibold text-silver-300 mb-2">
                 Durum
               </label>
@@ -244,7 +248,7 @@ useEffect(() => {
                 <option value="green">Green</option>
                 <option value="red">Red</option>
               </select>
-            </div>
+            </div>}
 
             {/* Email & Phone */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
