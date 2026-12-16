@@ -1,0 +1,12 @@
+/* Pulse the warning icon only; keep the deadline text readable. */
+.deadline-alert-icon { flex: 0 0 22px; width: 22px; height: 22px; }
+.attention-line.tone-red .deadline-alert-icon { color: #dc2626; }
+.attention-line.tone-orange .deadline-alert-icon { color: #c45b12; }
+[data-portal-theme="dark"] .attention-line.tone-red .deadline-alert-icon,
+[data-portal-theme="blueMor"] .attention-line.tone-red .deadline-alert-icon { color: #fca5a5; }
+[data-portal-theme="dark"] .attention-line.tone-orange .deadline-alert-icon,
+[data-portal-theme="blueMor"] .attention-line.tone-orange .deadline-alert-icon { color: #fdba74; }
+.deadline-alert-icon.pulsing { animation: portal-deadline-pulse 2.6s ease-in-out infinite; }
+@keyframes portal-deadline-pulse { 0%,100% {opacity:1} 50% {opacity:.42} }
+.motion-off .deadline-alert-icon.pulsing { animation: none; }
+@media (prefers-reduced-motion: reduce) { .deadline-alert-icon.pulsing { animation: none; } }
