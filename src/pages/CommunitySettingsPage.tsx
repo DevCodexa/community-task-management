@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Save, EyeOff } from 'lucide-react'
+import { Save } from 'lucide-react'
+import { SortableMenuSettings } from '../components/layout/SortableMenuSettings'
 
 import {
   MenuItem,
@@ -34,6 +35,7 @@ function SettingsWorkspace(){
   const [dashboardTitle, setDashboardTitle] = useState('')
   const [dashboardSubtitle, setDashboardSubtitle] = useState('')
 
+  const [menuOrder,setMenuOrder]=useState<string[]|undefined>(undefined)
   const [menuBusy,setMenuBusy]=useState(false)
   const reloadMenuItems = async () => {
     const items = await getMenuItems()
@@ -51,6 +53,7 @@ function SettingsWorkspace(){
         setDashboardTitle(s.dashboard_title || '')
         setDashboardSubtitle(s.dashboard_subtitle || '')
         setMenuItemsState(items)
+        setMenuOrder(s.menu_order)
         setLoaded(true)
       } catch {
         setSaveError(true);setSaveMessage('Ayarlar yüklenemedi. Sayfayı yenileyin.')
@@ -164,67 +167,13 @@ function SettingsWorkspace(){
         </div>
       </div>
 
-      {/* Menu section */}
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="text-sm font-semibold text-silver-100">Menü Öğeleri</h2>
-        </div>
-
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wider text-silver-600">
-                <th className="py-2">Label</th>
-                <th className="py-2">Path</th>
-                <th className="py-2">Icon</th>
-                <th className="py-2">Aktif</th>
-                <th className="py-2 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resolvedMenus(menuItems).map((item) => (
-                <tr key={item.path} className="border-t border-[var(--border-color)]">
-                  <td className="py-3">
-                    <span className="text-silver-100">{item.label}</span>
-                  </td>
-                  <td className="py-3 text-silver-400">{item.path}</td>
-                  <td className="py-3 text-silver-400">{String(item.icon_key)}</td>
-                  <td className="py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium border ${
-                        item.is_active
-                          ? 'bg-emerald-400/10 border-emerald-400/30 text-emerald-200'
-                          : 'bg-wood-400/10 border-wood-400/30 text-silver-300'
-                      }`}
-                    >
-                      {item.is_active ? 'Aktif' : 'Pasif'}
-                    </span>
-                  </td>
-                  <td className="py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-
-                      <button
-                        disabled={menuBusy||!loaded||item.path==='/topluluk-ayarlar'}
-                        onClick={() => void handleToggleActive(item, !item.is_active)}
-                        className="rounded-xl border border-white/[0.10] bg-coal-800/30 px-3 py-1.5 text-xs font-medium text-silver-100 hover:bg-coal-800/50"
-                      >
-                        {item.path==='/topluluk-ayarlar'?'Her zaman aktif':item.is_active ? (
-                          <>
-                            <EyeOff className="inline h-3.5 w-3.5 mr-2" />
-                            Pasife çek
-                          </>
-                        ) : (
-                          <>Aktif et</>
-                        )}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <SortableMenuSettings items={resolvedMenus(menuItems,menuOrder)} persistentOrderAvailable={Array.isArray(menuOrder)} busy={menuBusy||!loaded} onToggle={handleToggleActive} onSaveOrder={async paths=>{
+        if(menuBusy||!loaded||!Array.isArray(menuOrder))return false
+        setMenuBusy(true);setSaveMessage('');setSaveError(false)
+        try{const saved=await upsertCommunitySettings({menu_order:paths});setMenuOrder(saved.menu_order);setSaveMessage('Menü sırası kaydedildi.');return true}
+        catch{setSaveError(true);setSaveMessage('Menü sırası kaydedilemedi.');return false}
+        finally{setMenuBusy(false)}
+      }}/>
     </div>
   )
 }

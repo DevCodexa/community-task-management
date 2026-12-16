@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
   const { settings, menuItems } = useCommunityRealtimeSettings();
   const {profile}=useUserProfile();
-  const menuItemsStatic=resolvedMenus(menuItems).filter(item=>item.is_active&&(item.path!=='/topluluk-ayarlar'||profile?.system_role==='Super Admin'));
+  const menuItemsStatic=resolvedMenus(menuItems,settings.menu_order).filter(item=>item.is_active&&(item.path!=='/topluluk-ayarlar'||profile?.system_role==='Super Admin'));
 
 
   return (
