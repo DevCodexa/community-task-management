@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, ExternalLink, Eye, LayoutGrid, List, Pencil, Plus, Search, Trash2, User } from 'lucide-react';
 
+import { useUserProfile } from '../context/UserProfileContext';
 import { useNavigate } from 'react-router-dom';
 import { getDepartments, deleteDepartment, OrgDepartment } from '../lib/supabaseOrgHierarchy';
 import { OrgDepartmentCard } from '../components/org/OrgDepartmentCard';
@@ -9,6 +10,8 @@ import { DepartmentDetailModal } from '../components/org/DepartmentDetailModal';
 
 export const DepartmentsPage: React.FC = () => {
   const navigate = useNavigate();
+  const {profile}=useUserProfile();
+  const canManage=['Admin','Super Admin'].includes(profile?.system_role??'');
 
   const [departments, setDepartments] = useState<OrgDepartment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,6 +81,7 @@ export const DepartmentsPage: React.FC = () => {
   };
 
   const openEdit = (department: OrgDepartment) => {
+    if(!canManage)return;
     setSelectedDepartment(department);
     setIsEditOpen(true);
   };
@@ -93,6 +97,7 @@ export const DepartmentsPage: React.FC = () => {
   };
 
   const handleDeleteDepartment = async (department: OrgDepartment) => {
+    if(!canManage)return;
     const confirmed = window.confirm(`"${department.name}" bölümünü kalıcı olarak silmek istediğinize emin misiniz? Bağlı alanlar, projeler ve üye atamaları da silinir.`);
     if (!confirmed) return;
 
@@ -146,13 +151,13 @@ export const DepartmentsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
+          {canManage&&(<button
             onClick={() => setIsModalOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-ice-500/20 to-ice-500/10 border border-ice-500/20 px-5 py-3 text-sm font-semibold text-ice-300 hover:bg-gradient-to-r from-ice-500/25 to-ice-500/15 hover:border-ice-500/30 transition-all shadow-[0_0_40px_rgba(116,192,252,0.08)]"
           >
             <Plus className="h-4 w-4" />
             Yeni Bölüm
-          </button>
+          </button>)}
 
           <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
             <button
@@ -308,7 +313,7 @@ export const DepartmentsPage: React.FC = () => {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
-                          <button
+                          {canManage&&(<button
                             type="button"
                             className="p-2 rounded-lg text-blue-500 transition-transform duration-200 hover:scale-110 hover:text-blue-400 hover:bg-white/10"
                             onClick={(e) => {
@@ -319,8 +324,8 @@ export const DepartmentsPage: React.FC = () => {
                             aria-label="Bölümü Düzenle"
                           >
                             <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
+                          </button>)}
+                          {canManage&&(<button
                             type="button"
                             className="p-2 rounded-lg text-red-500 transition-transform duration-200 hover:scale-110 hover:text-red-400 hover:bg-white/10"
                             onClick={(e) => {
@@ -331,7 +336,7 @@ export const DepartmentsPage: React.FC = () => {
                             aria-label="Bölümü Sil"
                           >
                             <Trash2 className="h-4 w-4" />
-                          </button>
+                          </button>)}
                           <button
                             type="button"
                             className="p-2 rounded-lg text-silver-300 transition-transform duration-200 hover:scale-110 hover:text-silver-100 hover:bg-white/10"
@@ -389,8 +394,8 @@ export const DepartmentsPage: React.FC = () => {
                   department={dept}
                   onClick={() => navigate(`/organizasyon/bolum/${dept.id}/alanlar`)}
                   onView={() => openDetail(dept)}
-                  onEdit={() => openEdit(dept)}
-                  onDelete={() => handleDeleteDepartment(dept)}
+                  onEdit={canManage?()=>openEdit(dept):undefined}
+                  onDelete={canManage?()=>handleDeleteDepartment(dept):undefined}
                 />
               ))}
             </div>
@@ -401,7 +406,7 @@ export const DepartmentsPage: React.FC = () => {
 
       {/* Modal */}
       <DepartmentModal
-        isOpen={isModalOpen}
+        isOpen={canManage&&isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={() => {
           setIsModalOpen(false);
@@ -410,7 +415,7 @@ export const DepartmentsPage: React.FC = () => {
       />
 
       <DepartmentModal
-        isOpen={isEditOpen}
+        isOpen={canManage&&isEditOpen}
         onClose={closeEdit}
         onSuccess={() => {
           closeEdit();
