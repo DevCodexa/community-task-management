@@ -1,22 +1,10 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, Link } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Users,
-  Link2,
-  Settings,
-  ChevronRight,
-  ChevronLeft,
-  ExternalLink,
-  Mic,
-  Cake,
-  Calendar,
-  Puzzle,
-  Megaphone,
-
-} from 'lucide-react';
 import { useCommunityRealtimeSettings } from '../../hooks/useCommunityRealtimeSettings';
+import { resolvedMenus } from '../../lib/communityMenuCatalog';
+import { useUserProfile } from '../../context/UserProfileContext';
 
 interface SidebarProps {
 
@@ -24,22 +12,7 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-const menuItemsStatic = [
 
-
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'Üye Yönetimi', path: '/uyeler', icon: Users },
-  { label: 'Görev Zinciri', path: '/gorev-zinciri', icon: Link2 },
-  { label: 'Linkler', path: '/linkler', icon: ExternalLink },
-  { label: 'Konuşmacılar', path: '/konusmacilar', icon: Mic },
-  { label: 'Etkinlikler', path: '/etkinlikler', icon: Calendar },
-  { label: 'Doğum Günleri', path: '/dogum-gunleri', icon: Cake },
-  { label: 'Bölümler', path: '/organizasyon/bolumler', icon: Puzzle },
-
-  { label: 'Çalışmalar', path: '/calismalar', icon: Users },
-  { label: 'Duyurular', path: '/duyurular', icon: Megaphone },
-  { label: 'Topluluk Ayarları', path: '/topluluk-ayarlar', icon: Settings },
-];
 
 
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
@@ -58,7 +31,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     });
   }, []);
 
-  const { settings } = useCommunityRealtimeSettings();
+  const { settings, menuItems } = useCommunityRealtimeSettings();
+  const {profile}=useUserProfile();
+  const menuItemsStatic=resolvedMenus(menuItems).filter(item=>item.is_active&&(item.path!=='/topluluk-ayarlar'||profile?.system_role==='Super Admin'));
 
 
   return (
@@ -145,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* ── Navigation ────────────────────────────────── */}
       <nav ref={navRef} className="relative z-10 flex flex-1 flex-col px-2.5 space-y-1 overflow-visible">
-        {menuItemsStatic.map((item: any) => {
+        {menuItemsStatic.map((item) => {
 
 
           const isActive = location.pathname === item.path;

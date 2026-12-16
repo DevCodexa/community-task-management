@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
   CommunitySettings,
   defaultCommunitySettings,
   MenuItem,
-  getActiveMenuItems,
+  getMenuItems,
   getCommunitySettings,
 } from '../lib/supabaseCommunitySettings'
 
@@ -19,9 +19,7 @@ export const useCommunityRealtimeSettings = () => {
     menuItems: [],
   })
 
-  const channelName = useMemo(() => {
-    return `community-settings-realtime`
-  }, [])
+  const channelName = `community-settings-${useId()}`
 
   useEffect(() => {
     let mounted = true
@@ -29,14 +27,17 @@ export const useCommunityRealtimeSettings = () => {
     const loadInitial = async () => {
       const [settings, menuItems] = await Promise.all([
         getCommunitySettings(),
-        getActiveMenuItems(),
+        getMenuItems(),
       ])
 
       if (!mounted) return
       setState({ settings, menuItems })
     }
 
-    loadInitial().catch((e) => console.error('Realtime initial load failed', e))
+    const refresh=()=>{void loadInitial().catch(()=>{/* preserve last known settings */})};
+    refresh();
+    window.addEventListener('community-settings-changed',refresh);
+    window.addEventListener('focus',refresh);
 
     // Eğer environment tarafında realtime/websocket kurulumu api-key sorunu yüzünden patlıyorsa,
     // initial load çalışmaya devam etsin diye subscribe’ı non-fatal yapıyoruz.
@@ -61,11 +62,11 @@ export const useCommunityRealtimeSettings = () => {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'menu_items' },
           async () => {
-            const menuItems = await getActiveMenuItems().catch((e) => {
+            const menuItems = await getMenuItems().catch((e) => {
               console.error('Failed to reload menu_items', e)
-              return [] as MenuItem[]
+              return null
             })
-            if (!mounted) return
+            if (!mounted || !menuItems) return
             setState((prev) => ({ ...prev, menuItems }))
           }
         )
@@ -76,6 +77,8 @@ export const useCommunityRealtimeSettings = () => {
 
     return () => {
       mounted = false
+      window.removeEventListener('community-settings-changed',refresh)
+      window.removeEventListener('focus',refresh)
       if (!channel) return
       try {
         supabase.removeChannel(channel)
