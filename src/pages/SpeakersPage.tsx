@@ -7,6 +7,7 @@ import {
   Trash2,
   AlertTriangle,
 } from 'lucide-react';
+import { useUserProfile } from '../context/UserProfileContext';
 import { SpeakerTable } from '../components/speakers/SpeakerTable';
 import { SpeakerModal } from '../components/speakers/SpeakerModal';
 import { SpeakerDetailModal } from '../components/speakers/SpeakerDetailModal';
@@ -17,6 +18,9 @@ import {
 } from '../lib/supabaseSpeakers';
 
 export const SpeakersPage: React.FC = () => {
+  const {user,profile,isLoading}=useUserProfile();
+  const canAdd=!!user&&!!profile?.id&&profile.is_active!==false&&!isLoading;
+  const canManage=canAdd&&['Admin','Super Admin'].includes(profile?.system_role??'');
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -82,11 +86,13 @@ export const SpeakersPage: React.FC = () => {
   }, [speakers, searchQuery, activeFilter]);
 
   const handleEdit = (speaker: Speaker) => {
+    if(!canManage)return;
     setEditingSpeaker(speaker);
     setIsFormOpen(true);
   };
 
   const handleAdd = () => {
+    if(!canAdd)return;
     setEditingSpeaker(null);
     setIsFormOpen(true);
   };
@@ -106,6 +112,7 @@ export const SpeakersPage: React.FC = () => {
   };
 
   const promptDelete = (id: string) => {
+    if(!canManage)return;
     const speaker = speakers.find(s => s.id === id);
     if (speaker) {
       setSuccess(null);
@@ -115,7 +122,7 @@ export const SpeakersPage: React.FC = () => {
   };
 
   const confirmDelete = async () => {
-    if (!deleteConfirm.speaker || deleteInFlight.current) return;
+    if (!canManage || !deleteConfirm.speaker || deleteInFlight.current) return;
     deleteInFlight.current = true;
     setDeleting(true);
     setDeleteError(null);
@@ -155,13 +162,13 @@ export const SpeakersPage: React.FC = () => {
             Topluluk konuşmacılarını görüntüleyin, düzenleyin ve yönetin
           </p>
         </div>
-        <button
+        {canAdd&&(<button
           onClick={handleAdd}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 hover:text-amber-300 transition-all shrink-0"
         >
           <UserPlus className="h-4 w-4" />
           Yeni Konuşmacı
-        </button>
+        </button>)}
       </div>
 
       {/* Filter Tabs */}
@@ -231,8 +238,8 @@ export const SpeakersPage: React.FC = () => {
         ) : (
           <SpeakerTable
             speakers={filteredSpeakers}
-            onEdit={handleEdit}
-            onDelete={promptDelete}
+            onEdit={canManage?handleEdit:undefined}
+            onDelete={canManage?promptDelete:undefined}
             onDetail={handleDetail}
           />
         )}
@@ -240,14 +247,16 @@ export const SpeakersPage: React.FC = () => {
 
       {/* Create / Edit Modal */}
       <SpeakerModal
-        isOpen={isFormOpen}
+        isOpen={canAdd&&isFormOpen&&(!editingSpeaker||canManage)}
+        contributorId={profile?.id??null}
+        canManage={canManage}
         onClose={() => setIsFormOpen(false)}
         speaker={editingSpeaker}
         onSuccess={handleFormSuccess}
       />
 
       {/* Delete Confirmation Dialog */}
-      {deleteConfirm.open && deleteConfirm.speaker && (
+      {canManage && deleteConfirm.open && deleteConfirm.speaker && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/70 backdrop-blur-xl"
