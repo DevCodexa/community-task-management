@@ -76,6 +76,7 @@ export const upsertCommunitySettings = async (
   const {data,error}=await query.select('*').single()
 
   if (error) throw error
+  window.dispatchEvent(new Event('community-settings-changed'))
   return brandSettings(data as CommunitySettings)
 }
 
@@ -136,6 +137,16 @@ export const setMenuItemActive = async (id: string, is_active: boolean): Promise
 
   if (error) throw error
   return data as MenuItem
+}
+
+export const setBuiltInMenuActive = async (item: {label:string;path:string;icon_key:string},is_active:boolean):Promise<void> => {
+  if(item.path==='/topluluk-ayarlar')throw Error('Ayarlar menüsü kapatılamaz.')
+  const existing=await supabase.from('menu_items').select('id').eq('path',item.path)
+  if(existing.error)throw existing.error
+  const query=existing.data?.length?supabase.from('menu_items').update({is_active}).eq('path',item.path):supabase.from('menu_items').insert({label:item.label,path:item.path,icon_key:item.icon_key,is_active})
+  const result=await query.select('id')
+  if(result.error||!result.data?.length)throw result.error??Error('Menü güncellenemedi.')
+  window.dispatchEvent(new Event('community-settings-changed'))
 }
 
 export const createMenuItem = async (item: {
