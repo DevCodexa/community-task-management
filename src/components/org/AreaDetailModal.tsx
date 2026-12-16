@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { X } from 'lucide-react';
 import { OrgArea } from '../../lib/supabaseOrgHierarchy';
@@ -52,7 +53,7 @@ export const AreaDetailModal: React.FC<AreaDetailModalProps> = ({
               <div className="flex items-center gap-4">
                 <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/[0.05] border border-white/10 overflow-hidden">
                   {leader?.avatar ? (
-                    <img
+                    <StoredPhoto
                       src={leader.avatar}
                       alt={leader.name}
                       className="h-full w-full object-cover"
@@ -100,7 +101,7 @@ export const AreaDetailModal: React.FC<AreaDetailModalProps> = ({
                   <div key={member.id} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-coal-900/70 p-4">
                     <div className="h-12 w-12 rounded-full bg-white/[0.05] border border-white/10 overflow-hidden flex items-center justify-center text-xs font-semibold text-silver-100">
                       {member.user?.avatar ? (
-                        <img
+                        <StoredPhoto
                           src={member.user.avatar}
                           alt={member.user.name}
                           className="h-full w-full object-cover"

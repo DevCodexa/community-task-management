@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Cake, Gift } from 'lucide-react';
 import { FullMember } from '../../types/member';
@@ -49,7 +50,7 @@ export const BirthdayCard: React.FC<BirthdayCardProps> = ({ member, isToday = fa
         {/* Avatar */}
         <div className="relative shrink-0">
           {member.avatar ? (
-            <img 
+            <StoredPhoto 
               src={member.avatar} 
               alt={member.name}
               className="h-16 w-16 rounded-full object-cover border-2 border-white/10"
