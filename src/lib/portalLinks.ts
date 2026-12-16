@@ -2,7 +2,7 @@ import { memberPortalUrl } from './memberPortalUrl';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function safePortalReturn(input: unknown): string {
   if(typeof input !== 'string' || input.length>300 || /[\\\x00-\x20\x7f]/.test(input)) return '/';
-  if(input==='/' || input==='/?section=tickets') return input;
+  if(input==='/' || input==='/?section=tickets' || input==='/?section=notes') return input;
   if(/^\/register\/[a-z0-9][a-z0-9-]{2,79}$/.test(input)) return input;
   const match = /^\/\?(task|ticket)=([^&]+)$/.exec(input);
   return match && uuid.test(match[2]) ? '/?'+match[1]+'='+match[2] : '/';
