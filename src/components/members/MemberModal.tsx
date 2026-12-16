@@ -92,15 +92,13 @@ export const MemberModal: React.FC<MemberModalProps> = ({
     setError(null);
 
     try {
-      const payload = {
-        ...formData,
-        avatar: formData.avatar?.trim() || '',
-      };
+      const { avatar: _avatar, ...payload } = formData;
+      void _avatar;
 
       if (isEditing && member) {
         await updateMember(member.id, payload);
       } else {
-        await createMember(payload);
+        await createMember({ ...payload, avatar: '' });
       }
       onSuccess();
       onClose();
@@ -198,7 +196,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
 
           )}
 
-          <MemberFormFields formData={formData} onChange={handleChange} onAvatarChange={avatar=>setFormData(prev=>({...prev,avatar}))} />
+          <MemberFormFields formData={formData} onChange={handleChange} isEditing={isEditing} />
 
         {/* Footer Actions */}
         <div className="flex items-center justify-center sm:justify-end gap-3 px-6 pb-6 pt-2">

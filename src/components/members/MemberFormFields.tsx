@@ -8,7 +8,6 @@ import {
   Award,
   Calendar,
   FileText,
-  ImageIcon,
 } from 'lucide-react';
 import { MemberFormData } from '../../types/member';
 
@@ -30,7 +29,7 @@ const months = [
 
 interface MemberFormFieldsProps {
   formData: MemberFormData;
-  onAvatarChange: (value: string) => void;
+  isEditing?: boolean;
   onChange: (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -41,11 +40,10 @@ interface MemberFormFieldsProps {
 export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
   formData,
   onChange,
-  onAvatarChange,
+  isEditing = false,
 }) => {
-  const avatarPreview = formData.avatar?.trim() || '';
-  const presets = [['cat','Kedi'],['robot','Robot'],['fox','Tilki'],['owl','Baykuş'],['frog','Kurbağa'],['bear','Ayı']] as const;
-  const isPreset = presets.some(([id])=>avatarPreview===`/avatars/${id}.svg`);
+  const avatarPreview = isEditing ? formData.avatar?.trim() || '' : '';
+  const initials = formData.name.trim().split(/\s+/).filter(Boolean).map(part=>part[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR') || '?';
 
   const inputBase =
     'w-full pl-9 pr-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 text-sm placeholder:text-silver-700 focus:outline-none focus:border-ice-500/50 focus:ring-1 focus:ring-ice-500/20 transition-all';
@@ -54,32 +52,14 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
 
   return (
     <div className="space-y-6 px-2">
-      {/* Avatar Preview & URL Input */}
+      {/* Read-only avatar preview; members manage their own photo. */}
       <div className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
-
-          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-700 text-silver-100">
-            {formData.name?.slice(0,1).toLocaleUpperCase('tr-TR')||'?'}
-            {avatarPreview && <img key={avatarPreview} src={avatarPreview} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
-          </div>
-
-          <div className="flex-1 min-w-0">
-          <label className={labelBase}>Profil Fotoğrafı URL</label>
-          <div className="relative">
-            <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
-
-            <input
-              type="url"
-              name="avatar"
-              value={isPreset ? '' : formData.avatar || ''}
-              onChange={onChange}
-              className={inputBase}
-              placeholder="https://... (isteğe bağlı)"
-            />
-          </div>
+        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-700 text-silver-100" aria-label="Profil önizlemesi">
+          {initials}
+          {avatarPreview && <img key={avatarPreview} src={avatarPreview} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
         </div>
+        <p className="text-xs text-silver-400">Üye, fotoğrafını kendi profilinden düzenleyebilir.</p>
       </div>
-
-      <fieldset className="space-y-2"><legend className={labelBase}>Hazır avatar seç</legend><div className="flex flex-wrap gap-2">{presets.map(([id,label])=>{const value=`/avatars/${id}.svg`;return <button key={id} type="button" aria-pressed={avatarPreview===value} onClick={()=>onAvatarChange(value)} title={label} className={`rounded-lg border p-1 ${avatarPreview===value?'border-ice-500 ring-2 ring-ice-500/40':'border-white/10'}`}><img src={value} alt={label} className="h-9 w-9 rounded-full"/></button>})}<button type="button" className="text-xs text-silver-400 underline" onClick={()=>onAvatarChange('')}>Baş harf kullan</button></div></fieldset>
 
       {/* Ad Soyad & Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
