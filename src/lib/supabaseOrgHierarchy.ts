@@ -372,7 +372,7 @@ export const createArea = async (payload: {
   department_id: string;
   name: string;
   description?: string | null;
-  area_leader_id: string;
+  area_leader_id: string | null;
 }): Promise<OrgArea> => {
   const { data, error } = await supabase
     .from('org_areas')
@@ -403,7 +403,7 @@ export const updateArea = async (payload: {
   area_id: string;
   name: string;
   description?: string | null;
-  area_leader_id: string;
+  area_leader_id: string | null;
 }): Promise<OrgArea> => {
   const { data, error } = await supabase
     .from('org_areas')
