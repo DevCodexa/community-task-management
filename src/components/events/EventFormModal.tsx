@@ -31,7 +31,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     start_date: '',
     end_date: '',
     drive_link: '',
-    location: ''
+    location: '',
+    registration_capacity: null,
+    registration_open: true
   });
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedSpeakers, setSelectedSpeakers] = useState<string[]>([]);
@@ -82,7 +84,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           start_date: deadlineToInput(current.start_date),
           end_date: deadlineToInput(current.end_date),
           drive_link: current.drive_link ?? '',
-          location: current.location ?? ''
+          location: current.location ?? '',
+          registration_capacity: current.registration_capacity??null,
+          registration_open: current.registration_open??false
         });
       } else {
         setSelectedStaff([]);
@@ -94,7 +98,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           start_date: '',
           end_date: '',
           drive_link: '',
-          location: ''
+          location: '',
+    registration_capacity: null,
+    registration_open: true
         });
       }
       setLoaded(true);
@@ -149,6 +155,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       return;
     }
 
+    if(formData.registration_capacity!=null&&(!Number.isInteger(formData.registration_capacity)||formData.registration_capacity<1||formData.registration_capacity>100000)){setError('Kontenjan 1–100000 arasında tam sayı olmalı veya boş bırakılmalı.');return;}
     if (dateError || loading || !loaded || submitLock.current) return;
     submitLock.current=true;
 
@@ -341,6 +348,14 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </div>
           </div>
 
+          <fieldset className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 p-4 sm:grid-cols-2">
+            <legend className="px-2 text-sm font-semibold text-silver-300">Kayıt ayarları</legend>
+            <label className="text-sm text-silver-300">Kontenjan (boşsa sınırsız)
+              <input type="number" min={1} max={100000} step={1} value={formData.registration_capacity??''} onChange={e=>setFormData({...formData,registration_capacity:e.target.value===''?null:Number(e.target.value)})} className="mt-2 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-silver-300"><input type="checkbox" checked={formData.registration_open??true} onChange={e=>setFormData({...formData,registration_open:e.target.checked})}/>Kayıt açık</label>
+            <p className="text-xs text-silver-500 sm:col-span-2">Kayıt etkinlik bitişinde kapanır. Herkese açık yayın ve gizlilik onayı ayrıca doğrulanmalıdır.</p>
+          </fieldset>
           {/* Staff MultiSelectInput */}
           <MultiSelectInput
             label="Görevliler"
