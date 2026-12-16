@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import {
   User,
@@ -56,7 +57,7 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
       <div className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
         <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-700 text-silver-100" aria-label="Profil önizlemesi">
           {initials}
-          {avatarPreview && <img key={avatarPreview} src={avatarPreview} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
+          {avatarPreview && <StoredPhoto key={avatarPreview} src={avatarPreview} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
         </div>
         <p className="text-xs text-silver-400">Üye, fotoğrafını kendi profilinden düzenleyebilir.</p>
       </div>

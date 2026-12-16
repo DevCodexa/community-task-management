@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Pencil, Trash2, Eye, UserX } from 'lucide-react';
 import { FullMember } from '../../types/member';
@@ -75,7 +76,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
               <td className="py-5 pl-4">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <img
+                    <StoredPhoto
                       src={member.avatar}
                       alt={member.name}
                       className="h-11 w-11 rounded-full object-cover ring-2 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all"

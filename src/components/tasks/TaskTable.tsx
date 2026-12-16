@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import { TaskKindBadge } from './TaskKindBadge';
 import { TaskPriorityBadge } from './TaskPriorityBadge';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -169,7 +170,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                           {/*<div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center">
                             <User className="w-3 h-3 text-white" />
                           </div>*/}
-                          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-xs text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'?'}{task.members?.avatar&&<img key={task.members.avatar} src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>
+                          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-xs text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'?'}{task.members?.avatar&&<StoredPhoto key={task.members.avatar} src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>
                           <span className="text-silver-400">{task.members?.name} Atandı</span>
                         </div>
                       ) : (
