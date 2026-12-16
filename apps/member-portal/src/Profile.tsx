@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { client } from './client';
 import { Dashboard } from './Dashboard';
 import { Notes } from './Notes';
 import type { PortalProfile } from './types';
 
 // Mounted with key=Auth user ID, so account switches discard all prior data.
-export function Profile({onMemberName}:{onMemberName?:(name:string|null)=>void}={}) {
+export function Profile({onMemberName,section='tasks',navigation}:{onMemberName?:(name:string|null)=>void;section?:'tasks'|'notes';navigation?:ReactNode}={}) {
   const [data, setData] = useState<PortalProfile | null>(null);
   const [state, setState] = useState<'loading' | 'error' | 'unregistered' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
@@ -33,11 +33,11 @@ export function Profile({onMemberName}:{onMemberName?:(name:string|null)=>void}=
     }, () => { if (active){setRefreshing(false);if(hasData.current){setRefreshError(true);return;}setData(null);setState('error');} });
     return () => { active = false; };
   }, [retry]);
-  if (state === 'loading') return <p role="status">Bilgileriniz yükleniyor…</p>;
-  if (state === 'unregistered') return <section className="card"><h1>Topluluk çalışma alanı</h1><p>Bu bölüm topluluk içi görev alan üyeler içindir. Etkinlik kayıtlarınız katılımcı bölümündedir.</p></section>;
-  if (state === 'error' || !data) return <section className="card" role="alert">
+  if (state === 'loading') return <>{navigation}<p role="status">Bilgileriniz yükleniyor…</p></>;
+  if (state === 'unregistered') return <>{navigation}<section className="card"><h1>Topluluk çalışma alanı</h1><p>Bu bölüm topluluk içi görev alan üyeler içindir. Etkinlik kayıtlarınız katılımcı bölümündedir.</p></section></>;
+  if (state === 'error' || !data) return <>{navigation}<section className="card" role="alert">
     <h1>Bilgileriniz yüklenemedi</h1><p>Tekrar deneyin. Sorun sürerse topluluk yöneticinize bildirin.</p>
     <button onClick={() => setRetry((count) => count + 1)}>Tekrar dene</button>
-  </section>;
-  return <>{refreshError&&<p role="alert">Bilgiler yenilenemedi. <button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></p>}{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<div className="note-actions" aria-label="Kişisel panel işlemleri" style={{justifyContent:'flex-start',marginBottom:12}}><Notes key={data.member.id} ownerId={data.member.id}/></div><Dashboard data={data} onRefresh={() => setRetry((count) => count + 1)} /></>;
+  </section></>;
+  return <>{refreshError&&<p role="alert">Bilgiler yenilenemedi. <button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></p>}{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}{section==='notes'?<><div className="workspace-navigation"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p>{navigation}</div><Notes key={data.member.id} ownerId={data.member.id} inline/></>:<Dashboard data={data} navigation={navigation} onRefresh={() => setRetry((count) => count + 1)} />}</>;
 }
