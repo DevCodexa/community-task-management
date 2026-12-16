@@ -195,6 +195,13 @@ export const getAllEvents = async (): Promise<FullEvent[]> => {
 // 4. CREATE / UPDATE / DELETE
 // -----------------------------------------------------------
 
+// Detect the additive schema explicitly; only a missing column permits legacy writes.
+export const eventRegistrationSettingsAvailable=async():Promise<boolean>=>{
+ const {error}=await supabase.from('events').select('registration_capacity,registration_open').limit(1);
+ if(!error)return true;
+ if(['42703','PGRST204'].includes(error.code??''))return false;
+ throwError(error);return false;
+};
 export const createEvent = async (eventData: EventFormData): Promise<FullEvent> => {
   const validation = validateEventData(eventData);
   if (!validation.valid) {
@@ -210,8 +217,7 @@ export const createEvent = async (eventData: EventFormData): Promise<FullEvent> 
     end_date: eventData.end_date,
     drive_link: eventData.drive_link || '',
     location: eventData.location || '',
-    registration_capacity: eventData.registration_capacity,
-    registration_open: eventData.registration_open
+    ...(eventData.registration_open!==undefined?{registration_capacity:eventData.registration_capacity,registration_open:eventData.registration_open}:{})
   };
 
   const { data, error } = await supabase.from('events').insert([normalizedData]).select().single();
@@ -242,8 +248,7 @@ export const updateEvent = async (id: string, updateData: EventUpdateData): Prom
     end_date: updateData.end_date,
     drive_link: updateData.drive_link !== undefined ? updateData.drive_link || '' : undefined,
     location: updateData.location !== undefined ? updateData.location || '' : undefined,
-    registration_capacity: updateData.registration_capacity,
-    registration_open: updateData.registration_open
+    ...(updateData.registration_open!==undefined?{registration_capacity:updateData.registration_capacity,registration_open:updateData.registration_open}:{})
   };
 
   // Filter undefined values
