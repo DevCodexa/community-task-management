@@ -16,6 +16,9 @@ test('wrong signed-in account cannot view or consume a task mail token',async()=
   await asUser(db,'outsider');assert.equal(await read(),null);
   await asUser(db,'a');assert.equal((await read()).task_id,ids.a);assert.equal(await read(),null);
   await db.exec('RESET ROLE');await issue();
+  await db.query("UPDATE private.task_mail_links SET expires_at=now()-interval '1 second' WHERE token_hash=$1",[hash]);
+  await asUser(db,'a');assert.equal(await read(),null);
+  await db.exec('RESET ROLE');await db.query('DELETE FROM private.task_mail_links WHERE token_hash=$1',[hash]);await issue();
   await db.query("SELECT set_config('test.uid','',false)");await db.exec('SET ROLE anon');
   const anonymous=await read();assert.equal(anonymous.title,'a task');assert.equal(anonymous.task_id,undefined);assert.equal(await read(),null);
  }finally{await db.close()}
