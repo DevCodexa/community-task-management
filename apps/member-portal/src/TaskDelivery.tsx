@@ -22,7 +22,7 @@ function TaskDeliveryForm({task,onRefresh,onCompleted}:{task:PortalTask;onRefres
   if(inFlight.current||submitted)return;
   const value=link.trim();
   if(value&&!safeResourceUrl(value)){
-   setError('Geçerli bir HTTPS görev URL'si girin.');return;
+   setError("Geçerli bir HTTPS görev URL'si girin.");return;
   }
   inFlight.current=true;setBusy(true);setError('');setNotice('');
   try{
