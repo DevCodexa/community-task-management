@@ -68,3 +68,11 @@ test('ticket workspace is an exact allowlisted authentication return',()=>{
  assert.equal(links.safePortalReturn('/?section=tickets&next=https://evil.test'),'/');
  assert.equal(new URL(links.portalAuthRedirect('https://portal.example.com','/?section=tickets')).searchParams.get('next'),'/?section=tickets');
 });
+
+test('verified production portal never requests localhost and old alias routes safely to canonical portal',()=>{
+ const origin=links.TTC_PORTAL_ORIGIN;
+ for(const bad of [null,'http://localhost:3000','https://other.example.com']){const entry=links.portalLoginDestination(bad,origin,'/?task='+id,false);assert.equal(new URL(entry.redirect).origin,origin);assert.equal(new URL(entry.redirect).searchParams.get('next'),'/?task='+id);}
+ assert.deepEqual(links.portalLoginDestination(null,'https://orion-community-member-portal.vercel.app','/?task='+id,false),{redirect:null,canonical:origin+'/?task='+id});
+ assert.equal(links.portalLoginDestination(null,'https://orion-community-member-portal.vercel.app','//evil.test',false).canonical,origin+'/');
+ assert.equal(links.portalLoginDestination('http://localhost:3000','https://untrusted.example.com','/',false).redirect,null);
+});

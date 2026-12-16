@@ -11,6 +11,17 @@ export function portalAuthRedirect(origin: unknown, next: unknown, development=f
   const base=memberPortalUrl(origin,development);
   return base ? base+'auth/confirm?next='+encodeURIComponent(safePortalReturn(next)) : null;
 }
+// The production aliases are explicitly verified in the TTC Vercel project.
+// Never trust arbitrary request origins or move credentials between origins.
+export const TTC_PORTAL_ORIGIN='https://ttc-task-portal.vercel.app';
+const LEGACY_PORTAL_ORIGIN='https://orion-community-member-portal.vercel.app';
+export function portalLoginDestination(config:unknown,currentOrigin:string,next:unknown,development=false):{redirect:string|null;canonical:string|null}{
+ const destination=safePortalReturn(next);
+ if(!development&&currentOrigin===LEGACY_PORTAL_ORIGIN)return {redirect:null,canonical:TTC_PORTAL_ORIGIN+destination};
+ const configured=portalAuthRedirect(config,destination,development);
+ if(!development&&currentOrigin===TTC_PORTAL_ORIGIN)return {redirect:portalAuthRedirect(TTC_PORTAL_ORIGIN,destination),canonical:null};
+ return {redirect:configured&&new URL(configured).origin===currentOrigin?configured:null,canonical:null};
+}
 export type PortalMessage = 'internal_welcome' | 'task_assigned' | 'task_reminder' | 'attendee_confirmation';
 export function portalMessageLink(origin:unknown, kind:PortalMessage, reference:string, development=false):string|null {
   const base=memberPortalUrl(origin,development);
