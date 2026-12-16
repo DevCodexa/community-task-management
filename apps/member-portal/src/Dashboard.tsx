@@ -7,11 +7,13 @@ import { TaskDelivery } from './TaskDelivery';
 import type {ContributorRpc} from '../../../src/components/tasks/TaskContributors';
 import {TaskComments} from '../../../src/components/tasks/TaskComments';
 import {client} from './client';
+import './deadline-alerts.css';
 const contributorRpc:ContributorRpc=(name,args)=>client.rpc(name,args);
 
 export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh: () => void }) {
   const [now, setNow] = useState(Date.now);
-  const [motion, setMotion] = useState(true);
+  const [motion, setMotion] = useState(() => {try{return localStorage.getItem('ttc.portal.warningMotion')!=='off'}catch{return true}});
+  useEffect(()=>{try{localStorage.setItem('ttc.portal.warningMotion',motion?'on':'off')}catch{/* preference storage unavailable */}},[motion]);
   const [search, setSearch] = useState('');
   const [group,setGroup]=useState<'active'|'completed'>(()=>{const q=new URLSearchParams(window.location.search);return q.get('group')==='completed'||data.tasks.some(t=>t.id===q.get('task')&&isComplete(t))?'completed':'active'});
   useEffect(() => {
@@ -52,8 +54,8 @@ export function Dashboard({ data, onRefresh }: { data: PortalProfile; onRefresh:
       </section>
       <section className="card attention-card" aria-label="Yaklaşan tarihler">
         <p className="eyebrow">ÖNCELİKLERİNİZ</p><h2>Takvim ne söylüyor?</h2>
-        <div className="attention-line tone-red"><strong>{stats.overdue}</strong><span>görevin son tarihi geçti</span></div>
-        <div className="attention-line tone-orange"><strong>{soon}</strong><span>görevin son tarihi yaklaşıyor</span></div>
+        <div className="attention-line tone-red"><svg aria-hidden="true" className={`deadline-alert-icon${stats.overdue>0?" pulsing":""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/></svg><strong>{stats.overdue}</strong><span>görevin son tarihi geçti</span></div>
+        <div className="attention-line tone-orange"><svg aria-hidden="true" className={`deadline-alert-icon${soon>0?" pulsing":""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 22 20H2L12 3Zm0 6v5m0 3v.2"/></svg><strong>{soon}</strong><span>görevin son tarihi yaklaşıyor</span></div>
         <p className="small muted">Son 3 gün sarı, son 24 saat turuncu; geciken görevler kırmızı gösterilir.</p>
         <label className="motion-control"><input type="checkbox" checked={motion} onChange={event => setMotion(event.target.checked)} />Uyarı animasyonlarını göster</label>
       </section>
