@@ -7,6 +7,7 @@ import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
 import { Tickets } from './Tickets';
 import { SharedTask } from './SharedTask';
+import { TaskNotificationBell } from './TaskNotificationBell';
 
 export function App() {
   if(window.location.pathname==='/task/view')return <SharedTask/>;
@@ -38,7 +39,7 @@ function AuthenticatedApp() {
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
     <header className="portal-header"><a className="brand" href="/">Turkish Tech Community <span>Görev Yöneticisi</span></a>
-      <span className="workspace-greeting">{greeting?.id===user.id?`Merhaba, ${greeting.name}`:"Hoş geldiniz"}</span><div className="workspace-header-actions"><label>Tema <select aria-label="Portal teması" value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Açık</option><option value="dark">Karanlık</option><option value="blueMor">Mor</option><option value="iceBlue">Buz mavisi</option></select></label><button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button></div>
+      <span className="workspace-greeting">{greeting?.id===user.id?`Merhaba, ${greeting.name}`:"Hoş geldiniz"}</span><div className="workspace-header-actions"><label>Tema <select aria-label="Portal teması" value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Açık</option><option value="dark">Karanlık</option><option value="blueMor">Mor</option><option value="iceBlue">Buz mavisi</option></select></label><TaskNotificationBell key={user.id}/><button onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button></div>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
     <main id="main" className="portal-main"><div hidden={section!=='tickets'}>{section==='tickets'&&<><div className="workspace-navigation"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p>{navigation}</div><Tickets key={'tickets:'+user.id}/></>}</div><div hidden={section==='tickets'}><Profile key={user.id} section={section==='notes'?'notes':'tasks'} navigation={navigation} onMemberName={name=>setGreeting(name?{id:user.id,name:name.trim().split(/\s+/)[0]}:null)}/></div></main>
