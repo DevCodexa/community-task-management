@@ -1,5 +1,8 @@
 import {StoredPhoto} from '../StoredPhoto';
-import React from 'react';
+import React,{useEffect,useState} from 'react';
+import {useUserProfile} from '../../context/UserProfileContext';
+import {supabase} from '../../lib/supabase';
+import {presenceLabel,type PresenceRow} from '../../lib/memberPresence';
 import { Pencil, Trash2, Eye, UserX } from 'lucide-react';
 import { FullMember } from '../../types/member';
 import { useTheme } from '../../context/ThemeContext';
@@ -28,6 +31,9 @@ export const MemberTable: React.FC<MemberTableProps> = ({
   onDetail,
 }) => {
   const { isIceBlue } = useTheme()
+  const {user,profile}=useUserProfile();const allowed=!!user&&['Admin','Super Admin'].includes(profile?.system_role??'');
+  const [presence,setPresence]=useState<{owner:string;rows:Record<string,PresenceRow>}|null>(null);
+  useEffect(()=>{if(!allowed||!user)return;let active=true;const owner=user.id;async function load(){try{const r=await supabase.rpc('member_presence_summary');if(!r.error&&Array.isArray(r.data)&&active)setPresence({owner,rows:Object.fromEntries((r.data as PresenceRow[]).map(row=>[row.member_id,row]))});else if(active)setPresence(null)}catch{if(active)setPresence(null)}}void load();const timer=setInterval(()=>{if(document.visibilityState==='visible')void load()},30000);return()=>{active=false;clearInterval(timer)}},[allowed,user?.id]);
 
   const theadClass = isIceBlue 
     ? 'border-b border-iceBlue-200 text-iceBlue-700'
@@ -67,7 +73,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
           </tr>
         </thead>
         <tbody className={isIceBlue ? '' : 'divide-y divide-white/[0.03]'}>
-          {members.map((member, index) => (
+          {members.map((member, index) => {const online=presenceLabel(presence?.owner===user?.id?presence?.rows[member.id]:undefined);return (
             <tr
               key={member.id}
               className={`transition-all duration-200 ${rowBgClass(index)}`}
@@ -81,18 +87,13 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                       alt={member.name}
                       className="h-11 w-11 rounded-full object-cover ring-2 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all"
                     />
-                    <span
-                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-coal-800 ${
-                        member.active_tasks < member.total_tasks
-                          ? 'bg-emerald-400'
-                          : 'bg-[#ff6b6b]'
-                      }`}
-                    />
+                    {allowed&&<span aria-label={online.label} title={online.title} className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-coal-800" style={{backgroundColor:online.color}}/>}
 </div>
                   <div className="min-w-0">
                     <p className={`text-sm font-bold tracking-[-0.01em] ${textPrimaryClass}`}>
                       {member.name}
                     </p>
+                    {allowed&&<p className={`mt-0.5 text-[10px] ${textMutedClass}`} title={online.title}>{online.label}</p>}
                     <p className={`text-[11px] mt-0.5 font-normal truncate ${textMutedClass}`}>
                       {member.job_title || 'Topluluk Üyesi'}
                     </p>
@@ -176,7 +177,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                 </div>
               </td>
             </tr>
-          ))}
+          )})}
         </tbody>
       </table>
 
