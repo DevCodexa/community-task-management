@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Mic } from 'lucide-react';
 import { RecentSpeaker } from '../../lib/supabaseSpeakers';
@@ -56,7 +57,7 @@ export const RecentSpeakersTable: React.FC<RecentSpeakersTableProps> = ({ speake
                 >
                   <td className="py-3.5">
                     <div className="flex items-center gap-2.5">
-                      <img
+                      <StoredPhoto
                         src={speaker.image_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(speaker.full_name)}&background=0D8ABC&color=fff`}
                         alt={speaker.full_name}
                         className="h-7 w-7 rounded-full border border-white/[0.06] object-cover"

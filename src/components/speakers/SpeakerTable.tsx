@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pencil, Trash2, Eye, UserX } from 'lucide-react';
 import { Speaker } from '../../types/speaker';
@@ -97,7 +98,7 @@ export const SpeakerTable: React.FC<SpeakerTableProps> = ({
                 <div className="flex items-center gap-4">
                   <div className="relative">
                     {speaker.image_url ? (
-                      <img
+                      <StoredPhoto
                         src={speaker.image_url}
                         alt={speaker.full_name}
                         className="h-11 w-11 rounded-full object-cover ring-2 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all"
