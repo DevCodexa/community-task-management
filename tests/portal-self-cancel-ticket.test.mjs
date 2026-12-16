@@ -10,7 +10,7 @@ test('only the ticket owner can cancel an unused external ticket and release cap
   await db.exec(await readFile(new URL('../supabase/proposals/331_self_cancel_event_ticket.sql',import.meta.url),'utf8'));
   assert.equal((await register(db)).status,'registered');
   const ticket=(await db.query('SELECT get_my_tickets() AS items')).rows[0].items[0];
-  assert.equal(ticket.can_cancel,true);
+  assert.equal(ticket.can_cancel,true);assert.ok(Object.hasOwn(ticket,'summary'));
   await asUser(db,'a');
   const cancel=async()=> (await db.query('SELECT cancel_own_event_ticket($1) AS result',[ticket.id])).rows[0].result.status;
   assert.equal(await cancel(),'invalid_ticket');
