@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { client } from './client';
-import { portalAuthRedirect, safePortalReturn } from '../../../src/lib/portalLinks';
+import { portalLoginDestination, safePortalReturn } from '../../../src/lib/portalLinks';
 export function SignIn({ registration = false }: { registration?: boolean }) {
   const [method, setMethod] = useState<'link' | 'password'>('link');
   const [notice, setNotice] = useState('');
@@ -9,6 +9,8 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const next=safePortalReturn(window.location.pathname.startsWith('/register/')?window.location.pathname:window.location.pathname+window.location.search);
+  const entry=portalLoginDestination(import.meta.env.VITE_MEMBER_PORTAL_URL,window.location.origin,next,import.meta.env.DEV);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
@@ -23,9 +25,8 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
         return;
       }
       if (method === 'link') {
-        const next = safePortalReturn(window.location.pathname.startsWith('/register/') ? window.location.pathname : window.location.pathname + window.location.search);
-        const redirect = portalAuthRedirect(import.meta.env.VITE_MEMBER_PORTAL_URL, next, import.meta.env.DEV);
-        if (!redirect || new URL(redirect).origin !== window.location.origin) { setError('Giriş bağlantısı henüz yapılandırılmamış. Şifreyle giriş yapabilir veya yöneticinize bildirebilirsiniz.'); return; }
+        const redirect=entry.redirect;
+        if (!redirect) { setError('Giriş bağlantısı henüz yapılandırılmamış. Şifreyle giriş yapabilir veya yöneticinize bildirebilirsiniz.'); return; }
         const {error: linkError} = await client.auth.signInWithOtp({email:String(values.get('email') ?? '').trim(),options:{shouldCreateUser:registration,emailRedirectTo:redirect}});
         if (linkError && (linkError.status === 429 || (linkError.status ?? 0) >= 500 || /redirect|allowlist|site.?url/i.test(linkError.message ?? ''))) setError('Giriş bağlantısı gönderilemedi. Giriş adresi yapılandırmasını kontrol edin veya daha sonra tekrar deneyin.');
         else {setCodeEmail(String(values.get('email')??'').trim());setNotice('Adresiniz uygunsa giriş e-postası gönderildi. E-postadaki kodu girin veya varsa güvenli bağlantıyı kullanın.');}
@@ -38,6 +39,7 @@ export function SignIn({ registration = false }: { registration?: boolean }) {
     } catch { setError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'); }
     finally { busy.current=false; setPending(false); }
   }
+  if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>Yeni görev paneline devam edin</h1><p>Giriş e-postaları yeni TTC portal adresinden istenir. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>Yeni üye portalını aç</a></main>;
   return <main className="portal-login">
     <p className="eyebrow">Turkish Tech Community</p><h1>Görev Yöneticisi'ne<br />hoş geldiniz.</h1>
     <p className="muted">Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.</p>
