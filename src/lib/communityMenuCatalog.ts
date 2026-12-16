@@ -13,6 +13,10 @@ export const builtInMenus=[
  {label:'Duyurular',path:'/duyurular',icon_key:'megaphone',icon:Megaphone},
  {label:'Topluluk Ayarları',path:'/topluluk-ayarlar',icon_key:'settings',icon:Settings},
 ] as const;
-export function resolvedMenus(rows:MenuItem[]){
- return builtInMenus.map(module=>{const matches=rows.filter(row=>row.path===module.path);return {...module,id:matches[0]?.id??'',is_active:module.path==='/topluluk-ayarlar'||!matches.length||matches.every(row=>row.is_active)}});
+export function resolvedMenus(rows:MenuItem[], order?:readonly string[]){
+ const modules=builtInMenus.map(module=>{const matches=rows.filter(row=>row.path===module.path);return {...module,id:matches[0]?.id??'',is_active:module.path==='/topluluk-ayarlar'||!matches.length||matches.every(row=>row.is_active)}});
+ if(!Array.isArray(order))return modules;
+ const ranks=new Map<string,number>();
+ order.forEach((path,i)=>{if(typeof path==='string'&&!ranks.has(path))ranks.set(path,i)});
+ return modules.sort((a,b)=>(ranks.get(a.path)??Number.MAX_SAFE_INTEGER)-(ranks.get(b.path)??Number.MAX_SAFE_INTEGER));
 }
