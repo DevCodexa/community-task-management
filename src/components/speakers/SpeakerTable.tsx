@@ -5,8 +5,8 @@ import { Speaker } from '../../types/speaker';
 
 interface SpeakerTableProps {
   speakers: Speaker[];
-  onEdit: (speaker: Speaker) => void;
-  onDelete: (id: string) => void;
+  onEdit?: (speaker: Speaker) => void;
+  onDelete?: (id: string) => void;
   onDetail: (speaker: Speaker) => void;
 }
 
@@ -171,13 +171,13 @@ export const SpeakerTable: React.FC<SpeakerTableProps> = ({
               {/* Actions */}
               <td className="py-5 pr-4 text-right">
                 <div className="inline-flex items-center gap-0.5">
-                  <button
-                    onClick={() => onEdit(speaker)}
+                  {onEdit&&(<button
+                    onClick={() => onEdit?.(speaker)}
                     className="p-2 rounded-lg text-silver-600 hover:text-amber-400 hover:bg-white/[0.04] transition-all duration-200"
                     title="Düzenle"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  </button>
+                  </button>)}
                   <button
                     onClick={() => onDetail(speaker)}
                     className="p-2 rounded-lg text-silver-600 hover:text-silver-200 hover:bg-white/[0.04] transition-all duration-200"
@@ -185,13 +185,13 @@ export const SpeakerTable: React.FC<SpeakerTableProps> = ({
                   >
                     <Eye className="h-3.5 w-3.5" strokeWidth={2.5} />
                   </button>
-                  <button
-                    onClick={() => onDelete(speaker.id)}
+                  {onDelete&&(<button
+                    onClick={() => onDelete?.(speaker.id)}
                     className="p-2 rounded-lg text-silver-600 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
                     title="Sil"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  </button>
+                  </button>)}
                 </div>
               </td>
             </tr>
