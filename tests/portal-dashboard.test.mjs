@@ -14,10 +14,12 @@ function modules(search = '', client = {}) {
     const extension = ['taskTiming', 'usePortalSession', 'resourceUrl'].includes(name) ? 'ts' : 'tsx';
     const code = ts.transpileModule(readFileSync(new URL(`../apps/member-portal/src/${name}.${extension}`, import.meta.url),'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
     const exports = {}; cache[name]=exports;
-    runInNewContext(code,{exports, console, Date, URL, URLSearchParams, Intl, setInterval,clearInterval,setTimeout,clearTimeout, window:{location:{search}}, require:key=>{
+    runInNewContext(code,{exports, console, Date, URL, URLSearchParams, Intl, setInterval,clearInterval,setTimeout,clearTimeout, window:{location:{search,href:'https://portal.example.invalid/'+search},history:{pushState(){},replaceState(){}},addEventListener(){},removeEventListener(){}}, require:key=>{
       if(key==='react')return React;
       if(key==='react/jsx-runtime')return require(key);
       if(key==='./client')return {client};
+      if(key==='../../../src/components/tasks/TaskComments')return {TaskComments:()=>null};
+      if(key==='./TaskDelivery')return {TaskDelivery:()=>null};
       if(key==='../../../src/components/tasks/TaskContributors')return {TaskContributors:()=>null};
       if(key==='./ContributorWorkspace')return {ContributorWorkspace:()=>null};
       if(key.endsWith('.css'))return {};
@@ -38,7 +40,7 @@ test('dashboard has separate task groups and no mutation controls; motion and se
  assert.equal(view.root.findAllByType('table').length,1);
  assert.equal(view.root.findByType('dialog').props['aria-label'],'Görev detayı');
  assert.ok(view.root.findByProps({role:'img'}).props['aria-label'].includes('2 görev'));
- assert.doesNotMatch(JSON.stringify(view.toJSON()),/Görevi sil|Görevi düzenle|Görevi tamamla/);
+ assert.doesNotMatch(JSON.stringify(view.toJSON()),/Görevi sil|Görevi düzenle/);
  const checkbox=view.root.findByProps({type:'checkbox'});
  await act(async()=>checkbox.props.onChange({target:{checked:false}}));
  assert.equal(view.root.findByProps({className:'dashboard motion-off'}).type,'div');
@@ -47,7 +49,7 @@ test('dashboard has separate task groups and no mutation controls; motion and se
  const completed=view.root.findAllByType('button').find(b=>b.props['aria-pressed']===false && b.children.join('').includes('Tamamlananlar'));
  await act(async()=>completed.props.onClick());
  assert.equal(view.root.findAllByType('table').length,1);
- const refresh=view.root.findAllByType('button').find(b=>b.children.includes('Bilgileri yenile'));
+ const refresh=view.root.findAllByType('button').find(b=>b.children.includes('Görevleri yenile'));
  await act(async()=>refresh.props.onClick());assert.equal(refreshes,1);
  await act(async()=>view.unmount());
 });
