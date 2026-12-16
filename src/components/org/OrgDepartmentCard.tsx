@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Building2, Eye, Edit3, Trash2 } from 'lucide-react';
 import { OrgDepartment } from '../../lib/supabaseOrgHierarchy';
@@ -83,7 +84,7 @@ export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
             }}
           >
             {responsible?.avatar ? (
-              <img
+              <StoredPhoto
                 src={responsible.avatar}
                 alt={responsible.name}
                 className="h-full w-full object-cover"

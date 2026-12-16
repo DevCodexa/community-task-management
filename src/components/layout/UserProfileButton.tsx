@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 // ============================================================
 // UserProfileButton - Zincir Atarlı Task Management
 // ============================================================
@@ -71,7 +72,7 @@ export const UserProfileButton: React.FC<UserProfileButtonProps> = ({ className 
         {/* Avatar */}
         <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] ring-2 ring-white/10">
           {hasAvatar ? (
-            <img
+            <StoredPhoto
               src={profile.avatar}
               alt={profile.name}
               className="h-full w-full object-cover"

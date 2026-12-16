@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { X } from 'lucide-react';
 import { OrgDepartment } from '../../lib/supabaseOrgHierarchy';
@@ -51,7 +52,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
               <div className="flex items-center gap-3">
                 <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/[0.05] border border-white/10 overflow-hidden">
                   {responsible?.avatar ? (
-                    <img
+                    <StoredPhoto
                       src={responsible.avatar}
                       alt={responsible.name}
                       className="h-full w-full object-cover"
@@ -92,7 +93,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-full border border-white/10 bg-white/[0.03] overflow-hidden flex items-center justify-center">
                         {member.user?.avatar ? (
-                          <img src={member.user.avatar} alt={member.user.name} className="h-full w-full object-cover" />
+                          <StoredPhoto src={member.user.avatar} alt={member.user.name} className="h-full w-full object-cover" />
                         ) : (
                           <span className="text-xs font-bold text-silver-600">{member.user?.name?.[0]?.toUpperCase() ?? '—'}</span>
                         )}

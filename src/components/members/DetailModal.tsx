@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { X, Mail, Phone, Building2, Briefcase, Award, Shield, Calendar, FileText } from 'lucide-react';
 import { FullMember } from '../../types/member';
@@ -42,7 +43,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           </button>
 
           <div className="flex flex-col items-center text-center">
-            <img
+            <StoredPhoto
               src={member.avatar}
               alt={member.name}
               className="h-20 w-20 rounded-full object-cover ring-2 ring-white/10 mb-3"
