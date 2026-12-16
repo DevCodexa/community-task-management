@@ -1,5 +1,5 @@
 import { TaskPriorityBadge } from '../tasks/TaskPriorityBadge';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -38,7 +38,8 @@ export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=
   const fetchGeneration=useRef(0);
   const pendingPoints=useRef(new Set<string>());
   const savedPoints=useRef(new Map<string,number>());
-  const [columns, setColumns] = useState<Record<TaskStatus, FullTask[]>>({} as any);
+  const movingTask = useRef<string | null>(null);
+  const columns = useMemo(() => Object.fromEntries(TASK_STATUS_VALUES.map(status=>[status,tasks.filter(task=>task.status===status&&(status!=='backlog'||!!task.assignee_id))])) as Record<TaskStatus,FullTask[]>, [tasks]);
   const [selectedTask, setSelectedTask] = useState<FullTask | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [viewedTask, setViewedTask] = useState<FullTask | null>(null);
@@ -48,7 +49,7 @@ useEffect(() => {
     console.log('Kanban useEffect:', {isAuthenticated, authLoading});
     if (isAuthenticated && !authLoading) {
       console.log('Auth OK - fetching tasks');
-      fetchTasks();
+      void fetchTasks(refreshTrigger!==0);
     }
   }, [isAuthenticated, authLoading, refreshTrigger]);
 
@@ -62,6 +63,7 @@ useEffect(() => {
   },[isAuthenticated,authLoading]);
 
 const fetchTasks = async (quiet=false) => {
+    if(movingTask.current || pendingPoints.current.size) return;
     const generation=++fetchGeneration.current;
     console.log('fetchTasks called');
     try {
@@ -79,7 +81,6 @@ const fetchTasks = async (quiet=false) => {
       const unique=[...new Map(data.map(task=>[task.id,task])).values()];
       savedPoints.current.clear();
       setTasks(unique);
-      groupTasks(unique);
       const badges:typeof contributorBadges={};
       for(let i=0;i<unique.length;i+=100){const {data,error}=await supabase.rpc('task_contributor_badges',{p_ids:unique.slice(i,i+100).map(t=>t.id)});if(error)break;for(const member of data??[])(badges[member.task_id]??=[]).push(member);}
       if(generation===fetchGeneration.current)setContributorBadges(badges);
@@ -91,13 +92,6 @@ const fetchTasks = async (quiet=false) => {
     }
   };
 
-  const groupTasks = (taskList: FullTask[]) => {
-    const newColumns: any = {};
-    TASK_STATUS_VALUES.forEach(status => {
-      newColumns[status] = taskList.filter(task => task.status === status && (status!=='backlog'||!!task.assignee_id));
-    });
-    setColumns(newColumns);
-  };
 
 const handleEditTask = (task: FullTask) => {
     if(pendingPoints.current.has(task.id)){setMutationError('Puan kaydediliyor. İşlem bitince tekrar düzenleyin.');return;}
@@ -118,7 +112,7 @@ const handleEditTask = (task: FullTask) => {
     setMutationError(null);
     try {
       await supabaseDeleteTask(id);
-      await fetchTasks();
+      await fetchTasks(true);
     } catch (error) {
       setMutationError(error instanceof Error ? error.message : 'Görev silinemedi. Lütfen tekrar deneyin.');
     } finally {
@@ -146,6 +140,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     const task = tasks.find(t => t.id === taskId);
     
     if (!task || task.status === columnId) return;
+    if (movingTask.current || pendingPoints.current.has(taskId)) { setMutationError('Önceki görev değişikliği kaydediliyor.'); return; }
     if (!task.assignee_id) { setMutationError('Önce bir üye atayın.'); return; }
 
     // ATAMA ZORUNLULUĞU KONTROLÜ:
@@ -168,10 +163,20 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     // Normal akış: Status güncelle
     try {
       setMutationError(null);
-      await supabaseUpdateTask(task.id, { status: columnId });
-      await fetchTasks();
+      movingTask.current=task.id;
+      // Invalidate a read started before the optimistic move.
+      fetchGeneration.current++;
+      setTasks(prev=>prev.map(item=>item.id===task.id?{...item,status:columnId}:item));
+      const saved=await supabaseUpdateTask(task.id, { status: columnId });
+      setTasks(prev=>prev.map(item=>item.id===task.id?{...item,...saved,members:item.members,points:savedPoints.current.get(item.id)??saved.points}:item));
+      setViewedTask(prev=>prev?.id===task.id?{...prev,...saved,members:prev.members}:prev);
     } catch (error) {
+      // Roll back only the moved status, preserving other edits.
+      setTasks(prev=>prev.map(item=>item.id===task.id?{...item,status:task.status}:item));
       setMutationError(error instanceof Error ? error.message : 'Görev güncellenemedi.');
+    } finally {
+      movingTask.current=null;
+      void fetchTasks(true);
     }
   };
 
@@ -263,7 +268,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                         {task.deadline&&<div className={`flex items-center gap-1 text-[10px] ${isOverdue(task)?'text-red-400 font-medium':'text-silver-400'}`}><Calendar className="h-3 w-3"/>Son tarih: {formatDate(task.deadline)}{isLateCompleted(task)&&<span title="Geç tamamlandı"><Clock className="h-3 w-3 text-red-400"/></span>}</div>}
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
                           <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></span>
-                          <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaving={pending=>{if(pending)pendingPoints.current.add(task.id);else pendingPoints.current.delete(task.id)}} onSaved={saved=>{fetchGeneration.current++;savedPoints.current.set(saved.id,saved.points??0);setTasks(prev=>prev.map(t=>t.id===saved.id?{...t,points:saved.points}:t));setColumns(prev=>Object.fromEntries(Object.entries(prev).map(([status,rows])=>[status,rows.map(t=>t.id===saved.id?{...t,points:saved.points}:t)])) as Record<TaskStatus,FullTask[]>);setViewedTask(prev=>prev?.id===saved.id?{...prev,points:saved.points}:prev);void fetchTasks(true)}}/>
+                          <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaving={pending=>{if(pending)pendingPoints.current.add(task.id);else pendingPoints.current.delete(task.id)}} onSaved={saved=>{fetchGeneration.current++;savedPoints.current.set(saved.id,saved.points??0);setTasks(prev=>prev.map(t=>t.id===saved.id?{...t,points:saved.points}:t));setViewedTask(prev=>prev?.id===saved.id?{...prev,points:saved.points}:prev);void fetchTasks(true)}}/>
                           {(contributorBadges[task.id]??[]).slice(0,4).map(member=><span key={member.member_id} title={`Katkı veren: ${member.name}`} aria-label={`Katkı veren: ${member.name}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{member.name.slice(0,1)}{member.avatar&&<img src={member.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>)}{(contributorBadges[task.id]?.length??0)>4&&<span title="Diğer katkı verenler">+{contributorBadges[task.id].length-4}</span>}
                           {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<img src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
                         </div>
@@ -290,7 +295,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
           setSelectedTask(null);
         }}
         task={selectedTask}
-        onSuccess={()=>void fetchTasks()}
+        onSuccess={()=>void fetchTasks(true)}
       />
 
       <TaskDetailsModal
