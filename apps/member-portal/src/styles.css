@@ -23,7 +23,7 @@ body:has(.portal-login){background:#0a111e;color:#e9eef7}
 
 :root[data-portal-theme="dark"]{--portal-bg:#101827;--portal-card:#1c293d;--portal-text:#e8eef7;--portal-muted:#b9c8da;--portal-border:#42536b;--portal-link:#a8cfff;color-scheme:dark}
 :root[data-portal-theme="blueMor"]{--portal-bg:#20182e;--portal-card:#322642;--portal-text:#f1e9ff;--portal-muted:#d4c2e6;--portal-border:#635278;--portal-link:#d8baff;color-scheme:dark}
-:root[data-portal-theme="iceBlue"]{--portal-bg:#dceaf5;--portal-card:#edf5fc;--portal-text:#193550;--portal-muted:#48647e;--portal-border:#9cb5cb;--portal-link:#2454a4;color-scheme:light}
+:root[data-portal-theme="iceBlue"]{--portal-bg:#081f34;--portal-card:#11304b;--portal-text:#eaf7ff;--portal-muted:#c3def1;--portal-border:#48769b;--portal-link:#a9dfff;color-scheme:dark}
 :root[data-portal-theme]:not([data-portal-theme="light"]){background:var(--portal-bg);color:var(--portal-text)}
 [data-portal-theme]:not([data-portal-theme="light"]) :is(.portal-header,.card,.donut>div,.note-card,.note-editor,thead,button:not(.primary),input,textarea,select){background:var(--portal-card);color:var(--portal-text);border-color:var(--portal-border)}
 [data-portal-theme]:not([data-portal-theme="light"]) :is(.muted,.eyebrow,.identity p,.contact dt,.chart-legend li,.chart-legend strong,.donut span,.task-excerpt,.date-cell,.task-description,.dashboard-footer,.motion-control,.note-priority){color:var(--portal-muted)}
@@ -33,3 +33,20 @@ body:has(.portal-login){background:#0a111e;color:#e9eef7}
 
 /* Compact member workspace */
 .workspace-header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.workspace-greeting{font-weight:700;text-align:center}.workspace-heading{margin:0 0 12px}.workspace-layout{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(245px,1fr);gap:18px;align-items:start}.workspace-task-list,.workspace-summary{min-width:0}.workspace-task-list .task-toolbar{margin:0 0 12px;flex-wrap:wrap}.workspace-task-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.workspace-task-controls .note-actions{order:-1;margin-bottom:0!important}.workspace-task-controls .search-label input{min-width:130px;width:100%}.workspace-summary .card{padding:16px}.workspace-summary .compact-overview{display:grid;grid-template-columns:1fr;gap:12px;margin:12px 0}.workspace-summary .progress-card{flex-direction:column;align-items:stretch;gap:12px}.workspace-summary .donut{width:112px;height:112px;align-self:center}.workspace-summary .donut>div{width:88px;height:88px}.workspace-summary .donut strong{font-size:23px}.workspace-summary .chart-legend{min-width:0}.workspace-summary h2{font-size:17px}.workspace-summary .attention-line{padding:5px 0}@media(max-width:900px){.workspace-layout{grid-template-columns:1fr}.workspace-summary .compact-overview{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}@media(max-width:600px){.portal-header{flex-wrap:wrap}.workspace-greeting{order:3;width:100%;text-align:left}.workspace-header-actions{margin-left:auto;gap:6px}.workspace-header-actions button{padding:8px}.workspace-task-controls .search-label{width:100%}}
+
+/* Ice blue shares the management panel's navy/ice-blue surface hierarchy. */
+[data-portal-theme="iceBlue"] body {background:var(--portal-bg);color:var(--portal-text)}
+[data-portal-theme="iceBlue"] :is(.portal-header,.portal-login,.card,.note-card,.note-editor,.donut>div) {background:var(--portal-card);color:var(--portal-text);border-color:var(--portal-border)}
+[data-portal-theme="iceBlue"] :is(input,textarea,select,button:not(.primary),thead) {background:#19415e;color:var(--portal-text);border-color:var(--portal-border)}
+[data-portal-theme="iceBlue"] button:not(.primary):hover:not(:disabled) {background:#225274}
+[data-portal-theme="iceBlue"] button[aria-pressed="true"] {background:#24689b;color:#fff;outline-color:#a9dfff}
+[data-portal-theme="iceBlue"] .primary {background:#24689b;color:#fff;border-color:#699ec5}
+[data-portal-theme="iceBlue"] .primary:hover:not(:disabled) {background:#205b88}
+[data-portal-theme="iceBlue"] :is(.brand span,.muted,.eyebrow,.note-priority,.task-excerpt,.date-cell,.dashboard-footer,.motion-control) {color:var(--portal-muted)}
+[data-portal-theme="iceBlue"] :is(.error,[role="alert"]) {color:#ffb4ba}
+[data-portal-theme="iceBlue"] :is(.tone-red,.overdue) {color:#ffb4ba}
+[data-portal-theme="iceBlue"] :is(.tone-orange,.due-soon) {color:#ffd29b}
+[data-portal-theme="iceBlue"] .task-badge {background:#19415e;color:#eaf7ff}
+[data-portal-theme="iceBlue"] .note-card.priority-high {border-top-color:#ffb66c}
+[data-portal-theme="iceBlue"] .note-card.priority-low {border-top-color:#88cec0}
+[data-portal-theme="iceBlue"] :is(a,button,input,select,textarea):focus-visible {outline-color:#a9dfff}
