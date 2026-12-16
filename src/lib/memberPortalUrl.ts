@@ -9,6 +9,11 @@ export function memberPortalUrl(input: unknown, development = false): string | n
     if (value.username || value.password || value.search || value.hash) return null;
     // First release is a standalone origin, not an admin route/subpath.
     if (value.pathname !== '/') return null;
+    // Existing production configurations can still reference the verified legacy alias.
+    // Only rewrite this exact HTTPS origin; arbitrary configured hosts remain unchanged.
+    if (!development && value.origin === 'https://orion-community-member-portal.vercel.app') {
+      return 'https://ttc-task-portal.vercel.app/';
+    }
     return value.href;
   } catch { return null; }
 }
