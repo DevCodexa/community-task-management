@@ -1,5 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useLocation, Link } from 'react-router-dom';
 import { useCommunityRealtimeSettings } from '../../hooks/useCommunityRealtimeSettings';
 import { resolvedMenus } from '../../lib/communityMenuCatalog';
 import { useUserProfile } from '../../context/UserProfileContext';
