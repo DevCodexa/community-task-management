@@ -2,7 +2,7 @@ import type { PortalTask } from './types';
 
 export type TimingKind = 'scheduled' | 'soon' | 'urgent' | 'overdue' | 'onTime' | 'late' | 'completedUnknown' | 'undated' | 'invalid' | 'unknownStatus';
 export interface TaskTiming { kind: TimingKind; label: string; tone: 'blue' | 'yellow' | 'orange' | 'red' | 'green' | 'neutral'; alert: boolean }
-export const isComplete = (task: PortalTask) => task.status === 'completed' || task.status === 'done';
+export const isComplete = (task: PortalTask) => task.archived === true || task.status === 'completed' || task.status === 'done';
 const timestamp = (value?: string | null) => value ? Date.parse(value) : NaN;
 export function taskTiming(task: PortalTask, now: number): TaskTiming {
   const deadline = timestamp(task.deadline);
