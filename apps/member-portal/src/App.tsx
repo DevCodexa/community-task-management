@@ -7,6 +7,7 @@ import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
 import { Tickets } from './Tickets';
 import { SharedTask } from './SharedTask';
+import { useMemberPresence } from '../../../src/lib/memberPresence';
 import { TaskNotificationBell } from './TaskNotificationBell';
 
 export function App() {
@@ -15,6 +16,7 @@ export function App() {
 }
 function AuthenticatedApp() {
   const { user, loading, error } = usePortalSession();
+  const stopPresence=useMemberPresence(client,user?.id);
   const [theme,setTheme]=useState(()=>{try{const v=localStorage.getItem('ttc.portal.theme');return v&&['light','dark','iceBlue','blueMor'].includes(v)?v:'dark'}catch{return 'dark'}});
   useEffect(()=>{document.documentElement.dataset.portalTheme=theme;try{localStorage.setItem('ttc.portal.theme',theme)}catch{};return()=>{delete document.documentElement.dataset.portalTheme}},[theme]);
   const [section,setSection]=useState<'tasks'|'tickets'|'notes'>(()=>{const q=new URLSearchParams(window.location.search);return q.has('ticket')||q.get('section')==='tickets'?'tickets':q.get('section')==='notes'&&!q.has('task')?'notes':'tasks'});
@@ -25,6 +27,7 @@ function AuthenticatedApp() {
   async function signOut() {
     setSigningOut(true); setSignOutError(false);
     try {
+      await stopPresence();
       const { error: failure } = await client.auth.signOut();
       if (failure) setSignOutError(true);
     } catch { setSignOutError(true); }
