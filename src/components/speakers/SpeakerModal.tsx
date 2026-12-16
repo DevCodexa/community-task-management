@@ -61,7 +61,7 @@ useEffect(() => {
     } else {
       setFormData(initialFormData);
     }
-    setError(null);
+    setFile(null);setError(null);
   }, [speaker, isOpen]);
 
   const handleChange = (
@@ -88,7 +88,10 @@ useEffect(() => {
     setIsSubmitting(true);
     setError(null);
 
+    let uploaded:string|null=null;let committed=false;
     try {
+      if(file)uploaded=await uploadCommunityPhoto(supabase,file,'speaker');
+      const savedForm={...formData,image_url:uploaded?photoRef(uploaded):formData.image_url};
       if (isEditing && speaker) {
         // Send only CHANGED fields as Partial<SpeakerFormData>
         const changedData: Partial<SpeakerFormData> = {};
@@ -116,9 +119,11 @@ useEffect(() => {
       } else {
         await createSpeaker(savedForm);
       }
+      committed=true;
+      const old=photoPath(speaker?.image_url);if(old&&old!==photoPath(savedForm.image_url))await discardPhoto(supabase,old);
       onSuccess();
       onClose();
-    } catch {
+    } catch (err) {if(uploaded&&!committed)await discardPhoto(supabase,uploaded);
       setError(err instanceof Error?err.message:'Konuşmacı kaydedilemedi. Yetkinizi ve bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
       submissionInFlight.current = false;
