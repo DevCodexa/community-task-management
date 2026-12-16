@@ -93,6 +93,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                     <p className={`text-sm font-bold tracking-[-0.01em] ${textPrimaryClass}`}>
                       {member.name}
                     </p>
+                    {allowed&&<p className={`mt-0.5 text-[10px] ${textMutedClass}`} title={online.title}>{online.label}</p>}
                     <p className={`text-[11px] mt-0.5 font-normal truncate ${textMutedClass}`}>
                       {member.job_title || 'Topluluk Üyesi'}
                     </p>
