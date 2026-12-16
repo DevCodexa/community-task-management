@@ -197,9 +197,8 @@ export const AreaModal: React.FC<AreaModalProps> = ({
       setError('Bölüm ID bulunamadı.');
       return;
     }
-    if (!selectedLeaderId) {
+    if (mode === 'create' && !selectedLeaderId) {
       setError('Sözcü seçmelisiniz.');
-
       return;
     }
 
@@ -222,7 +221,7 @@ export const AreaModal: React.FC<AreaModalProps> = ({
           area_leader_id: leaderId,
         });
 
-        const memberIdsForRelation = Array.from(new Set([leaderId, ...teamIds]));
+        const memberIdsForRelation = Array.from(new Set(leaderId ? [leaderId, ...teamIds] : teamIds));
 
         await setAreaMembers({
           area_id: created.id,
@@ -240,7 +239,7 @@ export const AreaModal: React.FC<AreaModalProps> = ({
           area_leader_id: leaderId,
         });
 
-        const memberIdsForRelation = Array.from(new Set([leaderId, ...teamIds]));
+        const memberIdsForRelation = Array.from(new Set(leaderId ? [leaderId, ...teamIds] : teamIds));
 
         await setAreaMembers({
           area_id: area.id,
