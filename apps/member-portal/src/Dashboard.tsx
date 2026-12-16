@@ -32,6 +32,8 @@ export function Dashboard({ data, onRefresh, navigation }: { data: PortalProfile
   const active = useMemo(() => shown.filter(task => !isComplete(task)), [shown]);
   const completed = useMemo(() => shown.filter(isComplete), [shown]);
   const [selectedId,setSelectedId] = useState(()=>new URLSearchParams(window.location.search).get('task'));
+  const openDetail=(id:string)=>{const url=new URL(window.location.href);url.searchParams.set('task',id);if(group==='completed')url.searchParams.set('group','completed');else url.searchParams.delete('group');window.history.pushState(null,'',url.pathname+url.search);setSelectedId(id);};
+  useEffect(()=>{const restore=()=>{const q=new URLSearchParams(window.location.search);const id=q.get('task');setSelectedId(id);setGroup(q.get('group')==='completed'||taskRows.some(t=>t.id===id&&isComplete(t))?'completed':'active');};window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore)},[taskRows]);
   // A URL identifier only selects from the server-authorized self-profile.
   const selectedTask = taskRows.find(task => task.id === selectedId);
   const detailRef=useRef<HTMLDialogElement>(null);
@@ -47,8 +49,8 @@ export function Dashboard({ data, onRefresh, navigation }: { data: PortalProfile
   return <div className={motion ? 'dashboard' : 'dashboard motion-off'}>
     <div className="workspace-layout"><section className="workspace-task-list"><div className="workspace-navigation"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p>{navigation}</div><div className="task-toolbar"><div><h2>Görevlerim</h2><p className="small muted">Bugünün öncelikleri ve size atanan işler.</p></div><button type="button" hidden onClick={onRefresh}>Görevleri yenile</button></div><div className="workspace-task-controls"><label className="search-label"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span className="sr-only">Görevlerimde ara</span><input type="search" placeholder="Görevlerimde ara…" value={search} onChange={event => setSearch(event.target.value)} /></label>
     <div role="group" aria-label="Görev grupları" className="note-actions" style={{marginBottom:12}}><button type="button" aria-pressed={group==='active'} onClick={()=>setGroup('active')}>Aktif görevler ({active.length})</button><button type="button" aria-pressed={group==='completed'} onClick={()=>setGroup('completed')}>Tamamlananlar ({completed.length})</button></div></div>
-    {group==='active'?<TaskList key="active" title="Bekleyen / aktif görevler" tasks={active} now={now} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />:
-    <TaskList key="completed" title="Tamamlanan görevler" tasks={completed} now={now} empty={search ? 'Aramanızla eşleşen tamamlanmış görev yok.' : 'Henüz tamamlanan göreviniz yok.'} /> }
+    {group==='active'?<TaskList key="active" title="Bekleyen / aktif görevler" tasks={active} now={now} onSelect={openDetail} empty={search ? 'Aramanızla eşleşen aktif görev yok.' : 'Şu anda aktif göreviniz yok.'} />:
+    <TaskList key="completed" title="Tamamlanan görevler" tasks={completed} now={now} onSelect={openDetail} empty={search ? 'Aramanızla eşleşen tamamlanmış görev yok.' : 'Henüz tamamlanan göreviniz yok.'} /> }
 </section><aside className="workspace-summary">    <section className="card" aria-label="Kişisel puanım"><p className="eyebrow">KİŞİSEL PUANIM</p><h2>{data.score ?? 0} puan</h2><p className="small muted">Tamamlanan görevlerin puan toplamı. Arşivlenen işler dahildir; gecikme cezası uygulanmaz. Puanınızı yalnızca siz ve yöneticiler görebilir.</p></section>
     <div className="overview-grid compact-overview">
       <section className="card progress-card" aria-label="Görev özeti">
