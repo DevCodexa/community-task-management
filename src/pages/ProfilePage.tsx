@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useUserProfile } from '../context/UserProfileContext';
 import {PersonalProfileEditor} from './PersonalProfileEditor';
 import type { PortalTask } from '../../apps/member-portal/src/types';
+import { taskTiming } from '../../apps/member-portal/src/taskTiming';
 
 type MemberTask = PortalTask;
 
@@ -23,6 +24,8 @@ type ProfilePageData = {
   areas?: {id:string;name:string}[];
   events?: {id:string;name:string}[];
   tasks?: MemberTask[];
+  contributedTasks?: MemberTask[];
+  partnerships?: {id:string;name:string}[];
 };
 
 export function LegacyProfileLink() {
@@ -37,11 +40,13 @@ export default function ProfilePage() {
   const [error, setError] = useState(false);
   const [data, setData] = useState<ProfilePageData | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [summaryFailed,setSummaryFailed]=useState(false);
 
   useEffect(() => {
     let active = true;
     setData(null);
     setError(false);
+    setSummaryFailed(false);
     if (authLoading) return () => { active = false; };
     if (!user || !profile?.id) {
       setLoading(false);
@@ -61,10 +66,26 @@ export default function ProfilePage() {
         }
         setData(result as ProfilePageData);
         setLoading(false);
-        try {
-          const {data: memberships,error: membershipError}=await supabase.rpc('get_my_membership_summary');
-          if(active&&!membershipError)setData(prev=>prev?{...prev,areas:memberships?.areas??[],events:memberships?.events??[]}:prev);
-        } catch { /* Optional membership summary must not block the profile. */ }
+        const loadPartnerships=async()=>{
+          const rows:{id:string;name:string}[]=[];
+          for(let offset=0;;offset+=100){
+            const response=await supabase.from('partnerships').select('id,name').or('responsible_id.eq.'+expectedMemberId+',created_by.eq.'+expectedMemberId).order('id').range(offset,offset+99);
+            if(response.error)throw response.error;
+            rows.push(...(response.data??[]));
+            if((response.data??[]).length<100)return rows;
+          }
+        };
+        const [memberships,contributions,partnerships]=await Promise.allSettled([
+          supabase.rpc('get_my_membership_summary'),
+          supabase.rpc('my_contributed_tasks'),
+          loadPartnerships()
+        ]);
+        if(!active)return;
+        const membership=memberships.status==='fulfilled'&&!memberships.value.error?memberships.value.data:null;
+        const contributed=contributions.status==='fulfilled'&&!contributions.value.error?contributions.value.data:null;
+        const works=partnerships.status==='fulfilled'?partnerships.value:null;
+        setSummaryFailed(!membership||!Array.isArray(contributed)||!works);
+        setData(prev=>prev?{...prev,areas:membership?.areas??[],events:membership?.events??[],contributedTasks:Array.isArray(contributed)?contributed:[],partnerships:works??[]}:prev);
       } catch {
         if (active) setError(true);
       } finally {
@@ -94,16 +115,24 @@ export default function ProfilePage() {
 
   const tasks=data.tasks??[];
   const completed=tasks.filter(t=>t.archived||['completed','done'].includes(t.status??'')).length;
-  const activeCount=tasks.length-completed;
-  const angle=tasks.length?completed/tasks.length*360:0;
-  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[]},{label:'Etkinlikler',rows:data.events??[]}];
+  const isActive=(task:MemberTask)=>!task.archived&&['backlog','started','in_progress'].includes(task.status??'');
+  const assignedActive=tasks.filter(isActive);
+  const activeCount=assignedActive.length;
+  const now=Date.now();
+  const overdue=assignedActive.filter(t=>taskTiming(t,now).kind==='overdue').length;
+  const upcoming=assignedActive.filter(t=>['urgent','soon'].includes(taskTiming(t,now).kind)).length;
+  const angle=completed+activeCount?completed/(completed+activeCount)*360:0;
+  const activeTasks=[...new Map([...assignedActive,...(data.contributedTasks??[]).filter(isActive)].map(t=>[t.id,t])).values()];
+  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[]},{label:'Etkinlikler',rows:data.events??[]},{label:'Çalışmalar',rows:data.partnerships??[]},{label:'Aktif görevler',rows:activeTasks.map(t=>({id:t.id,name:t.title}))}];
+  const counts=[{label:'Tamamlanan görevler',n:completed,color:'#22c55e'},{label:'Aktif görevler',n:activeCount,color:'#60a5fa'},{label:'Gecikmiş görevler',n:overdue,color:'#ef4444'},{label:'Yaklaşan görevler',n:upcoming,color:'#f97316'}];
   return <div className="mx-auto max-w-6xl px-4 py-8 text-[var(--text-primary)]">
     <section className="grid gap-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 md:grid-cols-2">
-      <div className="min-w-0 space-y-3"><div className="h-20 w-20 overflow-hidden rounded-2xl border border-[var(--border-color)]">{avatarUrl?<img src={avatarUrl} alt={member.name} className="h-full w-full object-cover"/>:<span className="grid h-full place-items-center text-2xl">{member.name.slice(0,1)}</span>}</div><h1 className="text-2xl font-bold">Merhaba, {member.name}</h1><p>{member.job_title||'—'}</p><p>{member.company||'—'}</p>{member.comm_title&&<p>{member.comm_title}</p>}<p className="break-all">{member.email}</p><p>{member.phone||'—'}</p>{member.bio&&<p className="whitespace-pre-wrap">{member.bio}</p>}
+      <div className="min-w-0 space-y-3"><div className="flex items-start gap-4"><div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--border-color)] text-xl font-semibold">{avatarUrl?<img src={avatarUrl} alt={member.name} className="h-full w-full object-cover"/>:member.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('tr-TR')}</div><div className="min-w-0"><h1 className="text-xl font-bold">Merhaba, {member.name.trim().split(/\s+/)[0]}</h1><p className="mt-1 text-sm">{[member.job_title,member.company].filter(Boolean).join(' · ')||'—'}{member.comm_title&&<span className="text-[var(--text-secondary)]"> | {member.comm_title}</span>}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]"><span className="break-all">{member.email}</span>{member.phone&&<span>{member.phone}</span>}</div></div></div>{member.bio&&<p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{member.bio}</p>}
       <PersonalProfileEditor member={{...member,birth_day:profile?.birth_day,birth_month:profile?.birth_month}} onAvatarSaved={avatar=>{setData(prev=>prev?{...prev,member:{...prev.member,avatar}}:prev);}} onEditorClosed={()=>{void refreshProfile?.()}} onSaved={()=>{void refreshProfile?.();setRetryCount(n=>n+1)}}/></div>
-      <div className="flex flex-col items-center justify-center gap-4"><div role="img" aria-label={completed+' tamamlanan, '+activeCount+' aktif görev'} className="grid h-40 w-40 place-items-center rounded-full" style={{background:tasks.length?'conic-gradient(#22c55e 0deg '+angle+'deg,#60a5fa '+angle+'deg 360deg)':'#94a3b8'}}><div className="grid h-32 w-32 place-content-center rounded-full bg-[var(--bg-card)] text-center"><strong className="text-3xl">{data.score??0}</strong><span>Kişisel puan</span></div></div><p>Aktif görev: {activeCount} · Tamamlanan: {completed}</p></div>
+      <div className="flex flex-wrap items-center justify-center gap-5 md:justify-end"><div role="img" aria-label={completed+' tamamlanan, '+activeCount+' aktif görev'} className="grid h-32 w-32 shrink-0 place-items-center rounded-full" style={{background:completed+activeCount?'conic-gradient(#22c55e 0deg '+angle+'deg,#60a5fa '+angle+'deg 360deg)':'#94a3b8'}}><div className="grid place-content-center rounded-full bg-[var(--bg-card)] text-center" style={{width:104,height:104}}><strong className="text-2xl">{data.score??0}</strong><span className="text-xs">Kişisel puan</span></div></div><div className="min-w-[150px] space-y-2">{counts.map(item=><div key={item.label} className="flex items-center gap-2 text-xs"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{background:item.color}}/><span>{item.label}</span><strong className="ml-auto tabular-nums">{item.n}</strong></div>)}</div></div>
     </section>
-    <div className="mt-6 grid gap-4 md:grid-cols-3">{groups.map(group=><section key={group.label} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5"><h2 className="font-semibold">{group.label}</h2>{group.rows.length?<ul className="mt-3 space-y-2">{group.rows.map(row=><li key={row.id}>{row.name}</li>)}</ul>:<p className="mt-3 text-sm text-[var(--text-secondary)]">Henüz kayıt yok.</p>}</section>)}</div>
+    {summaryFailed&&<p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">Bazı özet bilgileri alınamadı. <button className="underline" onClick={()=>setRetryCount(n=>n+1)}>Tekrar dene</button></p>}
+    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{groups.map(group=><section key={group.label} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5"><h2 className="font-semibold">{group.label}</h2>{group.rows.length?<ul className="mt-3 max-h-48 space-y-2 overflow-y-auto text-sm">{group.rows.map(row=><li key={row.id}>{row.name}</li>)}</ul>:<p className="mt-3 text-sm text-[var(--text-secondary)]">Henüz kayıt yok.</p>}</section>)}</div>
   </div>;
 
 }
