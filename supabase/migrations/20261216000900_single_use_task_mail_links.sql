@@ -23,7 +23,7 @@ REVOKE ALL ON FUNCTION private.consume_task_mail_link(text) FROM PUBLIC,anon,aut
 
 -- Preserve the existing endpoint name but remove the old reusable read behavior.
 CREATE OR REPLACE FUNCTION public.read_task_mail_link(p_token text) RETURNS jsonb
-LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $ SELECT private.consume_task_mail_link(p_token) $;
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT private.consume_task_mail_link(p_token) $$;
 REVOKE ALL ON FUNCTION public.read_task_mail_link(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.read_task_mail_link(text) TO anon,authenticated;
 CREATE OR REPLACE FUNCTION private.revoke_task_mail_links() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
