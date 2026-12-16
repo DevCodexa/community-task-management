@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Search, UserCheck, Building2, Trash2,  } from 'lucide-react';
 import { Input } from '../ui/Input';
@@ -389,7 +390,7 @@ export const AreaModal: React.FC<AreaModalProps> = ({
                           >
                             <div className="h-9 w-9 rounded-full border border-white/10 bg-white/[0.03] overflow-hidden flex items-center justify-center shrink-0">
                               {m.avatar ? (
-                                <img src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
+                                <StoredPhoto src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
                               ) : (
                                 <span className="text-xs font-bold text-silver-600">{m.name?.[0]?.toUpperCase() ?? '—'}</span>
                               )}
@@ -504,7 +505,7 @@ export const AreaModal: React.FC<AreaModalProps> = ({
                           >
                             <div className="h-9 w-9 rounded-full border border-white/10 bg-white/[0.03] overflow-hidden flex items-center justify-center shrink-0">
                               {m.avatar ? (
-                                <img src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
+                                <StoredPhoto src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
                               ) : (
                                 <span className="text-xs font-bold text-silver-600">{m.name?.[0]?.toUpperCase() ?? '—'}</span>
                               )}
