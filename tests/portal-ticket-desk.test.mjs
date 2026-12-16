@@ -11,11 +11,11 @@ const require=createRequire(import.meta.url);
 test('ticket desk prevents duplicate admission and requires separate revocation confirmation',async()=>{
  const calls=[];let resolve;
  const exports={};const code=ts.transpileModule(readFileSync(new URL('../src/components/events/TicketDesk.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'../../context/UserProfileContext':{useUserProfile:()=>({user:{id:'admin-auth'},profile:{system_role:'Admin'}})},'../../lib/supabase':{supabase:{rpc:(name,args)=>{calls.push({name,args});return new Promise(r=>resolve=r);}}},'../../lib/ticketCode':{parseTicketCode}};
+ const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'../../context/UserProfileContext':{useUserProfile:()=>({user:{id:'admin-auth'},profile:{system_role:'Admin'}})},'../../lib/supabase':{supabase:{rpc:(name,args)=>{calls.push({name,args});return new Promise(r=>resolve=r);}}},'../../lib/ticketCode':{parseTicketCode},'./EventTypePicker':{EventTypePicker:({events,onChange})=>React.createElement('select',{onChange:e=>onChange(e.target.value)},events.map(e=>React.createElement('option',{key:e.id,value:e.id},e.title)))},'./AttendanceSummary':{AttendanceSummary:()=>null},'./ExternalParticipantRoster':{ExternalParticipantRoster:()=>null}};
  runInNewContext(code,{exports,require:k=>deps[k]});let view;await act(async()=>{view=create(React.createElement(exports.TicketDesk,{events:[{id:'event',title:'Meetup'}]}));});
  await act(async()=>view.root.findByType('select').props.onChange({target:{value:'event'}}));
  const button=label=>view.root.findAllByType('button').find(b=>b.children.includes(label));
- await act(async()=>view.root.findByType('input').props.onChange({target:{value:'ctm-ticket:v1:a0000000-0000-4000-8000-000000000001'}}));
+ await act(async()=>view.root.findByProps({'aria-label':'Bilet referansı'}).props.onChange({target:{value:'ctm-ticket:v1:a0000000-0000-4000-8000-000000000001'}}));
  await act(async()=>{view.root.findByType('form').props.onSubmit({preventDefault(){}});view.root.findByType('form').props.onSubmit({preventDefault(){}});});
  assert.equal(calls.length,1);assert.equal(calls[0].args.p_expected_user_id,'admin-auth');
  await act(async()=>resolve({data:{status:'already_checked_in',name:'Guest'},error:null}));assert.match(JSON.stringify(view.toJSON()),/daha önce kullanılmış/);
