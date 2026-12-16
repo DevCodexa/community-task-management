@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import React, { type MouseEvent } from 'react';
 import type { PortalTask } from './types';
 import { formatTaskDate, taskTiming } from './taskTiming';
 
@@ -14,10 +14,10 @@ export function TaskList({ title, tasks, now, empty, onSelect }: { title: string
     if (!onSelect || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); onSelect(id);
   };
-  const [page, setPage] = useState(1);
+  const [page, setPage] = React.useState(1);
   const totalPages = Math.max(1, Math.ceil(tasks.length / 8));
   const currentPage = Math.min(page, totalPages);
-  useEffect(() => { setPage(p=>Math.min(p,totalPages)); }, [totalPages]);
+  React.useEffect(() => { setPage(p=>Math.min(p,totalPages)); }, [totalPages]);
   const visible = tasks.slice((currentPage - 1) * 8, currentPage * 8);
   return <section className="card task-section" aria-label={title}>
     <div className="section-title"><h2>{title}</h2><span className="count">{tasks.length}</span></div>
