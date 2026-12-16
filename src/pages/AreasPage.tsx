@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, Eye, Pencil, Search, Trash2, Plus, Users } from 'lucide-react';
 import { AreaDetailModal } from '../components/org/AreaDetailModal';
 
+import { useUserProfile } from '../context/UserProfileContext';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   deleteArea,
@@ -15,6 +16,8 @@ import { AreaModal } from '../components/org/AreaModal';
 
 export const AreasPage: React.FC = () => {
   const navigate = useNavigate();
+  const {profile}=useUserProfile();
+  const canManage=['Admin','Super Admin'].includes(profile?.system_role??'');
   const { deptId } = useParams<{ deptId: string }>();
 
   const [departmentName, setDepartmentName] = useState<string>('Alanlar');
@@ -136,11 +139,13 @@ export const AreasPage: React.FC = () => {
   }, [currentPage, totalPages]);
 
   const openCreateModal = () => {
+    if(!canManage)return;
     setSelectedArea(null);
     setIsModalOpen(true);
   };
 
   const openEditModal = (area: OrgArea) => {
+    if(!canManage)return;
     setSelectedArea(area);
     setIsModalOpen(true);
   };
@@ -166,6 +171,7 @@ export const AreasPage: React.FC = () => {
   };
 
   const handleDeleteArea = async (area: OrgArea) => {
+    if(!canManage)return;
     if (deleteInFlight.current) return;
     const confirmed = window.confirm(`"${area.name}" alanını kalıcı olarak silmek istediğinize emin misiniz? Bağlı projeler ve üye atamaları da silinir.`);
     if (!confirmed) return;
@@ -244,13 +250,13 @@ export const AreasPage: React.FC = () => {
             Geri Git
           </button>
 
-          <button
+          {canManage&&(<button
             onClick={openCreateModal}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-ice-500/20 to-ice-500/10 border border-ice-500/20 px-5 py-3 text-sm font-semibold text-ice-300 hover:bg-gradient-to-r from-ice-500/25 to-ice-500/15 hover:border-ice-500/30 transition-all shadow-[0_0_40px_rgba(116,192,252,0.08)]"
           >
             <Plus className="h-4 w-4" />
             Yeni Alan Ekle
-          </button>
+          </button>)}
         </div>
       </div>
 
@@ -383,7 +389,7 @@ export const AreasPage: React.FC = () => {
                               <Eye className="h-4 w-4" />
                             </button>
 
-                            <button
+                            {canManage&&(<button
                               type="button"
                               className="p-2 rounded-lg text-blue-500 transition-transform duration-200 hover:scale-110 hover:text-blue-400 hover:bg-white/10"
                               onClick={() => openEditModal(area)}
@@ -391,9 +397,9 @@ export const AreasPage: React.FC = () => {
                               aria-label="Alanı düzenle"
                             >
                               <Pencil className="h-4 w-4" />
-                            </button>
+                            </button>)}
 
-                            <button
+                            {canManage&&(<button
                               type="button"
                               className="p-2 rounded-lg text-red-500 transition-transform duration-200 hover:scale-110 hover:text-red-400 hover:bg-white/10"
                               onClick={() => handleDeleteArea(area)}
@@ -402,7 +408,7 @@ export const AreasPage: React.FC = () => {
                               aria-label={deletingAreaId === area.id ? 'Alan siliniyor' : 'Alanı sil'}
                             >
                               <Trash2 className="h-4 w-4" />
-                            </button>
+                            </button>)}
 
                             <button
                               type="button"
@@ -461,7 +467,7 @@ export const AreasPage: React.FC = () => {
       />
 
       <AreaModal
-        isOpen={isModalOpen}
+        isOpen={canManage&&isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={async () => {
           setIsModalOpen(false);
