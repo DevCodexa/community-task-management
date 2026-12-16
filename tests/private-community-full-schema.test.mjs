@@ -13,7 +13,10 @@ test('complete schema preserves Super Admin settings CRUD and rejects external, 
  for(let i=0;i<ids.length;i++) {
   await db.query('insert into auth.users values($1,$2,now())',[ids[i],`fixture${i}@example.invalid`]);
   if(i!==2){
+   // Bootstrap only the initial trusted administrator in the isolated fixture.
+   if(i===0)await db.exec('ALTER TABLE public.members DISABLE TRIGGER USER');
    await db.query('insert into members(id,name,email,birth_day,birth_month,system_role) values($1,$2,$3,1,1,$4)',[ids[i],`Fixture ${i}`,`fixture${i}@example.invalid`,i===0?'Super Admin':i===3?'Admin':'User']);
+   if(i===0)await db.exec('ALTER TABLE public.members ENABLE TRIGGER USER');
    await db.query('select link_verified_member($1,$1)',[ids[i]]);
   }
  }
@@ -22,6 +25,7 @@ test('complete schema preserves Super Admin settings CRUD and rejects external, 
  const setting=(await db.query("insert into community_settings(app_name,logo_url) values('Smoke fixture','/branding/ttc-logo.jpg') returning id")).rows[0].id;
  assert.equal((await db.query("update community_settings set app_name='Changed' where id=$1 returning id",[setting])).rows.length,1);
  await act(ids[1]);
+ await assert.rejects(db.query("insert into members(name,email,birth_day,birth_month,system_role) values('Forbidden','forbidden@example.invalid',1,1,'Super Admin')"));
  assert.equal((await db.query('select id from community_settings where id=$1',[setting])).rows.length,1);
  assert.equal((await db.query("update community_settings set app_name='Denied' where id=$1 returning id",[setting])).rows.length,0);
  await assert.rejects(db.query("insert into community_settings(app_name) values('Denied')"),e=>e.code==='42501');
