@@ -9,7 +9,7 @@ import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
 const empty = () => null;
-function loadPage(service, confirm) {
+function loadPage(service, confirm, role='Admin') {
   const source = readFileSync(new URL('../src/pages/AreasPage.tsx', import.meta.url), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const exports = {};
@@ -18,6 +18,7 @@ function loadPage(service, confirm) {
     'lucide-react': new Proxy({}, { get: () => empty }),
     'react-router-dom': { useNavigate: () => () => {}, useParams: () => ({ deptId: 'department-1' }) },
     '../lib/supabaseOrgHierarchy': service,
+    '../context/UserProfileContext': {useUserProfile:()=>({user:{id:'fixture'},profile:{system_role:role}})},
     '../components/org/AreaDetailModal': { AreaDetailModal: empty },
     '../components/org/AreaModal': { AreaModal: empty },
   };
@@ -65,4 +66,10 @@ test('declining the confirmation never sends a deletion request', async () => {
   await act(async () => { view.root.findByProps({ 'aria-label': 'Alanı sil' }).props.onClick(); });
   assert.equal(attempts, 0);
   await act(async () => { view.unmount(); });
+});
+
+test('ordinary members may view areas but have no delete controls',async()=>{
+ let attempts=0;const service={getDepartments:async()=>[],getAreasByDepartmentId:async()=>[{id:'area-1',name:'Alan A'}],getAreaMembersByAreaId:async()=>[],deleteArea:async()=>{attempts++}};
+ const Page=loadPage(service,()=>true,'User');let view;await act(async()=>{view=create(React.createElement(Page))});
+ assert.match(JSON.stringify(view.toJSON()),/Alan A/);assert.equal(view.root.findAllByProps({'aria-label':'Alanı sil'}).length,0);assert.equal(attempts,0);await act(async()=>view.unmount());
 });
