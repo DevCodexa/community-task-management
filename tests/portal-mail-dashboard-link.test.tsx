@@ -23,5 +23,10 @@ test('ordinary, signed-out, anonymous, and user-editable roles do not show the l
   assert.equal(renderToStaticMarkup(<MailDashboardLink user={user} origin={origin} />), '');
 });
 test('rejects a misconfigured origin or a URL carrying a token, path, or fragment', () => {
-  for (const bad of ['', 'http://mail.example.test', 'https://name:password@mail.example.test', origin+'?token=test', origin+'#test', origin+'api']) assert.equal(html('admin', bad), '');
+  for (const bad of ['http://mail.example.test', 'https://name:password@mail.example.test', origin+'?token=test', origin+'#test', origin+'api']) assert.equal(html('admin', bad), '');
+});
+
+test('missing configuration and retired Orion origin use the canonical NotifyFlow address',()=>{
+ assert.match(html('admin',''),/href="https:\/\/notify-flow-mail-worker\.onrender\.com\/"/);
+ assert.match(html('operator','https://orion-community-mail-bcze.onrender.com/'),/href="https:\/\/notify-flow-mail-worker\.onrender\.com\/"/);
 });
