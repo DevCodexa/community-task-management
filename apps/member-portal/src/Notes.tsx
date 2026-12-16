@@ -4,7 +4,7 @@ import type { Note, NoteDraft, Priority } from './notesStore';
 const empty: NoteDraft = {title:'',body:'',priority:'normal'};
 const priorities: Record<Priority,string> = {low:'Düşük',normal:'Normal',high:'Acil'};
 
-export function Notes({ownerId}: {ownerId:string}) {
+export function Notes({ownerId,inline=false}: {ownerId:string;inline?:boolean}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [notes,setNotes] = useState<Note[]>([]);
   const [loading,setLoading] = useState(true);
@@ -51,7 +51,8 @@ export function Notes({ownerId}: {ownerId:string}) {
     } catch(err) {if(alive.current && request===generation.current) setError(err instanceof Error?err.message:'İşlem tamamlanamadı.');}
     finally {inFlight.current=false;if(alive.current) setBusy(false);}
   }
-  return <><button type="button" onClick={()=>dialog.current?.showModal()}>Notlarım</button><dialog ref={dialog} aria-label="Özel notlarım" className="card notes-section" style={{margin:"auto",width:"min(760px, calc(100vw - 32px))",maxHeight:"85dvh",overflow:"auto",color:"var(--portal-text,#17253e)"}}><button type="button" aria-label="Notları kapat" onClick={()=>dialog.current?.close()} style={{float:"right"}}>×</button>
+  const content=<>
+
     <div className="notes-heading"><div><p className="eyebrow">KENDİME NOTLAR</p><h2>Not kartlarım</h2><p className="small muted">Bu notları yalnızca siz görebilirsiniz.</p></div><div className="note-actions"><button disabled={busy || loading || editor!==null} onClick={()=>void load()}>Notları yenile</button><button disabled={busy || loading || editor!==null} onClick={()=>edit('new')}>Yeni not</button></div></div>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert" className="tone-red">{error}</p>}
@@ -72,5 +73,6 @@ export function Notes({ownerId}: {ownerId:string}) {
       {confirm?.id===note.id ? <div role="group" aria-label={`${note.title} silme onayı`}><p>Bu not kalıcı olarak silinsin mi?</p><div className="note-actions"><button disabled={busy} onClick={()=>void mutate(()=>deleteNote(ownerId,note),'Not silindi.')}>Evet, notu sil</button><button disabled={busy} onClick={()=>setConfirm(null)}>İptal</button></div></div> : <div className="note-actions"><button disabled={busy || loading || editor!==null} onClick={()=>edit(note)}>Düzenle</button><button disabled={busy || loading || editor!==null} onClick={()=>{setConfirm(note);setError('');}}>Sil</button></div>}
     </article>)}</div>
     {hasMore && <button disabled={busy || loading || editor!==null} onClick={()=>void load(notes.length)}>Daha fazla not</button>}
-  </dialog></>;
+  </>;
+  return inline?<section className="card notes-section" aria-label="Özel notlarım">{content}</section>:<><button type="button" onClick={()=>dialog.current?.showModal()}>Notlarım</button><dialog ref={dialog} aria-label="Özel notlarım" className="card notes-section" style={{margin:"auto",width:"min(760px, calc(100vw - 32px))",maxHeight:"85dvh",overflow:"auto",color:"var(--portal-text,#17253e)"}}><button type="button" aria-label="Notları kapat" onClick={()=>dialog.current?.close()} style={{float:"right"}}>×</button>{content}</dialog></>;
 }
