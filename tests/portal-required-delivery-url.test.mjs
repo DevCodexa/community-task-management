@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {runInNewContext} from 'node:vm';
+import React from 'react';
+import {act,create} from 'react-test-renderer';
+import ts from 'typescript';
+const require=createRequire(import.meta.url);
+test('required delivery URL is labeled and empty submission does not call RPC',async()=>{
+ const source=readFileSync(new URL('../apps/member-portal/src/TaskDelivery.tsx',import.meta.url),'utf8');
+ const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const exports={};const calls=[];const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'./client':{client:{rpc:async(...args)=>{calls.push(args);return {error:null}}}},'./resourceUrl':{safeResourceUrl:value=>value?.startsWith('https://')?value:null}};
+ runInNewContext(code,{exports,require:name=>deps[name]});
+ let view;await act(async()=>{view=create(React.createElement(exports.TaskDelivery,{task:{id:'test',title:'A',status:'backlog',requires_delivery_link:true},onRefresh(){}}))});
+ assert.equal(view.root.findByType('input').props.required,true);
+ assert.match(JSON.stringify(view.toJSON()),/Görev URL \(zorunlu\)/);
+ await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ assert.equal(calls.length,0);
+ await act(async()=>view.root.findByType('input').props.onChange({target:{value:'https://example.invalid/task'}}));
+ await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ assert.equal(calls.length,1);assert.equal(calls[0][1].p_delivery_url,'https://example.invalid/task');
+ await act(async()=>view.unmount());
+});

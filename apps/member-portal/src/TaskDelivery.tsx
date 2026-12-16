@@ -21,6 +21,7 @@ function TaskDeliveryForm({task,onRefresh,onCompleted}:{task:PortalTask;onRefres
  async function transition(){
   if(inFlight.current||submitted)return;
   const value=link.trim();
+  if(task.requires_delivery_link&&!value){setError('Bu görev için görev URL’si zorunludur.');return;}
   if(value&&!safeResourceUrl(value)){
    setError("Geçerli bir HTTPS görev URL'si girin.");return;
   }
@@ -38,8 +39,8 @@ function TaskDeliveryForm({task,onRefresh,onCompleted}:{task:PortalTask;onRefres
   {delivered&&<p><a className="task-link" href={delivered} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Görev URL'sini aç ↗</a></p>}
   {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {active&&<form onSubmit={e=>{e.preventDefault();void transition()}}>
-   <label htmlFor="delivery-url">Görev URL (isteğe bağlı)</label>
-   <input id="delivery-url" type="url" maxLength={2048} placeholder="https://…" value={link} disabled={busy||submitted} onChange={e=>setLink(e.target.value)}/>
+   <label htmlFor="delivery-url">{task.requires_delivery_link?'Görev URL (zorunlu)':'Görev URL (isteğe bağlı)'}</label>
+   <input id="delivery-url" type="url" required={task.requires_delivery_link} maxLength={2048} placeholder="https://…" value={link} disabled={busy||submitted} onChange={e=>setLink(e.target.value)}/>
    <button className="primary" type="submit" disabled={busy||submitted}>{busy?'Teslim ediliyor…':'Görevi tamamla'}</button>
   </form>}
   {!active&&<p className="small muted">Son onay ve arşivleme yöneticiye aittir.</p>}
