@@ -29,6 +29,12 @@ LANGUAGE sql SECURITY INVOKER SET search_path=pg_catalog AS $$ SELECT private.ca
 REVOKE ALL ON FUNCTION public.cancel_own_event_ticket(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_own_event_ticket(uuid) TO authenticated;
 
+-- Only public summary, never the management-only event description.
+CREATE OR REPLACE FUNCTION public.get_my_external_tickets() RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',t.id,'reference',t.reference,'state',t.state,'checked_in_at',t.checked_in_at,'event_id',r.event_id,'registration_state',r.state,'title',coalesce(p.title,'Etkinlik'),'summary',p.summary,'event_state',coalesce(p.state,'unavailable'),'starts_at',p.starts_at,'ends_at',p.ends_at,'location',p.location) ORDER BY t.created_at DESC,t.id),'[]'::jsonb)
+ FROM public.event_tickets t JOIN public.event_registrations r ON r.id=t.registration_id LEFT JOIN public.public_event_pages p ON p.event_id=r.event_id WHERE r.auth_user_id=(SELECT auth.uid())
+$;
+
 -- Capability appears only when the reviewed migration is present.
 CREATE OR REPLACE FUNCTION public.get_my_tickets() RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
  SELECT coalesce(jsonb_agg(value||jsonb_build_object('can_cancel',coalesce(
