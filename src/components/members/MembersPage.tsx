@@ -20,6 +20,7 @@ import {
 export const MembersPage: React.FC = () => {
   const {user,profile,isLoading:authLoading}=useUserProfile();
   const canViewScores=!!user&&!authLoading&&['Admin','Super Admin'].includes(profile?.system_role??'');
+  const canManageMember=(member:FullMember)=>canViewScores&&(profile?.system_role==='Super Admin'||member.system_role!=='Super Admin');
   const [section,setSection]=useState<'members'|'scores'>('members');
   useEffect(()=>{if(!canViewScores)setSection('members')},[canViewScores]);
   const [members, setMembers] = useState<FullMember[]>([]);
@@ -113,12 +114,14 @@ export const MembersPage: React.FC = () => {
   }, [filteredMembers, currentPage]);
 
   const handleEdit = (member: FullMember) => {
+    if(!canManageMember(member))return;
     setSuccess(null);
     setEditingMember(member);
     setIsFormOpen(true);
   };
 
   const handleAdd = () => {
+    if(!canViewScores)return;
     setSuccess(null);
     setEditingMember(null);
     setIsFormOpen(true);
@@ -141,7 +144,7 @@ export const MembersPage: React.FC = () => {
 
   const promptDelete = (id: string) => {
     const member = members.find((m) => m.id === id);
-    if (member) {
+    if (member && canManageMember(member)) {
       setDeleteError(null);
       setSuccess(null);
       setDeleteConfirm({ open: true, member });
@@ -149,7 +152,7 @@ export const MembersPage: React.FC = () => {
   };
 
   const confirmDelete = async () => {
-    if (!deleteConfirm.member || deleteInFlight.current) return;
+    if (!deleteConfirm.member || !canManageMember(deleteConfirm.member) || deleteInFlight.current) return;
     deleteInFlight.current = true;
     setDeleting(true);
     setDeleteError(null);
@@ -186,16 +189,16 @@ export const MembersPage: React.FC = () => {
             </span>
           </div>
           <p className="mt-1 text-sm text-silver-600">
-            Topluluk üyelerini görüntüleyin, düzenleyin ve yönetin
+            {canViewScores?'Topluluk üyelerini görüntüleyin, düzenleyin ve yönetin':'Topluluk üyelerini görüntüleyin'}
           </p>
         </div>
-        <button
+        {canViewScores&&(<button
           onClick={handleAdd}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-ice-500/10 text-ice-400 border border-ice-500/20 hover:bg-ice-500/20 hover:text-ice-300 transition-all shrink-0"
         >
           <UserPlus className="h-4 w-4" />
           Yeni Üye
-        </button>
+        </button>)}
       </div>
 
       {/* Group Tabs */}
@@ -311,14 +314,14 @@ export const MembersPage: React.FC = () => {
 
       {/* Create / Edit Modal */}
       <MemberModal
-        isOpen={isFormOpen}
+        isOpen={canViewScores&&isFormOpen&&(!editingMember||canManageMember(editingMember))}
         onClose={() => setIsFormOpen(false)}
         member={editingMember}
         onSuccess={handleFormSuccess}
       />
 
       {/* Delete Confirmation Dialog */}
-      {deleteConfirm.open && deleteConfirm.member && (
+      {deleteConfirm.open && deleteConfirm.member && canManageMember(deleteConfirm.member) && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/70 backdrop-blur-xl"

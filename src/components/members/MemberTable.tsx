@@ -141,7 +141,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
               {/* İşlemler */}
               <td className="py-5 pr-4 text-right">
                 <div className="inline-flex items-center gap-0.5">
-                  <button
+                  {allowed&&(profile?.system_role==='Super Admin'||member.system_role!=='Super Admin')&&(<button
                     onClick={() => onEdit(member)}
                     className={`p-2 rounded-lg transition-all duration-200 ${
                       isIceBlue 
@@ -151,7 +151,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                     title="Düzenle"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  </button>
+                  </button>)}
                   <button
                     onClick={() => onDetail(member)}
                     className={`p-2 rounded-lg transition-all duration-200 ${
@@ -163,7 +163,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                   >
                     <Eye className="h-3.5 w-3.5" strokeWidth={2.5} />
                   </button>
-                  <button
+                  {allowed&&(profile?.system_role==='Super Admin'||member.system_role!=='Super Admin')&&(<button
                     onClick={() => onDelete(member.id)}
                     className={`p-2 rounded-lg transition-all duration-200 ${
                       isIceBlue 
@@ -173,7 +173,7 @@ const textPrimaryClass = isIceBlue ? 'text-inherit' : 'text-silver-100'
                     title="Sil"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  </button>
+                  </button>)}
                 </div>
               </td>
             </tr>
