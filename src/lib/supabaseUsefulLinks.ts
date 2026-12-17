@@ -166,6 +166,7 @@ export const getCategories = async (): Promise<string[]> => {
 // -----------------------------------------------------------
 
 export const createUsefulLink = async (linkData: UsefulLinkFormData): Promise<UsefulLink> => {
+  const validation=validateLinkData(linkData);if(!validation.valid)throw new Error(validation.errors.join(', '));
   const { data, error } = await supabase.from('useful_links').insert([{
     title: linkData.title.trim(),
     url: linkData.url.trim(),
@@ -178,6 +179,7 @@ export const createUsefulLink = async (linkData: UsefulLinkFormData): Promise<Us
 };
 
 export const updateUsefulLink = async (id: string, updateData: Partial<UsefulLinkFormData>): Promise<UsefulLink> => {
+  const validation=validateLinkData(updateData);if(!validation.valid)throw new Error(validation.errors.join(', '));
   const { data, error } = await supabase.from('useful_links').update({
     ...(updateData.title !== undefined && { title: updateData.title.trim() }),
     ...(updateData.url !== undefined && { url: updateData.url.trim() }),
@@ -190,8 +192,9 @@ export const updateUsefulLink = async (id: string, updateData: Partial<UsefulLin
 };
 
 export const deleteUsefulLink = async (id: string): Promise<void> => {
-  const { error } = await supabase.from('useful_links').delete().eq('id', id);
+  const { data, error } = await supabase.from('useful_links').delete().eq('id', id).select('id').maybeSingle();
   if (error) throwError(error);
+  if (!data) throw new Error('Link silinemedi veya bulunamadı.');
 };
 
 // -----------------------------------------------------------
