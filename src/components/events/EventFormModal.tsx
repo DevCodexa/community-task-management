@@ -357,14 +357,18 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           </div>
 
           {publicFieldsAvailable&&<fieldset className="space-y-3 rounded-xl border border-white/10 p-4"><legend className="px-2 text-sm font-semibold text-silver-300">Herkese açık etkinlik bilgileri</legend><p className="text-xs text-silver-500">Bu alanlar kayıt formunda ve biletlerde gösterilir. Dahili açıklama, Drive ve özel toplantı bilgileri yayınlanmaz.</p><label className="block text-sm text-silver-300">Kamuya açık açıklama<textarea maxLength={2000} value={formData.public_description??''} onChange={e=>setFormData({...formData,public_description:e.target.value})} className="mt-1 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/></label><label className="block text-sm text-silver-300">Kamuya açık konum<input maxLength={500} value={formData.public_location??''} onChange={e=>setFormData({...formData,public_location:e.target.value})} className="mt-1 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/></label></fieldset>}
-          {registrationAvailable?<fieldset className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 p-4 sm:grid-cols-2">
-            <legend className="px-2 text-sm font-semibold text-silver-300">Kayıt ayarları</legend>
-            <label className="text-sm text-silver-300">Kontenjan (boşsa sınırsız)
-              <input type="number" min={1} max={100000} step={1} value={formData.registration_capacity??''} onChange={e=>setFormData({...formData,registration_capacity:e.target.value===''?null:Number(e.target.value)})} className="mt-2 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-silver-300"><input type="checkbox" checked={formData.registration_open??true} onChange={e=>setFormData({...formData,registration_open:e.target.checked})}/>Kayıt açık</label>
-            <p className="text-xs text-silver-500 sm:col-span-2">Kayıt etkinlik bitişinde kapanır. Herkese açık yayın ve gizlilik onayı ayrıca doğrulanmalıdır.</p>
-          </fieldset>:<p role="status" className="text-xs text-silver-400">Yeni kayıt ayarları veritabanı güncellemesinden sonra açılacak. Mevcut etkinlik bilgilerini kaydedebilirsiniz.</p>}
+          <fieldset disabled={!registrationAvailable||submitLoading} className="space-y-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 disabled:opacity-60">
+            <legend className="px-2 text-sm font-semibold text-[var(--text-primary)]">Bilet ve kayıt ayarları</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-[var(--text-primary)]">Kontenjan
+                <input type="number" min={1} max={100000} step={1} placeholder="Sınırsız" value={formData.registration_capacity??''} onChange={e=>setFormData({...formData,registration_capacity:e.target.value===''?null:Number(e.target.value)})} className="mt-2 block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3"/>
+                <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">Boş bırakılırsa sınırsız.</span>
+              </label>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] px-3 py-3"><div><p className="text-sm font-medium">{formData.registration_open?'Kayıt açık':'Kayıt kapalı'}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">{formData.registration_open?'Yeni katılımcılar bilet alabilir.':'Yeni bilet alınamaz.'}</p></div><button type="button" role="switch" aria-label="Kayıt açık" aria-checked={!!formData.registration_open} onClick={()=>setFormData(v=>({...v,registration_open:!v.registration_open}))} className={'relative h-6 w-11 shrink-0 rounded-full border transition-colors '+(formData.registration_open?'border-emerald-500 bg-emerald-600':'border-[var(--border-color)] bg-coal-600')}><span className={'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white transition-transform '+(formData.registration_open?'left-0.5 translate-x-5':'left-0.5')}/></button></div>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">Kayıt kapatıldığında yeni bilet üretilemez. Önceki biletler korunur. Kayıt etkinlik bitişinde kapanır.</p>
+          </fieldset>
+          {!registrationAvailable&&<p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]">Kayıt ayarları için veritabanı migration’ı gerekiyor. Bu alanlar şu anda kaydedilemez; diğer etkinlik bilgileri mevcut haliyle düzenlenebilir.</p>}
           {/* Staff MultiSelectInput */}
           <MultiSelectInput
             label="Görevliler"
