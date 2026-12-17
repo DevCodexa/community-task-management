@@ -6,3 +6,8 @@ export function validEventConsent(c:EventConsent):boolean {
 export function publicEventContent(event:{public_description?:string;public_location?:string},saved?:{summary:string;location:string}|null){
  return {summary:event.public_description??saved?.summary??'',location:event.public_location??saved?.location??''};
 }
+
+// A draft is not a published consent contract. Only an existing publication keeps its terms.
+export function publicationConsent(saved:(EventConsent&{state:string})|null,central:EventConsent):EventConsent {
+ return saved&&saved.state!=='draft'?saved:central;
+}
