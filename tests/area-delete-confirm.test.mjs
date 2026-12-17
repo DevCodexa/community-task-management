@@ -9,14 +9,14 @@ import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
 const empty = () => null;
-function loadPage(service, confirm, role='Admin') {
+function loadPage(service, confirm, role='Admin', getDept=()=> 'department-1') {
   const source = readFileSync(new URL('../src/pages/AreasPage.tsx', import.meta.url), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const exports = {};
   const modules = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     'lucide-react': new Proxy({}, { get: () => empty }),
-    'react-router-dom': { useNavigate: () => () => {}, useParams: () => ({ deptId: 'department-1' }) },
+    'react-router-dom': { useNavigate: () => () => {}, useParams: () => ({ deptId: getDept() }) },
     '../lib/supabaseOrgHierarchy': service,
     '../context/UserProfileContext': {useUserProfile:()=>({user:{id:'fixture'},profile:{system_role:role}})},
     '../components/org/AreaDetailModal': { AreaDetailModal: empty },
@@ -72,4 +72,12 @@ test('ordinary members may view areas but have no delete controls',async()=>{
  let attempts=0;const service={getDepartments:async()=>[],getAreasByDepartmentId:async()=>[{id:'area-1',name:'Alan A'}],getAreaMembersByAreaId:async()=>[],deleteArea:async()=>{attempts++}};
  const Page=loadPage(service,()=>true,'User');let view;await act(async()=>{view=create(React.createElement(Page))});
  assert.match(JSON.stringify(view.toJSON()),/Alan A/);assert.equal(view.root.findAllByProps({'aria-label':'Alanı sil'}).length,0);assert.equal(attempts,0);await act(async()=>view.unmount());
+});
+
+test('a late area response cannot replace the list for the selected department',async()=>{
+ let department='department-1',resolveOld;
+ const older=new Promise(resolve=>{resolveOld=resolve});
+ const service={getDepartments:async()=>[{id:'department-1',name:'Eski bölüm'},{id:'department-2',name:'Yeni bölüm'}],getAreasByDepartmentId:async id=>id==='department-1'?older:[{id:'area-2',name:'Yeni Alan'}],getAreaMembersByAreaId:async()=>[],deleteArea:async()=>{}};
+ const Page=loadPage(service,()=>false,'Admin',()=>department);let view;await act(async()=>{view=create(React.createElement(Page));});department='department-2';await act(async()=>{view.update(React.createElement(Page));});
+ assert.match(JSON.stringify(view.toJSON()),/Yeni Alan/);await act(async()=>resolveOld([{id:'area-1',name:'Eski Alan'}]));assert.match(JSON.stringify(view.toJSON()),/Yeni Alan/);assert.doesNotMatch(JSON.stringify(view.toJSON()),/Eski Alan/);await act(async()=>view.unmount());
 });

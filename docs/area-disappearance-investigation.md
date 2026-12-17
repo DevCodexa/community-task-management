@@ -5,3 +5,6 @@ Read-only hosted database inspection on 2026-12-16 (Task Manager project): `org_
 The area edit form nevertheless required a leader, preventing edits to an existing leaderless area. The related code change permits an existing area to remain unassigned; creating a new area retains the existing leader requirement. Null leaders are not included in membership insert payloads.
 
 These observations do not establish whether older records were hard-deleted or which action caused the reported loss. Compare verified backups/audit history and run the member-delete and membership-removal regression against isolated fixtures before closing. Do not invent or restore records without approval.
+
+## 2026-12-18 — source isolation
+A department switch could previously allow an earlier asynchronous list result to replace the newly selected department's areas. The list now invalidates stale requests, clears previous department state, and updates the name and areas together. This corrects a reproducible display race, not evidence of historical deletion. The unresolved backup/audit investigation is separately tracked in #408; no records were restored or deleted.
