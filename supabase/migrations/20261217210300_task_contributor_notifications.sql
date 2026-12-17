@@ -14,7 +14,7 @@ END $$;
 REVOKE ALL ON FUNCTION private.notify_task_contributor_insert() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER notify_task_contributor_insert AFTER INSERT ON private.task_contributors
  FOR EACH ROW EXECUTE FUNCTION private.notify_task_contributor_insert();
-CREATE OR REPLACE FUNCTION private.stage_due_in_app_notices() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+CREATE OR REPLACE FUNCTION private.stage_due_in_app_notices() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE t record; kind public.notification_type_enum; label text; today date:=(statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date; m record;
 BEGIN
  FOR t IN SELECT task.id,task.title,recipients.member_id AS assignee_id,task.deadline FROM public.tasks task
@@ -29,6 +29,6 @@ BEGIN
  FOR m IN SELECT id,name FROM public.members WHERE is_active AND birth_day=extract(day FROM today+1) AND birth_month=extract(month FROM today+1) LOOP
   PERFORM private.emit_member_notice(m.id,'birthday_upcoming','Yaklaşan Doğum Günü','Yarın doğum gününüz.',m.id,'member','birthday_upcoming:'||m.id||':'||(today+1)::text);
  END LOOP;
-END $;
+END $$;
 
 COMMIT;
