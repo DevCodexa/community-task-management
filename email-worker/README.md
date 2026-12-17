@@ -19,7 +19,7 @@ service or its external provider.
 - speaker_email_queue: speaker-related messages. Uses UUID queue IDs and speaker-specific template fields.
 - email_send_logs stores the general queue reference in queue_id and the speaker queue reference in speaker_queue_id. Do not coerce UUIDs into the BIGINT field.
 
-The worker runs both processors immediately on startup and then every five minutes. The general processor invokes the idempotent birthday enqueue function using the Europe/Istanbul calendar date and reconciles delivery markers for sent birthday messages.
+The embedded worker runs the speaker processor immediately on startup and then every five minutes. The shared general queue is owned by NotifyFlow; the embedded general processor is disabled unless `GENERAL_QUEUE_ENABLED=true` is explicitly set. Only enable it for a standalone installation after disabling the other general consumer and confirming claim/schema compatibility. When opted in, it invokes idempotent birthday enqueueing using the Europe/Istanbul calendar date and reconciles delivery markers. This is a source configuration change, not a production service change.
 
 ## Configuration
 
