@@ -9,8 +9,8 @@ SET menu_order=ARRAY(
   WHERE path NOT IN ('/fikirler','/calismalar','/organizasyon/bolumler','/linkler')
   GROUP BY path
   UNION ALL
-  SELECT p.path,COALESCE(array_position(settings.menu_order,'/gorev-zinciri'),cardinality(settings.menu_order)+1)::numeric+p.offset
-  FROM (VALUES('/fikirler',0.1),('/calismalar',0.2),('/organizasyon/bolumler',0.3)) AS p(path,offset)
+  SELECT p.path,COALESCE(array_position(settings.menu_order,'/gorev-zinciri'),cardinality(settings.menu_order)+1)::numeric+p.shift_value
+  FROM (VALUES('/fikirler',0.1),('/calismalar',0.2),('/organizasyon/bolumler',0.3)) AS p(path,shift_value)
   UNION ALL
   SELECT '/linkler',COALESCE(array_position(settings.menu_order,'/duyurular'),cardinality(settings.menu_order)+2)::numeric-0.1
  ) AS ordered ORDER BY position,path
