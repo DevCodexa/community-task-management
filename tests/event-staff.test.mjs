@@ -17,6 +17,7 @@ function setup(responses) {
         eq(column, value) { call.filters.push([column, value]); return query; },
         insert(values) { call.operation = 'insert'; call.values = values; return query; },
         delete() { call.operation = 'delete'; return query; },
+        update(values) { call.operation = 'update'; call.values = values; return query; },
         single() { return Promise.resolve(responses.shift()); },
         maybeSingle() { return Promise.resolve(responses.shift()); },
       };
@@ -91,4 +92,13 @@ test('a failed event delete reports the error without a separate staff deletion'
   await assert.rejects(service.deleteEvent('event-1'), /Erişim reddedildi/);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].table, 'events');
+});
+
+test('event capacity-only updates preserve open state and support unlimited capacity', async()=>{
+ const existing={id:'event-1',start_date:'2030-01-01T00:00:00Z',end_date:'2030-01-02T00:00:00Z'};
+ for(const capacity of [8,null]){const {service,calls}=setup([success(existing),success(existing)]);await service.updateEvent('event-1',{registration_capacity:capacity});assert.equal(JSON.stringify(calls[1].values),JSON.stringify({registration_capacity:capacity}));}
+});
+test('invalid capacity or invalid dates fail before an event update',async()=>{
+ const existing={id:'event-1',start_date:'2030-01-01T00:00:00Z',end_date:'2030-01-02T00:00:00Z'};
+ for(const patch of [{registration_capacity:0},{registration_capacity:1.5},{end_date:'invalid'}]){const {service,calls}=setup([success(existing)]);await assert.rejects(service.updateEvent('event-1',patch));assert.equal(calls.length,1);}
 });
