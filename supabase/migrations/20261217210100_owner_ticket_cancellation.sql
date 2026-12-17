@@ -1,5 +1,5 @@
 BEGIN;
--- Review candidate. Run after internal_event_tickets and verify in staging.
+-- Owner-only cancellation, ordered after internal event tickets.
 -- Use the same page -> ticket/registration lock order as external check-in.
 CREATE FUNCTION private.cancel_own_event_ticket(p_ticket_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
