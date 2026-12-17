@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {eventDb,register,asUser,ids,migrate,eventId} from './helpers/event-portal-db.mjs';
 test('only the ticket owner can cancel an unused external ticket and release capacity',async()=>{
  const db=await eventDb();try{
   await db.exec("RESET ROLE; ALTER TABLE events ADD COLUMN start_date timestamptz, ADD COLUMN end_date timestamptz, ADD COLUMN location text");
   await migrate(db,'20261113205457_private_event_tickets.sql');
   await migrate(db,'20261216000100_internal_event_tickets.sql');
-  await db.exec(await readFile(new URL('../supabase/proposals/331_self_cancel_event_ticket.sql',import.meta.url),'utf8'));
+  await migrate(db,'20261217210100_owner_ticket_cancellation.sql');
   assert.equal((await register(db)).status,'registered');
   const ticket=(await db.query('SELECT get_my_tickets() AS items')).rows[0].items[0];
   assert.equal(ticket.can_cancel,true);assert.ok(Object.hasOwn(ticket,'summary'));
