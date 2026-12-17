@@ -114,7 +114,7 @@ export const validateEventData = (data: Partial<EventFormData>): ValidationResul
   if (data.start_date !== undefined && data.end_date !== undefined) {
     const start = new Date(data.start_date);
     const end = new Date(data.end_date);
-    if (end <= start) errors.push('Bitiş tarihi başlangıç tarihinden sonra olmalı');
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) errors.push('Bitiş tarihi başlangıç tarihinden sonra olmalı');
   }
 
   if(data.registration_capacity!=null&&(!Number.isInteger(data.registration_capacity)||data.registration_capacity<1||data.registration_capacity>100000)) errors.push('Kontenjan 1–100000 arasında tam sayı olmalı veya boş bırakılmalı');
@@ -242,9 +242,8 @@ export const updateEvent = async (id: string, updateData: EventUpdateData): Prom
   const startDate = updateData.start_date || currentEvent.start_date;
   const endDate = updateData.end_date || currentEvent.end_date;
   
-  if (new Date(endDate) <= new Date(startDate)) {
-    throw new Error('Bitiş tarihi başlangıç tarihinden sonra olmalı');
-  }
+  const validation = validateEventData({ ...updateData, start_date: startDate, end_date: endDate });
+  if (!validation.valid) throw new Error(validation.errors.join(', '));
 
   // Explicit null coalescing for update
   const safeUpdateData = {
@@ -257,7 +256,8 @@ export const updateEvent = async (id: string, updateData: EventUpdateData): Prom
     location: updateData.location !== undefined ? updateData.location || '' : undefined,
     ...(updateData.public_description!==undefined?{public_description:updateData.public_description}:{}),
     ...(updateData.public_location!==undefined?{public_location:updateData.public_location}:{}),
-    ...(updateData.registration_open!==undefined?{registration_capacity:updateData.registration_capacity,registration_open:updateData.registration_open}:{})
+    ...(updateData.registration_capacity!==undefined?{registration_capacity:updateData.registration_capacity}:{}),
+    ...(updateData.registration_open!==undefined?{registration_open:updateData.registration_open}:{})
   };
 
   // Filter undefined values
