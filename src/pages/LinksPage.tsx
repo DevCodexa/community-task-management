@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Plus,
   Trash2,
@@ -25,6 +25,8 @@ export const LinksPage: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<UsefulLink | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleting,setDeleting]=useState(false);
+  const deleteLock=useRef(false);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
 
 
@@ -62,12 +64,15 @@ export const LinksPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if(deleteLock.current)return;
+    deleteLock.current=true;setDeleting(true);setError('');
     try {
       await deleteUsefulLink(id);
+      setDeleteConfirm(null);
       await fetchLinks();
-    } catch (err: any) {
-      setError(err.message || 'Link silinemedi');
-    }
+    } catch {
+      setError('Link silinemedi. Yetkinizi ve bağlantınızı kontrol edin.');
+    } finally {deleteLock.current=false;setDeleting(false);}
   };
 
   const toggleCategory = (category: string) => {
@@ -187,7 +192,7 @@ export const LinksPage: React.FC = () => {
                                     <Edit2 className="h-4 w-4" />
                                   </button>
                                   <button
-                                    onClick={() => handleDelete(linkLink.id)}
+                                    onClick={() => {setError('');setDeleteConfirm(linkLink.id)}}
                                     className="p-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-all"
                                     title="Sil"
                                   >
@@ -222,7 +227,7 @@ export const LinksPage: React.FC = () => {
       {/* Delete Confirmation Overlay */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" onClick={() => setDeleteConfirm(null)} />
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" onClick={() => {if(!deleteLock.current)setDeleteConfirm(null)}} />
           <div className="relative w-full max-w-sm bg-coal-900/95 border border-white/10 rounded-2xl p-6 shadow-3xl">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -233,19 +238,19 @@ export const LinksPage: React.FC = () => {
             <p className="text-silver-300 mb-6">
               Bu linki silmek istediğinize emin misiniz? İşlem geri alınamaz.
             </p>
+            {error&&<p role="alert" className="mb-3 text-red-400">{error}</p>}
             <div className="flex gap-3">
               <button
-                onClick={() => setDeleteConfirm(null)}
+                disabled={deleting} onClick={() => setDeleteConfirm(null)}
                 className="flex-1 px-4 py-2.5 rounded-xl border border-white/20 text-silver-400 hover:bg-white/10 transition-all text-sm font-medium"
               >
                 İptal
               </button>
               <button
                 onClick={() => {
-                  handleDelete(deleteConfirm);
-                  setDeleteConfirm(null);
+                  void handleDelete(deleteConfirm);
                 }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-white shadow-lg hover:shadow-xl transition-all text-sm font-semibold"
+                disabled={deleting} className="flex-1 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-white shadow-lg hover:shadow-xl transition-all text-sm font-semibold"
               >
                 Sil
               </button>
