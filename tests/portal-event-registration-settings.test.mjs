@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {eventDb,register,eventId,migrate,ids} from './helpers/event-portal-db.mjs';
 async function setup(){
  const db=await eventDb();
  await db.exec("RESET ROLE; ALTER TABLE events ADD COLUMN start_date timestamptz DEFAULT now()+interval '1 day', ADD COLUMN end_date timestamptz DEFAULT now()+interval '2 days', ADD COLUMN location text");
  await migrate(db,'20261113205457_private_event_tickets.sql');
  await migrate(db,'20261216000100_internal_event_tickets.sql');
- await db.exec(await readFile(new URL('../supabase/proposals/328_event_registration_settings.sql',import.meta.url),'utf8'));
+ await migrate(db,'20261217210000_event_registration_capacity.sql');
  return db;
 }
 test('main event registration settings preserve existing pages and synchronize updates',async()=>{
@@ -37,5 +36,15 @@ test('internal and external tickets use one seat for a verified identity and rej
   await assert.rejects(db.query('INSERT INTO event_staff VALUES(gen_random_uuid(),$1,$2)',[eventId,ids.b]),/Capacity cannot be below/);
   await db.query("UPDATE event_registrations SET state='cancelled' WHERE event_id=$1 AND auth_user_id=$2",[eventId,ids.outsider]);
   assert.equal((await register(db,'b')).status,'registered');
+ }finally{await db.close()}
+});
+
+test('capacity also applies to internal assignments before a public page exists',async()=>{
+ const db=await setup();try{
+  const id='e0000000-0000-4000-8000-000000000099';
+  await db.query("INSERT INTO events(id,title,registration_capacity) VALUES($1,'Unpublished',1)",[id]);
+  await db.query('INSERT INTO event_staff VALUES(gen_random_uuid(),$1,$2)',[id,ids.a]);
+  await assert.rejects(db.query('INSERT INTO event_staff VALUES(gen_random_uuid(),$1,$2)',[id,ids.b]),/Capacity cannot be below/);
+  assert.equal(Number((await db.query('SELECT private.event_occupied_seats($1) AS n',[id])).rows[0].n),1);
  }finally{await db.close()}
 });
