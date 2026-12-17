@@ -40,6 +40,7 @@ export function SignIn({ registration = false, ticketsOnly = false }: { registra
     } catch { setError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'); }
     finally { busy.current=false; setPending(false); }
   }
+  if(!registration&&!ticketsOnly&&new URLSearchParams(window.location.search).has('task'))return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>Görev bağlantısı güncel değil</h1><p>Bu eski görev bağlantısı doğrudan erişim yetkisi içermiyor. Yeni Göreve Git bağlantısını isteyin. Tekrar e-posta veya giriş kodu göndermeniz gerekmiyor.</p></main>;
   if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>{eventEntry?'TTC etkinlik portalına devam edin':'Yeni görev paneline devam edin'}</h1><p>Giriş e-postaları yeni TTC portal adresinden istenir. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>{eventEntry?'Etkinlik portalını aç':'Yeni üye portalını aç'}</a></main>;
   return <main className="portal-login">
     <p className="eyebrow">Turkish Tech Community</p><h1>{registration?'Etkinlik kaydı':ticketsOnly?'Etkinlik biletlerim':"Görev Yöneticisi'ne hoş geldiniz."}</h1>
