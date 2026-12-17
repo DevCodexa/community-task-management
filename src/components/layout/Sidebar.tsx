@@ -20,6 +20,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
   const navRef = useRef<HTMLDivElement>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [menuHover, setMenuHover] = useState(false);
+  const [ideasOpen,setIdeasOpen]=useState(location.pathname.startsWith('/fikirler/'));
 
   // Track mouse position relative to sidebar for glow effect
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
@@ -119,10 +120,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
       </div>
 
       {/* ── Navigation ────────────────────────────────── */}
-      <nav ref={navRef} className="relative z-10 flex flex-1 flex-col px-2.5 space-y-1 overflow-visible">
+      <nav ref={navRef} className="relative z-10 flex flex-1 flex-col px-2.5 space-y-1 overflow-y-auto max-h-[calc(100vh-120px)]">
         {menuItemsStatic.map((item) => {
 
 
+          if(item.path==='/fikirler')return <div key={item.path}>
+            <button type="button" title={item.label} aria-expanded={ideasOpen} aria-label={item.label} onClick={()=>{if(collapsed){onToggle();setIdeasOpen(true)}else setIdeasOpen(v=>!v)}} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-[var(--text-secondary)] hover:bg-white/5"><item.icon className="h-4 w-4 shrink-0 text-ice-400"/>{!collapsed&&<><span className="flex-1 text-left">{item.label}</span><ChevronRight className={'h-3 w-3 '+(ideasOpen?'rotate-90':'')}/></>}</button>
+            {!collapsed&&ideasOpen&&<div className="ml-5 border-l border-[var(--border-color)] pl-2">{[['urun','Ürün Fikir Ünitesi'],['topluluk','Topluluk Fikir Ünitesi'],['sosyal-medya','Sosyal Medya Fikir Ünitesi']].map(([path,label])=><Link key={path} to={'/fikirler/'+path} aria-current={location.pathname==='/fikirler/'+path?'page':undefined} className={'block rounded-lg px-2 py-2 text-xs '+(location.pathname==='/fikirler/'+path?'bg-ice-500/15 text-ice-400':'text-[var(--text-secondary)] hover:bg-white/5')}>{label}</Link>)}</div>}
+          </div>;
           const isActive = location.pathname === item.path;
           const Icon = item.icon;
 

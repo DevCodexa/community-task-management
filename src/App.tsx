@@ -20,6 +20,7 @@ import { MemberPortalRedirect } from './pages/MemberPortalRedirect'
 import { LegacyProfileLink } from './pages/ProfilePage'
 import { CommunitySettingsPage } from './pages/CommunitySettingsPage'
 import { PartnershipsPage } from './pages/PartnershipsPage'
+import { IdeasPage } from './pages/IdeasPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 
 function App() {
@@ -47,6 +48,9 @@ function App() {
             <Route path="/konusmacilar" element={<Layout><SpeakersPage /></Layout>} />
             <Route path="/etkinlikler" element={<Layout><EventsPage /></Layout>} />
             <Route path="/calismalar" element={<Layout><PartnershipsPage /></Layout>} />
+            <Route path="/fikirler/urun" element={<Layout><IdeasPage kind="product" /></Layout>} />
+            <Route path="/fikirler/topluluk" element={<Layout><IdeasPage kind="community" /></Layout>} />
+            <Route path="/fikirler/sosyal-medya" element={<Layout><IdeasPage kind="social" /></Layout>} />
             <Route path="/duyurular" element={<Layout><AnnouncementsPage /></Layout>} />
             <Route path="/profile" element={<MemberPortalRedirect />} />
             <Route path="/profile/:token" element={<LegacyProfileLink />} />
