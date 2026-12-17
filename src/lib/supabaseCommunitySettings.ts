@@ -8,6 +8,9 @@ export type CommunitySettings = {
   app_subtitle: string
   dashboard_title: string
   dashboard_subtitle: string
+  event_privacy_url?: string
+  event_consent_version?: string
+  event_consent_text?: string
   menu_order?: string[]
   created_at?: string
   updated_at?: string
