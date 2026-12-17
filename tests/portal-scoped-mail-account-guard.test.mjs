@@ -1,14 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
 import {portalDb,migrate,asUser,ids} from './helpers/portal-db.mjs';
 test('wrong signed-in account cannot view or consume a task mail token',async()=>{
  const db=await portalDb();try{
   await db.exec("CREATE TABLE email_queue(id bigint PRIMARY KEY,template_code text,template_params jsonb,recipient_email text,delivery_claim_token uuid,status text)");
   await migrate(db,'20261211000300_scoped_task_mail_links.sql');
   await migrate(db,'20261216000900_single_use_task_mail_links.sql');
-  await db.exec(await readFile(new URL('../supabase/proposals/131_scoped_mail_account_guard.sql',import.meta.url),'utf8'));
+  await migrate(db,'20261218210000_scoped_mail_account_guard.sql');
   const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');
   const issue=()=>db.query("INSERT INTO private.task_mail_links VALUES($1,$2,$2,'a@example.invalid',now()+interval '1 day')",[hash,ids.a]);
   const read=async()=> (await db.query('SELECT read_task_mail_link($1) AS value',[token])).rows[0].value;
