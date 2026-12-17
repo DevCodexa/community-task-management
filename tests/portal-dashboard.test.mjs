@@ -15,7 +15,7 @@ function modules(search = '', client = {}) {
     const code = ts.transpileModule(readFileSync(new URL(`../apps/member-portal/src/${name}.${extension}`, import.meta.url),'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
     const exports = {}; cache[name]=exports;
     runInNewContext(code,{exports, console, Date, URL, URLSearchParams, Intl, setInterval,clearInterval,setTimeout,clearTimeout, window:{location:{search,href:'https://portal.example.invalid/'+search},history:{pushState(){},replaceState(){}},addEventListener(){},removeEventListener(){}}, require:key=>{
-      if(key==='react')return React;
+      if(key==='react')return {...React,default:React};
       if(key==='react/jsx-runtime')return require(key);
       if(key==='./client')return {client};
       if(key==='../../../src/components/tasks/TaskComments')return {TaskComments:()=>null};
