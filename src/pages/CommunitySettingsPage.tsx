@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Save } from 'lucide-react'
+import { EventConsentSettings } from '../components/events/EventConsentSettings'
 import { SortableMenuSettings } from '../components/layout/SortableMenuSettings'
 
 import {
@@ -167,6 +168,7 @@ function SettingsWorkspace(){
         </div>
       </div>
 
+      <EventConsentSettings/>
       <SortableMenuSettings items={resolvedMenus(menuItems,menuOrder)} persistentOrderAvailable={Array.isArray(menuOrder)} busy={menuBusy||!loaded} onToggle={handleToggleActive} onSaveOrder={async paths=>{
         if(menuBusy||!loaded||!Array.isArray(menuOrder))return false
         setMenuBusy(true);setSaveMessage('');setSaveError(false)

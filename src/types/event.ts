@@ -51,6 +51,8 @@ export interface FullEvent {
   /** Registration settings (null capacity = unlimited; optional during rollout) */
   registration_capacity?: number | null;
   registration_open?: boolean;
+  public_description?: string;
+  public_location?: string;
 
   /** Counts (optional, computed) */
   staffCount?: number;
@@ -80,6 +82,8 @@ export interface EventFormData {
   location?: string;
   registration_capacity?: number | null;
   registration_open?: boolean;
+  public_description?: string;
+  public_location?: string;
 }
 
 // -----------------------------------------------------------

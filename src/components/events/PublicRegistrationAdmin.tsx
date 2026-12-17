@@ -1,58 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FullEvent } from '../../types/event';
-import { useUserProfile } from '../../context/UserProfileContext';
-import { supabase } from '../../lib/supabase';
-import { EventTypePicker } from './EventTypePicker';
-import { AttendanceSummary } from './AttendanceSummary';
-import { ExternalParticipantRoster } from './ExternalParticipantRoster';
-import { Copy,ExternalLink,QrCode,CalendarDays } from 'lucide-react';
-import { TicketQr } from './TicketQr';
-import { memberPortalUrl } from '../../lib/memberPortalUrl';
-type Page={event_id:string;slug:string;title:string;summary:string;location:string;starts_at:string;ends_at:string;registration_closes_at:string;capacity:number|null;state:string;privacy_url:string;consent_version:string;consent_text:string};
-export function PublicRegistrationAdmin({events}:{events:FullEvent[]}) {
+import {useEffect,useRef,useState} from 'react';
+import type {FullEvent} from '../../types/event';
+import {useUserProfile} from '../../context/UserProfileContext';
+import {supabase} from '../../lib/supabase';
+import {getCommunitySettings} from '../../lib/supabaseCommunitySettings';
+import {EventTypePicker} from './EventTypePicker';
+import {Copy,ExternalLink,QrCode,CalendarDays} from 'lucide-react';
+import {TicketQr} from './TicketQr';
+import {memberPortalUrl} from '../../lib/memberPortalUrl';
+import {publicEventContent,validEventConsent,type EventConsent} from '../../lib/publicEventSettings';
+type Page=EventConsent&{event_id:string;slug:string;title:string;summary:string;location:string;starts_at:string;ends_at:string;registration_closes_at:string;capacity:number|null;state:string};
+export function PublicRegistrationAdmin({events}:{events:FullEvent[]}){
  const {user,profile}=useUserProfile();
- return user && ['Admin','Super Admin'].includes(profile?.system_role??'') ? <Editor key={user.id} events={events}/> : null;
+ return user&&['Admin','Super Admin'].includes(profile?.system_role??'')?<Editor key={user.id} events={events}/>:null;
 }
-function Editor({events}:{events:FullEvent[]}) {
- const [selected,setSelected]=useState('');
- const event=events.find(e=>e.id===selected);
- return <section className="my-6 space-y-4 text-[var(--text-primary)]"><header><h2 className="text-xl font-semibold">Dış katılımcı kaydı</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">Etkinlik seçin ve kayıt bağlantısını paylaşın.</p></header><EventTypePicker events={events} value={selected} onChange={setSelected}/>{!event?<div className="glass-card rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">Kayıt QR kodunu görüntülemek için etkinlik seçin.</div>:<><PageEditor key={event.id} event={event}/><AttendanceSummary key={'attendance-'+event.id} eventId={event.id}/><ExternalParticipantRoster key={'roster-'+event.id} eventId={event.id}/></>}</section>;
+function Editor({events}:{events:FullEvent[]}){
+ const [selected,setSelected]=useState('');const event=events.find(e=>e.id===selected);
+ return <section className="my-6 space-y-4 text-[var(--text-primary)]"><h2 className="text-xl font-semibold">Dış katılımcı kaydı</h2><EventTypePicker events={events} value={selected} onChange={setSelected}/>{event?<PageEditor key={event.id} event={event}/>:<div className="glass-card rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">Kayıt QR kodunu görüntülemek için etkinlik seçin.</div>}</section>;
 }
-function PageEditor({event}:{event:FullEvent}) {
- const defaults:Page={event_id:event.id,slug:'etkinlik-'+event.id.toLowerCase(),title:event.title,summary:'',location:'',starts_at:event.start_date,ends_at:event.end_date,registration_closes_at:event.end_date,capacity:typeof event.registration_open==='boolean'?event.registration_capacity??null:50,state:'draft',privacy_url:'',consent_version:'v1',consent_text:''};
- const [page,setPage]=useState<Page>(defaults),[exists,setExists]=useState(false),[loading,setLoading]=useState(true),[pending,setPending]=useState(false),[message,setMessage]=useState(''),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
- const busy=useRef(false),alive=useRef(false);
- const [savedPage,setSavedPage]=useState<Page|null>(null);
- useEffect(()=>{let active=true;alive.current=true;setLoading(true);setMessage('');setFailed(false);
-  void Promise.resolve(supabase.from('public_event_pages').select('*').eq('event_id',event.id).maybeSingle()).then(({data,error})=>{if(active){if(error){setFailed(true);setMessage('Yayın ayarları yüklenemedi.');}else{setExists(!!data);setPage(data?{...data,title:event.title,starts_at:event.start_date,ends_at:event.end_date,registration_closes_at:event.end_date}:defaults);setSavedPage(data??null);}setLoading(false);}}).catch(()=>{if(active){setFailed(true);setMessage('Yayın ayarları yüklenemedi.');setLoading(false);}});
-  return()=>{active=false;alive.current=false;};
- },[event.id,retry]);
- async function save(e:React.FormEvent, publish=false) {
-  e.preventDefault();if(busy.current)return;busy.current=true;setPending(true);setMessage('');
-  const fields:Page={event_id:event.id,slug:page.slug.trim(),title:event.title.trim(),summary:includeDescription?event.description??'':page.summary,location:includeLocation?event.location??'':page.location,starts_at:event.start_date,ends_at:event.end_date,registration_closes_at:event.end_date,capacity:typeof event.registration_open==='boolean'?event.registration_capacity??null:page.capacity,state:typeof event.registration_open!=='boolean'?(publish?'open':page.state):page.state==='cancelled'?'cancelled':page.state==='draft'&&!publish?'draft':event.registration_open&&Date.parse(event.end_date)>Date.now()?'open':'closed',privacy_url:page.privacy_url.trim(),consent_version:page.consent_version.trim(),consent_text:page.consent_text.trim()};
-  const dates=[fields.starts_at,fields.ends_at,fields.registration_closes_at].map(v=>Date.parse(v));
-  let validation='';
-  if(!/^[a-z0-9][a-z0-9-]{2,79}$/.test(fields.slug))validation='Bağlantı adı 3–80 karakter, küçük harf, rakam ve tire içermelidir.';
-  else if(!fields.title||!fields.consent_version||!fields.consent_text)validation='Gizlilik ve katılımcı onayı bölümündeki sürüm ve onay metnini doldurun.';
-  else if(dates.some(v=>!Number.isFinite(v))||dates[1]<=dates[0]||dates[2]>dates[1])validation='Bitiş başlangıçtan sonra, kayıt kapanışı bitişten önce veya aynı anda olmalı.';
-  else if(fields.state==='open'&&dates[2]<=Date.now())validation='Kayıt açıkken kapanış tarihi gelecekte olmalı.';
-  else if(fields.capacity!==null&&(!Number.isInteger(fields.capacity)||fields.capacity<1||fields.capacity>100000))validation='Kontenjan 1–100000 arasında tam sayı olmalı.';
-  else {try{const url=new URL(fields.privacy_url);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{validation='Geçerli bir HTTPS gizlilik metni bağlantısı girin.';}}
-  if(validation){setMessage(validation);busy.current=false;setPending(false);return;}
-  try{const query=exists?supabase.from('public_event_pages').update(fields).eq('event_id',event.id):supabase.from('public_event_pages').insert(fields);const {data,error}=await query.select().maybeSingle();if(alive.current){if(error||!data){const messages:Record<string,string>={'23505':'Bu bağlantı adı zaten kullanılıyor.','23514':'Yayın alanlarından biri geçersiz. Tarihleri, kontenjanı ve gizlilik bağlantısını kontrol edin.','42501':'Yayın ayarlarını kaydetme yetkiniz yok.','42P01':'Yayın tablosu bulunamadı. Veritabanı migration durumunu kontrol edin.','PGRST205':'Yayın tablosu bulunamadı. Veritabanı migration durumunu kontrol edin.'};setMessage(error?.message?.includes('Capacity cannot be below')?'Kontenjan mevcut onaylı kayıt sayısının altına düşürülemez.':messages[error?.code??'']??('Kaydedilemedi. Hata kodu: '+(error?.code??'kayıt dönmedi')));}else{setPage(data);setSavedPage(data);setExists(true);setMessage(data.state==='draft'?'Taslak kaydedildi. Paylaşmak için Yayınla düğmesini kullanın.':data.state==='open'?'Kayıt sayfası yayınlandı.':'Kayıt sayfası güncellendi.');}}}catch{if(alive.current)setMessage('Bağlantı hatası. Yeniden deneyin.');}finally{busy.current=false;if(alive.current)setPending(false);}
- }
- const [includeDescription,setIncludeDescription]=useState(false),[includeLocation,setIncludeLocation]=useState(false);
- const [copyStatus,setCopyStatus]=useState('');
+function PageEditor({event}:{event:FullEvent}){
+ const [saved,setSaved]=useState<Page|null>(null),[consent,setConsent]=useState<EventConsent>({privacy_url:'',consent_version:'',consent_text:''}),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[retry,setRetry]=useState(0);
+ const [legacyCapacity,setLegacyCapacity]=useState<number>(50),[legacyOpen,setLegacyOpen]=useState(false);
+ const lock=useRef(false),alive=useRef(false);
+ useEffect(()=>{let active=true;alive.current=true;setLoading(true);setFailed(false);setMessage('');
+ void Promise.all([supabase.from('public_event_pages').select('*').eq('event_id',event.id).maybeSingle(),getCommunitySettings().catch(()=>null)]).then(([res,cfg])=>{if(!active)return;if(res.error){setFailed(true);setMessage('Yayın bilgileri yüklenemedi.');return;}const p=res.data as Page|null;setSaved(p);setLegacyCapacity(p?.capacity??50);setLegacyOpen(p?.state==='open');setConsent({privacy_url:cfg?.event_privacy_url??'',consent_version:cfg?.event_consent_version??'',consent_text:cfg?.event_consent_text??''});}).catch(()=>{if(active){setFailed(true);setMessage('Yayın bilgileri yüklenemedi.');}}).finally(()=>{if(active)setLoading(false);});
+ return()=>{active=false;alive.current=false;};
+ },[event.id,event.updated_at,retry]);
+ const upgraded=typeof event.registration_open==='boolean',capacity=upgraded?event.registration_capacity??null:legacyCapacity;
+ const open=upgraded?event.registration_open:legacyOpen;
+ const ended=Date.parse(event.end_date)<=Date.now();
+ const publicFields=publicEventContent(event,saved);
  const base=memberPortalUrl(import.meta.env.VITE_MEMBER_PORTAL_URL,import.meta.env.DEV);
- const inputClass='mt-1 mb-3 block w-full rounded bg-coal-800 p-2 text-silver-100';
- if(loading)return <p role="status">Yayın ayarları yükleniyor…</p>;
- if(failed)return <div><p role="alert">{message}</p><button onClick={()=>setRetry(n=>n+1)}>Yeniden dene</button></div>;
- const textFields:[keyof Page,string,number][]=[['privacy_url','Gizlilik metni URL (HTTPS)',2048],['consent_version','Onay metni sürümü',50],['consent_text','Katılımcıya gösterilecek onay metni',2000]];
- return <div className="mt-4 space-y-4"><div className="glass-card rounded-2xl border border-[var(--border-color)] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-semibold">{event.title}</h3><span className="rounded-full border border-[var(--border-color)] px-3 py-1 text-xs">{savedPage?.state==='open'&&Date.parse(savedPage.registration_closes_at)>Date.now()?'Kayıt açık':savedPage?.state==='cancelled'?'İptal edildi':'Kayıt kapalı / yayınlanmadı'}</span></div><p className="mt-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]"><CalendarDays className="h-4 w-4"/>{new Date(event.start_date).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} – {new Date(event.end_date).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p><p className="mt-2 text-sm">Kontenjan: {(typeof event.registration_open==='boolean'?event.registration_capacity:savedPage?.capacity??page.capacity)??'Sınırsız'}</p>{savedPage&&<>{savedPage.summary&&<p className="mt-2 text-sm whitespace-pre-wrap">{savedPage.summary}</p>}{savedPage.location&&<p className="mt-1 text-sm">{savedPage.location}</p>}</>}</div>{savedPage&&base&&savedPage.state!=='draft'&&<div className="my-4 space-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4"><h3 className="flex items-center gap-2 font-semibold"><QrCode className="h-5 w-5"/> Kayıt QR kodu</h3><p className="text-sm text-[var(--text-secondary)]">Katılım formunu açar; giriş bileti değildir.</p><TicketQr value={base+'register/'+savedPage.slug} label="Etkinlik kayıt bağlantısı"/><button type="button" className="mr-3 inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-4 py-2" onClick={async()=>{try{await navigator.clipboard.writeText(base+'register/'+savedPage.slug);setCopyStatus('Bağlantı kopyalandı.');}catch{setCopyStatus('Kopyalanamadı; aşağıdaki bağlantıyı kullanın.');}}}><Copy className="h-4 w-4"/>Bağlantıyı kopyala</button><span role="status">{copyStatus}</span><a href={base+'register/'+savedPage.slug} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-ice-500/30 bg-ice-500/10 px-4 py-2 text-ice-400"><ExternalLink className="h-4 w-4"/>Kayıt sayfasını aç</a></div>}<details open={!savedPage||savedPage.state==='draft'}><summary className="cursor-pointer rounded-lg border border-[var(--border-color)] p-3 font-medium">Yayın ve gizlilik ayarları</summary><form onSubmit={e=>void save(e)} className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4"><fieldset disabled={pending} className="grid gap-x-4 sm:grid-cols-2">
-  <div className="sm:col-span-2 rounded-lg border border-[var(--border-color)] p-3"><label className="block"><input type="checkbox" checked={includeDescription} onChange={e=>setIncludeDescription(e.target.checked)}/> Etkinlik açıklamasını herkese açık yayınla</label><label className="block"><input type="checkbox" checked={includeLocation} onChange={e=>setIncludeLocation(e.target.checked)}/> Etkinlik konumunu / toplantı bilgisini herkese açık yayınla</label>{(includeDescription||page.summary)&&<p>{includeDescription?event.description:page.summary}</p>}{(includeLocation||page.location)&&<p>{includeLocation?event.location:page.location}</p>}<p className="text-xs">Bağlantı: {page.slug}</p></div>
-  <details open={!page.consent_text||!page.privacy_url} className="sm:col-span-2"><summary>Gizlilik ve katılımcı onayı (zorunlu)</summary>{textFields.map(([key,label,max])=><label key={key}>{label}<textarea className={inputClass} maxLength={max} value={page[key]} onChange={e=>setPage({...page,[key]:e.target.value})}/></label>)}</details>
-  {typeof event.registration_open==='boolean'?<p className="sm:col-span-2 text-sm text-[var(--text-secondary)]">Kontenjan ve kayıt durumu ana etkinlik düzenleme formundan yönetilir.</p>:<><label>Kontenjan<input className={inputClass} type="number" min={1} max={100000} required value={page.capacity??''} onChange={e=>setPage({...page,capacity:Number(e.target.value)})}/></label><label>Kayıt durumu<select className={inputClass} value={page.state} onChange={e=>setPage({...page,state:e.target.value})}><option value="draft">Taslak</option><option value="open">Kayıt açık</option><option value="closed">Kayıt kapalı</option><option value="cancelled">Etkinlik iptal</option></select></label></>}
-  <button type="submit" className="rounded bg-ice-500 p-3 text-coal-900">{pending?'Kaydediliyor…':'Yayın ayarlarını kaydet'}</button>{page.state==='draft'&&<button type="button" className="rounded border border-ice-500 p-3" onClick={e=>{if(e.currentTarget.form?.reportValidity())void save(e,true)}}>Kayıt sayfasını yayınla</button>}
-  <button type="button" className="rounded border border-white/20 p-3" onClick={()=>setRetry(n=>n+1)}>İptal / Değişiklikleri geri al</button>
- </fieldset>{!base&&<p role="alert">Üye portalı adresi yapılandırılmamış. Kayıt bağlantısı üretilemiyor.</p>}{message&&<p role="status" className="my-3">{message}</p>}{savedPage?.state==='draft'&&<p className="my-3">Taslak henüz herkese açık değil. Paylaşmak için kayıt sayfasını yayınlayın. Kayıt durumu ana etkinlik ayarından alınır.</p>}</form></details></div>;
+ const policy=saved&&saved.state!=='draft'?saved:validEventConsent(consent)?consent:saved??consent;
+ const state=saved?.state==='cancelled'?'cancelled':open&&!ended?'open':'closed';
+ async function publish(){
+ if(lock.current||loading||failed)return;
+ if(!validEventConsent(policy)){setMessage('Kayıt sayfasını yayınlamak için Topluluk Ayarları > Etkinlik kayıt gizliliği bölümünü doldurun.');return;}
+ if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1||capacity>100000)){setMessage('Kontenjan 1–100000 arasında tam sayı olmalıdır.');return;}
+ const fields:Page={event_id:event.id,slug:saved?.slug??'etkinlik-'+event.id.toLowerCase(),title:event.title.trim(),...publicFields,starts_at:event.start_date,ends_at:event.end_date,registration_closes_at:event.end_date,capacity,state,privacy_url:policy.privacy_url.trim(),consent_version:policy.consent_version.trim(),consent_text:policy.consent_text.trim()};
+ lock.current=true;setBusy(true);setMessage('');
+ try{const q=saved?supabase.from('public_event_pages').update(fields).eq('event_id',event.id):supabase.from('public_event_pages').insert(fields);const {data,error}=await q.select().maybeSingle();if(!alive.current)return;if(error||!data){setMessage(error?.message?.includes('Capacity cannot be below')?'Kontenjan mevcut katılımcı sayısının altına düşürülemez.':'Yayın kaydedilemedi. Etkinlik bilgilerini ve yetkinizi kontrol edin.');return;}setSaved(data);setMessage('Kayıt sayfası kaydedildi.');}catch{if(alive.current)setMessage('Bağlantı hatası. Yeniden deneyin.');}finally{lock.current=false;if(alive.current)setBusy(false);}
+ }
+ if(loading)return <p role="status">Kayıt sayfası yükleniyor…</p>;
+ if(failed)return <div><p role="alert">{message}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></div>;
+ const url=saved&&saved.state!=='draft'&&base?base+'register/'+saved.slug:null;
+ return <div className="space-y-4"><div className="glass-card rounded-2xl border border-[var(--border-color)] p-5"><h3 className="text-lg font-semibold">{event.title}</h3><p className="mt-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]"><CalendarDays className="h-4 w-4"/>{new Date(event.start_date).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} – {new Date(event.end_date).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p><p className="mt-2 text-sm">Kontenjan: {capacity??'Sınırsız'} · {saved?.state==='cancelled'?'İptal edildi':open&&!ended?'Kayıt açık':'Kayıt kapalı'}</p>{publicFields.summary&&<p className="mt-2 whitespace-pre-wrap text-sm">{publicFields.summary}</p>}{publicFields.location&&<p className="mt-1 text-sm">{publicFields.location}</p>}</div>
+ {url&&<div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4"><h3 className="flex items-center gap-2 font-semibold"><QrCode className="h-5 w-5"/>Kayıt QR kodu</h3><TicketQr value={url} label="Etkinlik kayıt bağlantısı"/><div className="flex flex-wrap gap-2"><button type="button" className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-4 py-2" onClick={async()=>{try{await navigator.clipboard.writeText(url);setMessage('Bağlantı kopyalandı.')}catch{setMessage('Kopyalanamadı. Kayıt sayfasını açarak adresi kopyalayın.')}}}><Copy className="h-4 w-4"/>Bağlantıyı kopyala</button><a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-ice-500/30 bg-ice-500/10 px-4 py-2 text-ice-400"><ExternalLink className="h-4 w-4"/>Kayıt sayfasını aç</a></div></div>}
+ {!upgraded&&<div className="space-y-2 rounded-xl border border-[var(--border-color)] p-3"><p className="text-xs">Geçiş modu: ana etkinlik kayıt ayarları migration sonrası kullanılabilir.</p><label>Kontenjan <input type="number" min={1} max={100000} value={legacyCapacity} onChange={e=>setLegacyCapacity(Number(e.target.value))} className="rounded bg-coal-800 p-2"/></label><label className="block"><input type="checkbox" checked={legacyOpen} onChange={e=>setLegacyOpen(e.target.checked)}/> Kayıt açık</label></div>}
+ {(!url||!upgraded)&&<button type="button" disabled={busy} className="rounded-lg bg-ice-500/20 px-4 py-2 disabled:opacity-50" onClick={()=>void publish()}>{busy?'Kaydediliyor…':url?'Kayıt ayarlarını kaydet':'Kayıt sayfasını oluştur'}</button>}
+ {!validEventConsent(policy)&&!url&&<p role="alert">Merkezi gizlilik/onay metni eksik. Süper Admin Topluluk Ayarları'ndan yapılandırmalıdır.</p>}{!base&&<p role="alert">Üye portalı adresi yapılandırılmamış.</p>}{message&&<p role="status">{message}</p>}</div>;
 }
