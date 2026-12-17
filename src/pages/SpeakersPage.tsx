@@ -19,7 +19,7 @@ import {
 
 export const SpeakersPage: React.FC = () => {
   const {user,profile,isLoading}=useUserProfile();
-  const canAdd=!!user&&!!profile?.id&&profile.is_active!==false&&!isLoading;
+  const canAdd=!!user&&!!profile?.id&&!isLoading;
   const canManage=canAdd&&['Admin','Super Admin'].includes(profile?.system_role??'');
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [loading, setLoading] = useState(true);
