@@ -12,6 +12,8 @@ import { TaskNotificationBell } from './TaskNotificationBell';
 
 export function App() {
   if(window.location.pathname==='/task/view')return <SharedTask/>;
+  const registration=/^\/register\/([a-z0-9][a-z0-9-]{2,79})$/.exec(window.location.pathname);
+  if(registration)return <Registration slug={registration[1]}/>;
   return <AuthenticatedApp/>;
 }
 function AuthenticatedApp() {
@@ -35,8 +37,6 @@ function AuthenticatedApp() {
   }
   if (window.location.pathname === '/auth/confirm') return <AuthConfirm />;
   if (loading) return <main className="portal-login" role="status">Oturum kontrol ediliyor…</main>;
-  const registration = /^\/register\/([a-z0-9][a-z0-9-]{2,79})$/.exec(window.location.pathname);
-  if (registration) return <Registration key={registration[1]+':'+(user?.id??'guest')} slug={registration[1]} userId={user?.id??null}/>;
   if (!user) return <>{error && <p role="alert">Oturum alınamadı. Lütfen yeniden giriş yapın.</p>}<SignIn ticketsOnly={section==='tickets'}/></>;
   return <MemberWorkspace key={user.id} userId={user.id} section={section} switchSection={switchSection} theme={theme} setTheme={setTheme} greeting={greeting} setGreeting={setGreeting} signingOut={signingOut} signOutError={signOutError} signOut={signOut}/>;
 }
