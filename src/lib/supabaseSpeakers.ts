@@ -108,7 +108,7 @@ export const getSpeakers = async (params?: SpeakerQueryParams): Promise<Paginate
 };
 
 export const getSpeakerById = async (id: string): Promise<Speaker | null> => {
-  const { data, error } = await supabase.from('speakers').select('*, members(*)').eq('id', id).single();
+  const { data, error } = await supabase.from('speakers').select('*, members(name, avatar)').eq('id', id).single();
   if (error) {
     if (error.code === 'PGRST116') return null;
     throwError(error);
@@ -188,7 +188,7 @@ export const updateSpeaker = async (id: string, updateData: Partial<SpeakerFormD
     .from('speakers')
     .update(payload)
     .eq('id', id)
-    .select('*, members(*)')
+    .select('*, members(name, avatar)')
     .single();  // Use .single() now since we confirmed existence
 
   if (error) {
