@@ -24,7 +24,7 @@ REVOKE ALL ON FUNCTION private.event_occupied_seats(uuid) FROM PUBLIC,anon,authe
 
 CREATE OR REPLACE FUNCTION private.register_for_event(p_slug text,p_name text,p_consent_version text,p_accepted boolean,p_expected_user_id uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE page public.public_event_pages%ROWTYPE; registration public.event_registrations%ROWTYPE; verified_email text;
+DECLARE page public.public_event_pages%ROWTYPE; registration public.event_registrations%ROWTYPE; verified_email text; target_event uuid;
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
  IF p_expected_user_id IS DISTINCT FROM auth.uid() THEN RETURN jsonb_build_object('status','session_changed'); END IF;
@@ -34,7 +34,10 @@ BEGIN
  IF NOT private.allow_event_registration() THEN RETURN jsonb_build_object('status','rate_limited'); END IF;
  IF p_slug IS NULL OR p_slug !~ '^[a-z0-9][a-z0-9-]{2,79}$' OR p_name IS NULL OR char_length(btrim(p_name)) NOT BETWEEN 2 AND 100
  THEN RETURN jsonb_build_object('status','invalid_input'); END IF;
- -- All admissions and later revocations lock this event before capacity checks.
+ -- Admissions and staff additions serialize on the event, then the publication row.
+ SELECT event_id INTO target_event FROM public.public_event_pages WHERE slug=p_slug;
+ IF NOT FOUND THEN RETURN jsonb_build_object('status','not_found'); END IF;
+ PERFORM 1 FROM public.events WHERE id=target_event FOR NO KEY UPDATE;
  SELECT * INTO page FROM public.public_event_pages WHERE slug=p_slug FOR UPDATE;
  IF NOT FOUND OR page.state='draft' THEN RETURN jsonb_build_object('status','not_found'); END IF;
  IF page.state='cancelled' THEN RETURN jsonb_build_object('status','cancelled'); END IF;
@@ -55,12 +58,14 @@ GRANT EXECUTE ON FUNCTION private.register_for_event(text,text,text,boolean,uuid
 
 -- The publication row is the shared serializing lock for external admissions and internal ticket additions.
 CREATE FUNCTION private.guard_internal_event_capacity() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE cap integer;
+DECLARE cap integer; page_cap integer;
 BEGIN
  IF NEW.state NOT IN ('valid','checked_in') THEN RETURN NEW; END IF;
  IF TG_OP='UPDATE' AND OLD.state IN ('valid','checked_in') THEN RETURN NEW; END IF;
- SELECT capacity INTO cap FROM public.public_event_pages WHERE event_id=NEW.event_id FOR UPDATE;
- IF FOUND AND cap IS NOT NULL AND private.event_occupied_seats(NEW.event_id)>cap THEN
+ SELECT registration_capacity INTO cap FROM public.events WHERE id=NEW.event_id FOR NO KEY UPDATE;
+ SELECT capacity INTO page_cap FROM public.public_event_pages WHERE event_id=NEW.event_id FOR UPDATE;
+ IF FOUND THEN cap:=page_cap; END IF;
+ IF cap IS NOT NULL AND private.event_occupied_seats(NEW.event_id)>cap THEN
   RAISE EXCEPTION 'Capacity cannot be below confirmed registrations and internal tickets';
  END IF;
  RETURN NEW;
@@ -75,6 +80,7 @@ BEGIN
  IF TG_OP='UPDATE' AND (NEW.event_id IS DISTINCT FROM OLD.event_id OR NEW.slug IS DISTINCT FROM OLD.slug) THEN
   RAISE EXCEPTION 'Published event identity cannot change';
  END IF;
+ IF TG_OP='INSERT' THEN PERFORM 1 FROM public.events WHERE id=NEW.event_id FOR NO KEY UPDATE; END IF;
  IF NEW.capacity IS NOT NULL AND private.event_occupied_seats(NEW.event_id)>NEW.capacity THEN
   IF TG_OP='INSERT' OR NEW.capacity IS DISTINCT FROM OLD.capacity THEN RAISE EXCEPTION 'Capacity cannot be below confirmed registrations and internal tickets'; END IF;
  END IF;
@@ -85,6 +91,9 @@ REVOKE ALL ON FUNCTION public.guard_public_event_page() FROM PUBLIC,anon,authent
 CREATE FUNCTION private.sync_event_registration_settings() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
+ IF NEW.registration_capacity IS NOT NULL AND NEW.registration_capacity IS DISTINCT FROM OLD.registration_capacity AND private.event_occupied_seats(NEW.id)>NEW.registration_capacity THEN
+  RAISE EXCEPTION 'Capacity cannot be below confirmed registrations and internal tickets';
+ END IF;
  UPDATE public.public_event_pages p
  SET title=NEW.title,starts_at=NEW.start_date,ends_at=NEW.end_date,
      registration_closes_at=NEW.end_date,capacity=NEW.registration_capacity,
