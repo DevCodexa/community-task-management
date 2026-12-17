@@ -1,26 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
+import { StoredPhoto } from '../StoredPhoto';
 import { supabase } from '../../lib/supabase';
 import { useUserProfile } from '../../context/UserProfileContext';
 type Score = { member_id: string; member_name: string; total_points: number; completed_tasks: number };
-type Responsibility = { labels: string[]; bio: string };
+type Responsibility = { labels: string[]; avatar?: string | null; email?: string | null; title?: string | null };
 async function loadResponsibilities(ids: string[]): Promise<Record<string, Responsibility>> {
   const result: Record<string, Responsibility> = {};
   const add = (id: string, label: string) => {
     if (!label.trim()) return;
-    const entry = result[id] ??= { labels: [], bio: '' };
+    const entry = result[id] ??= { labels: [] };
     if (!entry.labels.includes(label)) entry.labels.push(label);
   };
   for (let start=0; start<ids.length; start+=100) {
     const batch=ids.slice(start,start+100);
     const [members,departments,areas]=await Promise.all([
-      supabase.from('members').select('id,comm_title,bio').in('id',batch),
+      supabase.from('members').select('id,comm_title,avatar,email').in('id',batch),
       supabase.from('org_departments').select('name,responsible_person_id').in('responsible_person_id',batch).is('deleted_at',null),
       supabase.from('org_areas').select('name,area_leader_id,org_departments!inner(deleted_at)').in('area_leader_id',batch).is('deleted_at',null).is('org_departments.deleted_at',null)
     ]);
     if(members.error||departments.error||areas.error)throw Error('Sorumluluk bilgileri yüklenemedi.');
     for(const member of members.data??[]) {
       add(member.id,member.comm_title??'');
-      (result[member.id]??={labels:[],bio:''}).bio=member.bio??'';
+      const entry=result[member.id]??={labels:[]};
+      entry.avatar=member.avatar;entry.email=member.email;entry.title=member.comm_title;
     }
     for(const department of departments.data??[]) if(department.responsible_person_id)add(department.responsible_person_id,department.name+' — Bölüm sorumlusu');
     for(const area of areas.data??[]) if(area.area_leader_id)add(area.area_leader_id,area.name+' — Alan sorumlusu');
@@ -60,7 +62,7 @@ function ScoreTable() {
     {error?<p role="alert" className="text-sm text-red-400">Puanlar yüklenemedi. Yeniden deneyin.</p>:!rows?<p role="status" className="text-xs text-silver-400">Puanlar yükleniyor…</p>:<>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">{[{label:'Üye',value:rows.length},{label:'Tamamlanan görev',value:totalTasks},{label:'Toplam puan',value:totalPoints}].map(stat=><div key={stat.label} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3"><p className="text-xs text-silver-400">{stat.label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-silver-100">{stat.value.toLocaleString('tr-TR')}</p></div>)}</div>
       <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden"><div className="flex items-center justify-between p-3"><h3 className="text-xs font-medium">Üye puanları</h3><label className="text-xs text-silver-400">Sıralama <select className="ml-1 rounded border border-[var(--border-color)] bg-coal-700 p-1 text-silver-100" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="points">Puan</option><option value="tasks">Görev</option><option value="name">İsim</option></select></label></div>
-      <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="border-y border-[var(--border-color)] text-silver-400"><tr><th className="px-3 py-2 font-medium">Üye</th><th className="px-3 py-2 font-medium">Topluluktaki görevi</th><th className="px-3 py-2 font-medium text-right">Tamamlanan</th><th className="px-3 py-2 font-medium">Puan</th></tr></thead><tbody className="divide-y divide-[var(--border-color)]">{ordered.map(row=><tr key={row.member_id}><td className="px-3 py-2 font-medium text-silver-100">{row.member_name}</td><td className="px-3 py-2 max-w-[240px]"><div className="truncate" title={[...(responsibilities[row.member_id]?.labels??[]),responsibilities[row.member_id]?.bio].filter(Boolean).join(" · ")}>{responsibilities[row.member_id]?.labels.join(" · ")||responsibilities[row.member_id]?.bio||"—"}</div></td><td className="px-3 py-2 text-right tabular-nums">{row.completed_tasks}</td><td className="px-3 py-2"><div className="flex items-center gap-2"><span className="min-w-8 tabular-nums">{row.total_points}</span><div aria-hidden="true" className="h-1.5 w-20 rounded-full bg-coal-600"><div className="h-full rounded-full bg-ice-500" style={{width:`${Math.max(0,Number(row.total_points))/maxPoints*100}%`}}/></div></div></td></tr>)}{ordered.length===0&&<tr><td colSpan={4} className="p-4 text-center text-silver-400">Henüz performans kaydı yok.</td></tr>}</tbody></table></div></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="border-y border-[var(--border-color)] text-silver-400"><tr><th className="px-3 py-2 font-medium">Üye</th><th className="px-3 py-2 font-medium">E-posta</th><th className="px-3 py-2 font-medium">Topluluktaki görevi</th><th className="px-3 py-2 font-medium text-right">Tamamlanan</th><th className="px-3 py-2 font-medium">Puan</th></tr></thead><tbody className="divide-y divide-[var(--border-color)]">{ordered.map(row=><tr key={row.member_id}><td className="px-3 py-2 font-medium text-silver-100"><div className="flex items-center gap-2.5"><span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-color)] bg-coal-600 text-silver-100" aria-hidden="true">{row.member_name?.trim().slice(0,1).toLocaleUpperCase('tr-TR')||'—'}{responsibilities[row.member_id]?.avatar&&<StoredPhoto src={responsibilities[row.member_id].avatar!} alt="" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span><span>{row.member_name}</span></div></td><td className="px-3 py-2 break-all text-silver-400">{responsibilities[row.member_id]?.email||'—'}</td><td className="px-3 py-2 max-w-[240px]"><div className="truncate" title={responsibilities[row.member_id]?.labels.join(' · ')}>{responsibilities[row.member_id]?.title||'—'}</div>{responsibilities[row.member_id]?.labels.filter(label=>label!==responsibilities[row.member_id]?.title).map(label=><div key={label} className="text-[10px] text-silver-400">{label}</div>)}</td><td className="px-3 py-2 text-right tabular-nums">{row.completed_tasks}</td><td className="px-3 py-2"><div className="flex items-center gap-2"><span className="min-w-8 tabular-nums">{row.total_points}</span><div aria-hidden="true" className="h-1.5 w-20 rounded-full bg-coal-600"><div className="h-full rounded-full bg-ice-500" style={{width:`${Math.max(0,Number(row.total_points))/maxPoints*100}%`}}/></div></div></td></tr>)}{ordered.length===0&&<tr><td colSpan={5} className="p-4 text-center text-silver-400">Henüz performans kaydı yok.</td></tr>}</tbody></table></div></div>
     </>}
   </section>;
 }
