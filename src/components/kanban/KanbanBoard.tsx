@@ -1,4 +1,4 @@
-import {StoredPhoto} from '../StoredPhoto';
+import {KanbanAvatarStack} from './KanbanAvatarStack';
 import { TaskPriorityBadge } from '../tasks/TaskPriorityBadge';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -270,8 +270,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
                         <div className="flex items-center justify-end gap-2 text-[10px] text-silver-400">
                           <span className="mr-auto"><TaskKindBadge kind={task.task_kind}/><TaskPriorityBadge priority={task.task_priority}/></span>
                           <InlineTaskPoints task={task} editable={!!profile&&['Admin','Super Admin'].includes(profile.system_role)} onSaving={pending=>{if(pending)pendingPoints.current.add(task.id);else pendingPoints.current.delete(task.id)}} onSaved={saved=>{fetchGeneration.current++;savedPoints.current.set(saved.id,saved.points??0);setTasks(prev=>prev.map(t=>t.id===saved.id?{...t,points:saved.points}:t));setViewedTask(prev=>prev?.id===saved.id?{...prev,points:saved.points}:prev);void fetchTasks(true)}}/>
-                          {(contributorBadges[task.id]??[]).slice(0,4).map(member=><span key={member.member_id} title={`Katkı veren: ${member.name}`} aria-label={`Katkı veren: ${member.name}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{member.name.slice(0,1)}{member.avatar&&<StoredPhoto src={member.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>)}{(contributorBadges[task.id]?.length??0)>4&&<span title="Diğer katkı verenler">+{contributorBadges[task.id].length-4}</span>}
-                          {task.assignee_id&&<span tabIndex={0} title={`Atanan: ${task.members?.name??'Üye'}`} aria-label={`Atanan: ${task.members?.name??'Üye'}`} className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-600 text-[10px] text-silver-100">{task.members?.name?.slice(0,1).toLocaleUpperCase('tr-TR')??'—'}{task.members?.avatar&&<StoredPhoto src={task.members.avatar} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none'}} className="absolute inset-0 h-full w-full object-cover"/>}</span>}
+                          <KanbanAvatarStack assignee={task.assignee_id?{member_id:task.assignee_id,name:task.members?.name??'Üye',avatar:task.members?.avatar}:undefined} contributors={contributorBadges[task.id]??[]}/>
                         </div>
                       </div>
                     </motion.div>
