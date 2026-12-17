@@ -20,7 +20,7 @@ function RegistrationForm({slug,userId}:{slug:string;userId:string|null}) {
   const form=new FormData(event.currentTarget);
   try {
    const {data,error}=await client.rpc('register_for_event',{p_slug:slug,p_name:String(form.get('name')??''),p_consent_version:page.consent_version,p_accepted:form.get('consent')==='on',p_expected_user_id:userId});
-   if(alive.current){if(error)setError('Kayıt tamamlanamadı. Yeniden deneyin.');else {setResult(data?.status??'error');if(['registered','already_registered'].includes(data?.status??'')){const tickets=await client.rpc('get_my_tickets');if(alive.current&&!tickets.error&&Array.isArray(tickets.data)){const ticket=tickets.data.find((t:{event_id?:string;internal?:boolean;id?:string})=>t.event_id===page.event_id&&!t.internal);if(typeof ticket?.id==='string')setTicketId(ticket.id);}}}}
+   if(alive.current){if(error)setError('Kayıt tamamlanamadı. Yeniden deneyin.');else {setResult(data?.status??'error');if(['registered','already_registered'].includes(data?.status??'')){try{const tickets=await client.rpc('get_my_tickets');if(alive.current&&!tickets.error&&Array.isArray(tickets.data)){const ticket=tickets.data.find((t:{event_id?:string;internal?:boolean;id?:string})=>t.event_id===page.event_id&&!t.internal);if(typeof ticket?.id==='string')setTicketId(ticket.id);}}catch{/* Registration is committed; keep the successful result and link to the owned ticket list. */}}}}
   }catch{if(alive.current)setError('Bağlantı kurulamadı. Yeniden deneyin.');}
   finally{busy.current=false;if(alive.current)setPending(false);}
  }
