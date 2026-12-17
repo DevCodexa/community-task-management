@@ -50,3 +50,12 @@ body:has(.portal-login){background:#0a111e;color:#e9eef7}
 [data-portal-theme="iceBlue"] .note-card.priority-high {border-top-color:#ffb66c}
 [data-portal-theme="iceBlue"] .note-card.priority-low {border-top-color:#88cec0}
 [data-portal-theme="iceBlue"] :is(a,button,input,select,textarea):focus-visible {outline-color:#a9dfff}
+
+/* Profile editor only: compact aligned action footer, consistent in every theme. */
+.profile-editor-open{display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:7px 12px;border-radius:10px}
+.profile-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding-top:14px;margin-top:4px;border-top:1px solid var(--portal-border,#dce4ef)}
+.profile-editor-actions button{flex:0 1 auto;min-width:92px;font-size:13px;padding:9px 16px;border-radius:10px;white-space:nowrap}
+.profile-editor-actions .profile-editor-save{background:#244f98;color:#fff;border-color:#244f98}
+.profile-editor-actions .profile-editor-save:hover:not(:disabled){background:#193e7e}
+.profile-editor-actions .profile-editor-cancel:hover:not(:disabled){filter:brightness(.96)}
+@media(max-width:420px){.profile-editor-actions button{flex:1;min-width:0;padding-inline:10px}}
