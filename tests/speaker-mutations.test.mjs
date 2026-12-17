@@ -77,3 +77,10 @@ test('speaker form validates and prevents duplicate saves while showing safe fai
   assert.equal(closes, 0); assert.equal(successes, 0);
   await act(async () => { view.unmount(); });
 });
+
+test('speaker detail only requests the safe member relation fields', async () => {
+ let projection; const result={id:'speaker-1'}; const q={select(v){projection=v;return q;},eq(){return q;},single:async()=>({data:result,error:null})};
+ const {getSpeakerById}=load('../src/lib/supabaseSpeakers.ts',{'./supabase':{supabase:{from:()=>q}}});
+ assert.equal(await getSpeakerById('speaker-1'),result);
+ assert.equal(projection,'*, members(name, avatar)');
+});
