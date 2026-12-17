@@ -27,6 +27,8 @@ export const AreasPage: React.FC = () => {
   const [success, setSuccess] = useState<string | null>(null);
   const [deletingAreaId, setDeletingAreaId] = useState<string | null>(null);
   const deleteInFlight = useRef(false);
+  const areaRequest = useRef(0);
+  const currentDepartment = useRef<string | undefined>(deptId);
 
   const [query, setQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -37,17 +39,6 @@ export const AreasPage: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedArea, setSelectedArea] = useState<OrgArea | null>(null);
   const [selectedDetailArea, setSelectedDetailArea] = useState<OrgArea | null>(null);
-
-  const fetchDepartmentName = async (id: string) => {
-    const depts = await getDepartments();
-    const found = depts.find((d) => d.id === id);
-    setDepartmentName(found?.name ?? 'Bölüm');
-  };
-
-  const fetchAreas = async (id: string) => {
-    const data = await getAreasByDepartmentId(id);
-    setAreas(data);
-  };
 
   const fetchMembersCounts = async (list: OrgArea[]): Promise<Map<string, number>> => {
     const counts = new Map<string, number>();
@@ -65,6 +56,9 @@ export const AreasPage: React.FC = () => {
   const [membersCountMap, setMembersCountMap] = useState<Map<string, number>>(new Map());
 
   const fetchAll = async () => {
+    if (currentDepartment.current !== deptId) return;
+    const request = ++areaRequest.current;
+    const isCurrent = () => request === areaRequest.current && currentDepartment.current === deptId;
     if (!deptId) {
       setError('Alan ID bulunamadı.');
       setLoading(false);
@@ -75,17 +69,27 @@ export const AreasPage: React.FC = () => {
     setError(null);
 
     try {
-      await fetchDepartmentName(deptId);
-      await fetchAreas(deptId);
+      const [departments, data] = await Promise.all([getDepartments(), getAreasByDepartmentId(deptId)]);
+      if (!isCurrent()) return;
+      setDepartmentName(departments.find(d => d.id === deptId)?.name ?? 'Bölüm');
+      setAreas(data);
     } catch (e: any) {
-      setError(e?.message || 'Alanlar yüklenemedi.');
+      if (isCurrent()) setError(e?.message || 'Alanlar yüklenemedi.');
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
   useEffect(() => {
+    currentDepartment.current = deptId;
+    setAreas([]);
+    setMembersCountMap(new Map());
+    setDepartmentName('Alanlar');
+    setQuery('');
+    setCurrentPage(1);
+    setSuccess(null);
     void fetchAll();
+    return () => { ++areaRequest.current; currentDepartment.current = undefined; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deptId]);
 
