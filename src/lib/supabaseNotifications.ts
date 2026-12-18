@@ -349,6 +349,7 @@ export const getNotificationStats = async (
     area_assigned: 0,
     department_assigned: 0,
     birthday_upcoming: 0,
+    event_due: 0,
   };
 
   notifications.forEach((n: FullNotification) => {

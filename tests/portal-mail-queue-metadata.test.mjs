@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+test('queue metadata records actual reasons and preserves the original plan on retry',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA private;
+ CREATE TABLE members(id uuid PRIMARY KEY,email text,is_active boolean);
+ CREATE TABLE tasks(id uuid PRIMARY KEY,assignee_id uuid,status text,deadline timestamptz);
+ CREATE TABLE email_send_logs(queue_id bigint,recipient_email text,template_code text,event_type text,event_data jsonb);
+ CREATE TABLE email_queue(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,template_code text,template_params jsonb,recipient_email text,status text DEFAULT 'pending',attempt_count int DEFAULT 0,delivery_claim_token uuid,error_message text,idempotency_key text,created_at timestamptz DEFAULT now(),next_attempt_at timestamptz DEFAULT now());
+ INSERT INTO members VALUES('10000000-0000-4000-8000-000000000001','a@example.invalid',true),('10000000-0000-4000-8000-000000000002','b@example.invalid',true);
+ INSERT INTO tasks VALUES('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','backlog','2090-01-01T00:00:00Z');`);
+ await db.exec(await readFile(new URL('../supabase/migrations/20261218220000_mail_queue_metadata.sql',import.meta.url),'utf8'));
+ const add=async()=> (await db.query("INSERT INTO email_queue(template_code,template_params,recipient_email,idempotency_key,created_at,next_attempt_at) SELECT 'portal_task_assigned',jsonb_build_object('task_id',id,'assignee_id',assignee_id),'a@example.invalid','portal_task_assigned:'||id||':'||assignee_id||':'||extract(epoch from deadline)::text,'2026-12-18 12:00Z','2026-12-18 12:15Z' FROM tasks RETURNING id")).rows[0].id;
+ const fail=async id=>(await db.query("UPDATE email_queue SET status='failed',error_message='Portal notice superseded' WHERE id=$1 RETURNING cancellation_reason,error_message,scheduled_at",[id])).rows[0];
+ const a=await add();await db.exec("UPDATE tasks SET status='started'");assert.equal((await db.query('SELECT status FROM email_queue WHERE id=$1',[a])).rows[0].status,'pending');
+ await db.exec("UPDATE tasks SET assignee_id='10000000-0000-4000-8000-000000000002'");assert.equal((await fail(a)).cancellation_reason,'assignee_changed');await fail(a);assert.equal((await db.query("SELECT count(*)::int AS n FROM email_send_logs WHERE queue_id=$1",[a])).rows[0].n,1);assert.equal((await db.query("SELECT event_data->>'cancellation_reason' AS reason FROM email_send_logs WHERE queue_id=$1",[a])).rows[0].reason,'assignee_changed');
+ await db.exec("UPDATE tasks SET assignee_id='10000000-0000-4000-8000-000000000001',status='backlog'");const b=await add();await db.exec("UPDATE tasks SET deadline='2090-01-02T00:00:00Z'");assert.equal((await fail(b)).cancellation_reason,'deadline_changed');
+ const c=await add();await db.exec("UPDATE tasks SET status='completed'");assert.equal((await fail(c)).cancellation_reason,'task_inactive');
+ await db.exec("UPDATE tasks SET status='backlog'");const d=await add();await db.query("UPDATE email_queue SET attempt_count=1,next_attempt_at='2026-12-18 13:00Z' WHERE id=$1",[d]);assert.equal(new Date((await db.query("SELECT scheduled_at FROM email_queue WHERE id=$1",[d])).rows[0].scheduled_at).toISOString(),'2026-12-18T12:15:00.000Z');
+ await db.exec("DELETE FROM tasks");assert.equal((await fail(d)).cancellation_reason,'task_deleted');
+ assert.equal((await db.query("SELECT has_function_privilege('authenticated','private.capture_mail_queue_metadata()','execute') AS ok")).rows[0].ok,false);
+});

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Save } from 'lucide-react'
-import { EventConsentSettings } from '../components/events/EventConsentSettings'
+import { TTC_LOGO } from '../lib/branding'
 import { SortableMenuSettings } from '../components/layout/SortableMenuSettings'
 
 import {
@@ -75,7 +75,7 @@ function SettingsWorkspace(){
       dashboard_title: dashboardTitle.trim(),
       dashboard_subtitle: dashboardSubtitle.trim(),
     });setLogoUrl(saved.logo_url);setAppName(saved.app_name);setAppSubtitle(saved.app_subtitle);setDashboardTitle(saved.dashboard_title);setDashboardSubtitle(saved.dashboard_subtitle);setSaveMessage('Ayarlar kaydedildi.')
-    } catch {setSaveError(true);setSaveMessage('Ayarlar kaydedilemedi. Yetkinizi, logo adresini ve bağlantınızı kontrol edin.')} finally {setSaving(false)}
+    } catch (err) {setSaveError(true);const code=(err as {code?:string})?.code;setSaveMessage(code==='23514'?'Logo adresi veritabanı doğrulamasına uymuyor. Güncel logo migration’ını kontrol edin.':code==='42501'?'Ayar kaydetme yetkisi doğrulanamadı.': 'Ayarlar kaydedilemedi. Tekrar deneyin.')} finally {setSaving(false)}
   }
 
   const handleToggleActive = async (item: ReturnType<typeof resolvedMenus>[number], next:boolean) => {
@@ -103,7 +103,7 @@ function SettingsWorkspace(){
         <p className="mt-1 text-sm text-silver-600">Logo, başlıklar ve sol menü öğelerini yönet.</p>
       </div>
 
-      {saveMessage&&<p role={saveError?'alert':'status'} className="mb-3 text-[var(--text-primary)]">{saveMessage}</p>}
+      {saveMessage&&<p role={saveError?'alert':'status'} className={'mb-3 text-xs font-normal '+(saveError?'text-red-500':'text-emerald-500')}>{saveMessage}</p>}
       {!loaded&&<button type="button" onClick={()=>setLoadAttempt(n=>n+1)}>Ayarları yeniden yükle</button>}
       {/* Settings form */}
       <div className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
@@ -111,13 +111,14 @@ function SettingsWorkspace(){
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-2">Logo URL</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-2">Logo adresi</label>
             <input
               className="w-full rounded-xl border border-white/[0.10] bg-coal-800/30 px-3 py-2 text-sm text-silver-100 outline-none focus:border-ice-400/50"
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               placeholder="https://..."
             />
+            <div className="mt-2 flex items-center gap-3"><img src={logoUrl.startsWith('https://')||logoUrl===TTC_LOGO?logoUrl:TTC_LOGO} alt="Logo önizleme" className="h-10 w-20 object-contain" referrerPolicy="no-referrer"/><button type="button" className="text-xs text-ice-400 underline" onClick={()=>setLogoUrl(TTC_LOGO)}>Varsayılan TTC logosu</button></div>
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-2">App Name</label>
@@ -168,7 +169,6 @@ function SettingsWorkspace(){
         </div>
       </div>
 
-      <EventConsentSettings/>
       <SortableMenuSettings items={resolvedMenus(menuItems,menuOrder)} persistentOrderAvailable={Array.isArray(menuOrder)} busy={menuBusy||!loaded} onToggle={handleToggleActive} onSaveOrder={async paths=>{
         if(menuBusy||!loaded||!Array.isArray(menuOrder))return false
         setMenuBusy(true);setSaveMessage('');setSaveError(false)

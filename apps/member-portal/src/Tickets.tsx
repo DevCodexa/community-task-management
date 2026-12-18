@@ -12,13 +12,21 @@ export function Tickets() {
  },[retry]);
  const [cancelPending,setCancelPending]=useState<string|null>(null),[cancelMessage,setCancelMessage]=useState('');
  const cancelLock=useRef(false);
- async function cancelTicket(ticket:Ticket){
-  if(cancelLock.current||!ticket.can_cancel||ticket.internal||!window.confirm('Etkinlik kaydınızı iptal etmek istediğinizden emin misiniz? Bu bilet artık kullanılamaz.'))return;
+ async function changeTicket(ticket:Ticket,action:'cancel'|'hide'){
+  if(cancelLock.current)return;
+  const active=ticket.state==='valid'&&ticket.registration_state==='confirmed'&&['open','closed'].includes(ticket.event_state)&&(!ticket.ends_at||Date.parse(ticket.ends_at)>Date.now());
+  if(action==='cancel'&&!ticket.can_cancel)return;
+  if(action==='hide'&&active&&!ticket.can_cancel)return;
+  const prompt=action==='cancel'?'Bileti iptal etmek istediğinizden emin misiniz?':active?'Bilet iptal edilecek ve listenizden kaldırılacak. Devam edilsin mi?':'Bilet yalnızca kişisel listenizden kaldırılacak; katılım geçmişi korunacak. Devam edilsin mi?';
+  if(!window.confirm(prompt+(ticket.internal&&active?' Etkinlik görevlendirmeniz değişmez.':'')))return;
   cancelLock.current=true;setCancelPending(ticket.id);setCancelMessage('');
-  try{const {data,error}=await client.rpc('cancel_own_event_ticket',{p_ticket_id:ticket.id});if(error)throw Error();const status=data?.status;
-   setCancelMessage(status==='cancelled'||status==='already_cancelled'?'Kaydınız iptal edildi.':status==='already_checked_in'?'Girişi yapılmış bilet iptal edilemez.':'Bilet iptal edilemedi veya artık kullanıma açık değil.');
-   setRetry(n=>n+1);
-  }catch{setCancelMessage('İptal işlemi tamamlanamadı. Yeniden deneyin.')}finally{cancelLock.current=false;setCancelPending(null)}
+  try{const {data,error}=await client.rpc('manage_own_event_ticket',{p_ticket_id:ticket.id,p_action:action});if(error)throw Error();const status=data?.status;
+    if(status==='hidden'){setCancelMessage('Bilet listenizden kaldırıldı.');showAll();}
+    else if(status==='cancelled'||status==='already_cancelled')setCancelMessage('Biletiniz iptal edildi.');
+    else if(status==='already_checked_in')setCancelMessage('Girişi yapılmış aktif bilet iptal edilemez.');
+    else setCancelMessage('Bilet değiştirilemedi veya artık kullanıma açık değil.');
+    setRetry(n=>n+1);
+  }catch{setCancelMessage('Bilet işlemi tamamlanamadı. Tekrar deneyin.')}finally{cancelLock.current=false;setCancelPending(null)}
  }
  const [selected,setSelected]=useState(()=>new URLSearchParams(window.location.search).get('ticket'));
  function showAll(){const url=new URL(window.location.href);url.searchParams.delete('ticket');window.history.replaceState(null,'',url.pathname+url.search);setSelected(null);}
@@ -34,7 +42,7 @@ export function Tickets() {
     return <article key={t.id} className="note-card"><h3>{t.title}</h3>{t.event_state!=='cancelled'&&<GoogleCalendarLink kind="event" title={t.title} start={t.starts_at} end={t.ends_at} location={t.location}/>}{t.internal&&<p className="small muted">Topluluk üyesi bileti</p>}{t.summary&&<p className="task-description">{t.summary}</p>}<p>{t.location}</p><p>{t.starts_at?new Date(t.starts_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'Tarih belirtilmemiş'} · İstanbul</p>
      <p role="status">{t.state==='checked_in'?'Giriş kaydedildi':t.state==='revoked'||t.registration_state!=='confirmed'?'Bilet iptal edildi':ended?'Etkinlik sona erdi':!available?'Bilet kullanıma kapalı':'Biletiniz hazır'}</p>
      {available&&t.state==='valid'&&code&&<><TicketQr value={code} label={t.title+' giriş bileti'}/><p className="small muted">Bu QR kapı girişinde kullanılır. Giriş bağlantısı değildir.</p></>}
-     {t.can_cancel&&!t.internal&&available&&t.state==='valid'&&<button type="button" disabled={cancelPending!==null} onClick={()=>void cancelTicket(t)}>{cancelPending===t.id?'İptal ediliyor…':'Kaydımı iptal et'}</button>}
+     <div className="note-actions">{t.can_cancel&&available&&t.state==='valid'&&<button type="button" disabled={cancelPending!==null} onClick={()=>void changeTicket(t,'cancel')}>Bileti iptal et</button>}{(ended||t.state==='revoked'||t.event_state==='cancelled'||t.registration_state==='cancelled'||t.can_cancel)&&<button type="button" disabled={cancelPending!==null} onClick={()=>void changeTicket(t,'hide')}>{cancelPending===t.id?'İşleniyor…':'Bileti sil'}</button>}</div>
      <p className="small" style={{overflowWrap:'anywhere'}}>Bilet referansı: {t.reference}</p>
      {t.checked_in_at&&<p className="small">Giriş: {new Date(t.checked_in_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>}
     </article>;
