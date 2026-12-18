@@ -1,7 +1,7 @@
 type Category='university'|'community'|'person';
-type Draft={name:string;university:string;city:string;scope:string;expertise:string;proposal:string;source_url:string;status:string;responsible_id:string};
+type Draft={name:string;university:string;city:string;scope:string;expertise:string;proposal:string;contact_person:string;contact_channel:string;priority:string;status:string;responsible_id:string};
 export function partnershipWriteFields(draft:Draft,category:Category){
- return {category,name:draft.name.trim(),...(category==='university'?{university:draft.university.trim()}:{}),city:draft.city.trim(),...(category==='person'?{expertise:draft.expertise.trim()}:{scope:draft.scope.trim()}),proposal:draft.proposal.trim(),source_url:draft.source_url.trim(),status:draft.status,responsible_id:draft.responsible_id};
+ return {category,name:draft.name.trim(),...(category==='university'?{university:draft.university.trim()}:{}),city:draft.city.trim(),...(category==='person'?{expertise:draft.expertise.trim()}:{scope:draft.scope.trim()}),proposal:draft.proposal.trim(),...(category!=='person'?{contact_person:draft.contact_person.trim()}:{}),contact_channel:draft.contact_channel.trim(),priority:draft.priority,status:draft.status,responsible_id:draft.responsible_id};
 }
 export function partnershipIdentity(row:Pick<Draft,'university'|'expertise'|'scope'>&{category:Category}){
  return {subtitle:row.category==='university'?row.university:'',field:row.category==='person'?row.expertise:row.scope};
