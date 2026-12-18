@@ -57,12 +57,12 @@ CREATE TRIGGER capture_mail_queue_metadata BEFORE INSERT OR UPDATE ON public.ema
 -- Write a single historical event at that exact transition; worker settlement logs
 -- its own preparation/provider failures, so those are not duplicated here.
 CREATE FUNCTION private.log_superseded_mail_notice() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
  INSERT INTO public.email_send_logs(queue_id,recipient_email,template_code,event_type,event_data)
  VALUES(NEW.id,NEW.recipient_email,NEW.template_code,'failed',jsonb_build_object('attempt',NEW.attempt_count,'outcome','cancelled','error',NEW.error_message,'cancellation_reason',NEW.cancellation_reason));
  RETURN NEW;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION private.log_superseded_mail_notice() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER log_superseded_mail_notice AFTER UPDATE OF status,error_message ON public.email_queue FOR EACH ROW
  WHEN (OLD.status='pending' AND NEW.status='failed' AND NEW.error_message='Portal notice superseded')
