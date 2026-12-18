@@ -1,26 +1,312 @@
-import {useState} from 'react';
-import {supabase} from '../../lib/supabase';
-import type {Idea} from '../../lib/ideas';
-export type CatalogEntry={id:string;kind:'product'|'academy'|'feature';name:string;description:string;parent_id:string|null;source_idea_id:string|null};
-const input='w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-sm';
-const btn='rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs hover:bg-ice-500/10 disabled:opacity-40';
-export function IdeaCatalog({entries,kind,admin,onChanged}:{entries:CatalogEntry[];kind:'product'|'academy';admin:boolean;onChanged:()=>void}){
- const [edit,setEdit]=useState<CatalogEntry|null>(null),[open,setOpen]=useState(false),[name,setName]=useState(''),[description,setDescription]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState<string|null>(null),[parent,setParent]=useState<string|null>(null);
- function start(row?:CatalogEntry,parentId?:string){setEdit(row??null);setParent(row?.parent_id??parentId??null);setName(row?.name??'');setDescription(row?.description??'');setError('');setOpen(true)}
- async function save(e:React.FormEvent){e.preventDefault();if(busy||!name.trim())return;setBusy(true);setError('');try{const p={name:name.trim(),description:description.trim()};const q=edit?supabase.from('idea_catalog').update(p).eq('id',edit.id):supabase.from('idea_catalog').insert({...p,kind:parent?'feature':kind,parent_id:parent});const r=await q.select('id').single();if(r.error||!r.data)throw Error();setOpen(false);onChanged()}catch{setError('Kayıt kaydedilemedi. Yetki ve alanları kontrol edin.')}finally{setBusy(false)}}
- async function remove(row:CatalogEntry){if(busy||!window.confirm(row.name+' silinsin mi?'))return;setBusy(true);try{const r=await supabase.from('idea_catalog').delete().eq('id',row.id).select('id').single();if(r.error||!r.data)throw Error();if(selected===row.id)setSelected(null);onChanged()}catch{setError('Kayıt silinemedi. Bağlı fikir veya özellik olabilir.')}finally{setBusy(false)}}
- const rows=entries.filter(r=>r.kind===kind),detail=rows.find(r=>r.id===selected);
- const actions=(r:CatalogEntry)=><div className="flex flex-wrap gap-1">{r.kind!=='feature'&&<button className={btn} onClick={()=>setSelected(r.id)}>Görüntüle</button>}{admin&&<><button className={btn} onClick={()=>start(r)}>Düzenle</button><button className={btn} disabled={busy} onClick={()=>void remove(r)}>Sil</button></>}</div>;
- return <section className="space-y-3"><header className="flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">{kind==='product'?'Ürünler':'Akademi çalışmaları'}</h2>{admin&&<button className={btn} onClick={()=>start()}>+ {kind==='product'?'Ürün':'Çalışma'} ekle</button>}</header>{error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
- {open&&<form className="space-y-3 rounded-xl border border-[var(--border-color)] p-4" onSubmit={save}><h3 className="text-sm font-medium">{parent?'Ürün özelliği':kind==='product'?'Ürün':'Akademi çalışması'}</h3><label className="block text-sm">Ad<input className={input} required maxLength={200} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Açıklama<textarea className={input} maxLength={4000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label><div className="flex justify-end gap-2"><button type="button" className={btn} disabled={busy} onClick={()=>setOpen(false)}>İptal</button><button className={btn+' bg-ice-500/15'} disabled={busy}>Kaydet</button></div></form>}
- <div className="glass-card rounded-xl overflow-x-auto"><table className="w-full min-w-[420px] text-left text-xs"><thead><tr><th className="p-3">Ad</th><th className="p-3">Açıklama</th>{kind==='product'&&<th className="p-3">Özellik</th>}<th className="p-3">İşlem</th></tr></thead><tbody>{rows.map(r=><tr className="border-t border-[var(--border-color)]" key={r.id}><td className="p-3 font-medium">{r.name}</td><td className="p-3 max-w-[360px]"><p className="line-clamp-2">{r.description}</p></td>{kind==='product'&&<td className="p-3 tabular-nums">{entries.filter(c=>c.parent_id===r.id).length}</td>}<td className="p-2">{actions(r)}</td></tr>)}{!rows.length&&<tr><td colSpan={kind==='product'?4:3} className="p-5 text-[var(--text-secondary)]">Henüz kayıt yok.</td></tr>}</tbody></table></div>
- {detail&&<section className="glass-card rounded-xl p-4 space-y-3"><header className="flex items-center justify-between gap-2"><h3 className="font-semibold">{detail.name}</h3><button className={btn} onClick={()=>setSelected(null)}>Kapat</button></header><p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{detail.description}</p>{kind==='product'&&<><div className="flex items-center justify-between"><h4 className="text-sm font-medium">Ürün özellikleri</h4>{admin&&<button className={btn} onClick={()=>start(undefined,detail.id)}>+ Özellik ekle</button>}</div><div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr><th className="p-2">Özellik</th><th className="p-2">Açıklama</th><th className="p-2">Kaynak</th><th className="p-2">İşlem</th></tr></thead><tbody>{entries.filter(c=>c.parent_id===detail.id).map(c=><tr key={c.id} className="border-t border-[var(--border-color)]"><td className="p-2 font-medium">{c.name}</td><td className="p-2 whitespace-pre-wrap">{c.description}</td><td className="p-2">{c.source_idea_id?'Fikir havuzu':'Manuel'}</td><td className="p-2">{actions(c)}</td></tr>)}{!entries.some(c=>c.parent_id===detail.id)&&<tr><td colSpan={4} className="p-3 text-[var(--text-secondary)]">Henüz özellik yok.</td></tr>}</tbody></table></div></>}</section>}
- </section>
-}
-export function IdeaConversion({idea,entries,onChanged}:{idea:Idea;entries:CatalogEntry[];onChanged:()=>void}){
- const [kind,setKind]=useState<'product'|'academy'|'feature'>(idea.catalog_scope==='academy'?'academy':idea.catalog_id?'feature':'product'),[parent,setParent]=useState(idea.catalog_id??''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const converted=entries.find(e=>e.source_idea_id===idea.id);
- if(converted)return <p className="text-sm text-emerald-400">Dönüştürüldü: {converted.name}</p>;
- async function convert(){if(busy||kind==='feature'&&!parent)return;setBusy(true);setError('');try{const r=await supabase.from('idea_catalog').insert({kind,name:idea.subject,description:idea.idea,parent_id:kind==='feature'?parent:null,source_idea_id:idea.id}).select('id').single();if(r.error||!r.data)throw Error();onChanged()}catch{setError('Dönüşüm yapılamadı. Fikir tamamlandı mı ve hedef geçerli mi kontrol edin.')}finally{setBusy(false)}}
- return <section className="space-y-2 rounded-lg border border-[var(--border-color)] p-3"><h3 className="text-sm font-semibold">Tamamlanan fikri dönüştür</h3><select aria-label="Dönüşüm türü" className={input} value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="product">Yeni ürün</option><option value="feature">Mevcut ürün özelliği</option><option value="academy">Akademi çalışması</option></select>{kind==='feature'&&<select aria-label="Hedef ürün" className={input} value={parent} onChange={e=>setParent(e.target.value)}><option value="">Ürün seçin</option>{entries.filter(c=>c.kind==='product').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<button className={btn} disabled={busy||kind==='feature'&&!parent} onClick={()=>void convert()}>Dönüştür</button>{error&&<p role="alert" className="text-xs text-red-400">{error}</p>}</section>
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Eye, Pencil, Trash2, X } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import type { Idea } from '../../lib/ideas';
+
+export type CatalogEntry = {
+  id: string;
+  kind: 'product' | 'academy' | 'independent' | 'feature';
+  name: string;
+  description: string;
+  parent_id: string | null;
+  source_idea_id: string | null;
+};
+type Action = 'view' | 'edit' | 'delete';
+type Props = {
+  entries: CatalogEntry[];
+  ideas: Idea[];
+  kind: Exclude<CatalogEntry['kind'], 'feature'>;
+  admin: boolean;
+  onChanged: () => void;
+};
+
+const headers = { product: 'Ürün', academy: 'Akademi çalışması', independent: 'Bağımsız fikir', feature: 'Özellik' };
+const input = 'mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-sm';
+const btn =
+  'rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm hover:bg-ice-500/10 disabled:opacity-40';
+const icon = 'rounded-lg p-2 hover:bg-ice-500/10 focus-visible:ring-2 focus-visible:ring-ice-400';
+
+export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
+  const [selection, setSelection] = useState<{ id: string; action: Action } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const active = entries.find((item) => item.id === selection?.id);
+  const parent = entries.find((item) => item.id === active?.parent_id);
+  const source = ideas.find((idea) => idea.id === active?.source_idea_id);
+  const action = selection?.action;
+  const children = new Map<string, CatalogEntry[]>();
+  for (const entry of entries) {
+    if (!entry.parent_id) continue;
+    const list = children.get(entry.parent_id) ?? [];
+    list.push(entry);
+    children.set(entry.parent_id, list);
+  }
+
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!modal) return;
+    if (!active) {
+      if (modal.open) modal.close();
+      return;
+    }
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+    modal.querySelector<HTMLElement>(action === 'edit' ? 'input' : 'h2')?.focus();
+  }, [active?.id, action]);
+
+  function open(entry: CatalogEntry, next: Action = 'view') {
+    if (busy || (!admin && next !== 'view')) return;
+    setError('');
+    setSelection({ id: entry.id, action: next });
+  }
+
+  function back() {
+    setError('');
+    setSelection(parent ? { id: parent.id, action: 'view' } : null);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!active || !admin || busy || (action !== 'edit' && action !== 'delete')) return;
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('name') ?? '').trim();
+    const description = String(form.get('description') ?? '').trim();
+    if (action === 'edit' && !name) return setError('Ad alanını doldurun.');
+    setBusy(true);
+    setError('');
+    try {
+      const table = supabase.from('idea_catalog');
+      const query = action === 'edit' ? table.update({ name, description }) : table.delete();
+      const result = await query.eq('id', active.id).select('id').single();
+      if (result.error?.code === '23503' || result.error?.code === '23001') {
+        setError('Önce bu kayda bağlı fikirleri veya özellikleri kaldırın ya da başka bir hedefe taşıyın.');
+        return;
+      }
+      if (result.error || !result.data) throw Error();
+      back();
+      onChanged();
+    } catch {
+      setError(
+        action === 'delete'
+          ? 'Kayıt silinemedi. Yetkinizi ve bağlantınızı kontrol edin.'
+          : 'Değişiklikler kaydedilemedi.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function table(rows: CatalogEntry[], label: CatalogEntry['kind']) {
+    const count = label === 'product' || label === 'academy';
+    return (
+      <div className="glass-card overflow-x-auto rounded-xl">
+        <table className="w-full table-fixed text-left text-sm sm:table-auto" aria-label={headers[label]}>
+          <thead>
+            <tr className="text-xs text-[var(--text-secondary)]">
+              <th className="p-3">{headers[label]}</th>
+              <th className="hidden p-3 sm:table-cell">Açıklama</th>
+              {count && <th className="hidden w-24 p-3 sm:table-cell">Özellikler</th>}
+              <th className="w-32 p-3 text-center">İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="group border-t border-[var(--border-color)] hover:bg-ice-500/5">
+                <td className="max-w-[180px] break-words p-3">
+                  <button
+                    type="button"
+                    className="max-w-full break-words text-left font-medium hover:underline"
+                    onClick={() => open(row)}
+                  >
+                    {row.name}
+                  </button>
+                  <div className="mt-1 text-xs text-[var(--text-secondary)] sm:hidden">
+                    <p className="line-clamp-2">{row.description}</p>
+                    {count && <p className="mt-1">{children.get(row.id)?.length ?? 0} özellik</p>}
+                  </div>
+                </td>
+                <td className="hidden max-w-[400px] p-3 text-[var(--text-secondary)] sm:table-cell">
+                  <p className="line-clamp-2 break-words">{row.description || '—'}</p>
+                </td>
+                {count && (
+                  <td className="hidden p-3 tabular-nums sm:table-cell">{children.get(row.id)?.length ?? 0}</td>
+                )}
+                <td className="p-2">
+                  <div className="flex justify-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                    <button
+                      type="button"
+                      title="Görüntüle"
+                      aria-label={row.name + ' görüntüle'}
+                      className={icon}
+                      onClick={() => open(row)}
+                    >
+                      <Eye size={16} />
+                    </button>
+                    {admin && (
+                      <>
+                        <button
+                          type="button"
+                          title="Düzenle"
+                          aria-label={row.name + ' düzenle'}
+                          className={icon}
+                          onClick={() => open(row, 'edit')}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Sil"
+                          aria-label={row.name + ' sil'}
+                          className={icon + ' text-red-400 hover:bg-red-500/10'}
+                          onClick={() => open(row, 'delete')}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={count ? 4 : 3} className="p-5 text-[var(--text-secondary)]">
+                  {label === 'feature'
+                    ? 'Henüz özellik yok.'
+                    : 'Bu bölümde henüz kayıt yok. Fikir havuzunda tamamlanan fikirler burada görünür.'}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  return (
+    <section className="space-y-3">
+      {table(
+        entries.filter((entry) => entry.kind === kind),
+        kind,
+      )}
+      <dialog
+        ref={dialog}
+        aria-labelledby="catalog-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!busy) setSelection(null);
+        }}
+        className="!m-auto max-h-[90dvh] w-[min(700px,95vw)] overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 text-[var(--text-primary)] shadow-2xl backdrop:bg-black/55"
+      >
+        {active && (
+          <div className="space-y-4 break-words">
+            <header className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="mb-1 text-xs text-[var(--text-secondary)]">
+                  {parent ? parent.name + ' · ' : ''}
+                  {headers[active.kind]}
+                </p>
+                <h2 id="catalog-title" tabIndex={-1} className="text-lg font-semibold outline-none">
+                  {action === 'edit' ? 'Kaydı düzenle' : action === 'delete' ? 'Kayıt silinsin mi?' : active.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                className={icon}
+                aria-label="Kapat"
+                onClick={() => setSelection(null)}
+              >
+                <X size={20} />
+              </button>
+            </header>
+            {action === 'view' ? (
+              <>
+                <p className="whitespace-pre-wrap text-sm">{active.description || 'Açıklama girilmemiş.'}</p>
+                {source && (
+                  <div className="rounded-xl border border-[var(--border-color)] p-3 text-sm">
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Fikir havuzu · {source.category} · {source.created_by_name}
+                    </p>
+                    <p className="mt-1 font-medium">{source.subject}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">{source.benefit}</p>
+                  </div>
+                )}
+                {(active.kind === 'product' || active.kind === 'academy') && (
+                  <>
+                    <h3 className="font-medium">
+                      {active.kind === 'product' ? 'Ürün özellikleri' : 'Akademi özellikleri'}
+                    </h3>
+                    {table(children.get(active.id) ?? [], 'feature')}
+                  </>
+                )}
+                <footer className="flex justify-end gap-2">
+                  {parent && (
+                    <button type="button" className={btn + ' mr-auto flex items-center gap-2'} onClick={back}>
+                      <ArrowLeft size={16} />
+                      Geri
+                    </button>
+                  )}
+                  {admin && (
+                    <button type="button" className={btn} onClick={() => open(active, 'edit')}>
+                      Düzenle
+                    </button>
+                  )}
+                  <button type="button" className={btn} onClick={() => setSelection(null)}>
+                    Kapat
+                  </button>
+                </footer>
+              </>
+            ) : (
+              admin && (
+                <form key={active.id} onSubmit={submit} className="space-y-4">
+                  {action === 'edit' ? (
+                    <>
+                      <label className="block text-sm">
+                        Ad
+                        <input name="name" required maxLength={200} className={input} defaultValue={active.name} />
+                      </label>
+                      <label className="block text-sm">
+                        Açıklama
+                        <textarea
+                          name="description"
+                          rows={5}
+                          maxLength={4000}
+                          className={input}
+                          defaultValue={active.description}
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <p className="text-sm">
+                      <strong>{active.name}</strong> listeden silinecek.{' '}
+                      {active.source_idea_id && 'Kaynak fikir havuzda kalacak.'}
+                    </p>
+                  )}
+                  {error && (
+                    <p role="alert" className="text-sm text-red-400">
+                      {error}
+                    </p>
+                  )}
+                  <footer className="flex justify-end gap-2">
+                    <button type="button" className={btn} disabled={busy} onClick={back}>
+                      İptal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className={btn + (action === 'delete' ? ' bg-red-500/15 text-red-400' : ' bg-ice-500/15')}
+                    >
+                      {busy ? 'İşleniyor…' : action === 'delete' ? 'Sil' : 'Kaydet'}
+                    </button>
+                  </footer>
+                </form>
+              )
+            )}
+          </div>
+        )}
+      </dialog>
+    </section>
+  );
 }
