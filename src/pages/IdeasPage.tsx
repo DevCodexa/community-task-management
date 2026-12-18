@@ -5,7 +5,6 @@ import { IdeaCatalog, type CatalogEntry } from '../components/ideas/IdeaCatalog'
 import {
   loadIdeaDrafts,
   storeIdeaDrafts,
-  hasMeaningfulIdeaDraft,
   readActiveIdeaDraft,
   writeActiveIdeaDraft,
   type SavedIdeaDraft,
@@ -36,6 +35,9 @@ const filterInput = 'min-w-0 rounded-lg border border-[var(--border-color)] bg-[
 function prepareDraft(kind: IdeaKind, values?: Partial<Draft>) {
   const draft = { ...blankIdea, ...values };
   return kind === 'product' ? normalizeProductDraft(draft) : draft;
+}
+function draftFromRow(kind: IdeaKind, row: Idea): Draft {
+  return prepareDraft(kind, Object.fromEntries(Object.keys(blankIdea).map(k => [k, row[k as keyof Idea] ?? blankIdea[k as keyof Draft]])) as Draft);
 }
 type Member = { id: string; name: string };
 export function IdeasPage({ kind }: { kind: IdeaKind }) {
@@ -127,6 +129,8 @@ function Workspace({
     };
   }, [kind, catalogRevision]);
   const editingRow = rows.find((r) => r.id === editing);
+  const originalDraft = editingRow ? draftFromRow(kind, editingRow) : prepareDraft(kind);
+  const keepDraft = (!editing || !!editingRow) && Object.keys(blankIdea).some(k => String(draft[k as keyof Draft] ?? '') !== String(originalDraft[k as keyof Draft] ?? ''));
   const converted = editing ? catalog.find((c) => c.source_idea_id === editing) : undefined;
   const detailEntry = catalog.find((c) => c.source_idea_id === detail?.id);
   const labels = ideaLabels[kind];
@@ -171,16 +175,16 @@ function Workspace({
     };
   }, [kind, revision]);
   useEffect(() => {
-    if (open && draftId) {
-      writeActiveIdeaDraft(storageKey, { id: draftId, draft, editing, owner: memberName });
+    if (open && draftId && (!editing || !loading)) {
+      writeActiveIdeaDraft(storageKey, keepDraft ? { id: draftId, draft, editing, owner: memberName } : null);
       setDrafts((prev) => {
         const next = prev.filter((d) => d.id !== draftId);
-        if (hasMeaningfulIdeaDraft(draft, editing)) next.push({ id: draftId, draft, editing, owner: memberName });
+        if (keepDraft) next.push({ id: draftId, draft, editing, owner: memberName });
         storeIdeaDrafts(storageKey, next);
         return next;
       });
     }
-  }, [storageKey, draftId, draft, editing, open, memberName]);
+  }, [storageKey, draftId, draft, editing, open, memberName, keepDraft, loading]);
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
     else if (!open && dialog.current?.open) dialog.current.close();
@@ -195,7 +199,7 @@ function Workspace({
   function closeForm() {
     if (draftId) {
       const next = drafts.filter((v) => v.id !== draftId);
-      if (hasMeaningfulIdeaDraft(draft, editing)) next.push({ id: draftId, draft, editing, owner: memberName });
+      if (keepDraft) next.push({ id: draftId, draft, editing, owner: memberName });
       storeIdeaDrafts(storageKey, next);
       setDrafts(next);
     }
@@ -224,16 +228,7 @@ function Workspace({
     setDetail(null);
     setDraftId(crypto.randomUUID());
     setEditing(row?.id ?? null);
-    setDraft(
-      prepareDraft(
-        kind,
-        row
-          ? (Object.fromEntries(
-              Object.keys(blankIdea).map((k) => [k, row[k as keyof Idea] ?? blankIdea[k as keyof Draft]]),
-            ) as Draft)
-          : undefined,
-      ),
-    );
+    setDraft(row ? draftFromRow(kind, row) : prepareDraft(kind));
     setError('');
     setOpen(true);
   }
@@ -274,7 +269,7 @@ function Workspace({
       const r = await q.select('id').single();
       if (r.error?.code === '22023' && kind === 'product')
         throw Error(
-          'İlgili kaydı ve öneri türünü kontrol edin. Aktarılan bir fikrin hedefini değiştirmek için önce listedeki kaydı silin.',
+          'İlgili kaydı ve öneri türünü kontrol edin.',
         );
       if (r.error || !r.data) throw Error('Fikir kaydedilemedi. Yetkinizi ve alanları kontrol edin.');
       focusSavedId.current = r.data.id;
@@ -295,19 +290,21 @@ function Workspace({
     }
   }
   async function remove(r: Idea) {
-    if (!canEdit(r) || lock.current || !window.confirm('Bu fikir silinsin mi?')) return;
+    if (!canEdit(r) || lock.current || !window.confirm('Bu fikir silinsin mi? Daha önce aktarılan ürün ve akademi kayıtları korunacak.')) return;
     lock.current = true;
     setBusy(true);
     try {
       const x = await supabase.from('ideas').delete().eq('id', r.id).eq('kind', kind).select('id').single();
       if (x.error?.code === '23503' || x.error?.code === '23001') {
-        setError('Bu fikri silmeden önce ilgili listedeki kaydını kaldırın.');
+        setError('Fikir bağlantısı ayrılamadı. Veritabanı güncellemesini kontrol edin.');
         return;
       }
       if (x.error || !x.data) throw Error();
       setDetail(null);
       setNotice('Fikir silindi.');
+      setDrafts(prev => { const next = prev.filter(d => d.editing !== r.id); storeIdeaDrafts(storageKey, next); return next; });
       setRevision((v) => v + 1);
+      setCatalogRevision((v) => v + 1);
     } catch {
       setError('Fikir silinemedi.');
     } finally {
@@ -861,7 +858,7 @@ function Workspace({
               className={button}
               disabled={busy}
               onClick={() => {
-                if (!hasMeaningfulIdeaDraft(draft, editing) || window.confirm('Taslak silinsin mi?')) clear();
+                if (!keepDraft || window.confirm('Taslak silinsin mi?')) clear();
               }}
             >
               Taslağı sil
