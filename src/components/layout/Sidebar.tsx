@@ -66,10 +66,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
           className="flex items-center gap-3 overflow-hidden"
         >
           {/* Logo mark */}
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
-            <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-ice-500/10 to-transparent" />
+          <div className="relative flex h-9 w-16 shrink-0 items-center justify-center">
+            
             {settings.logo_url ? (
-              <img src={settings.logo_url} alt="Logo" className="relative z-10 h-full w-full object-contain p-1" />
+              <img src={settings.logo_url} alt="Logo" className="relative z-10 h-full w-full object-contain" />
             ) : (
               <span className="relative z-10 text-sm font-bold text-[var(--text-primary)]">T</span>
             )}
