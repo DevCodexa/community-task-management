@@ -157,7 +157,10 @@ const fetchMembers = async () => {
       if (membersWithCapacity.some(m => m.id === cleanedData.assignee_id && m.isAtCapacity)) throw new Error('Seçilen üyenin aktif görev kapasitesi dolu.');
       if (cleanedData.resource_url && !/^https:\/\/[^\s@\\]+$/i.test(cleanedData.resource_url)) throw new Error('Görev bağlantısı geçerli bir HTTPS adresi olmalı');
       if (task) {
-        const saved=await updateTask(task.id, cleanedData);
+        const {status: requestedStatus,...otherFields}=cleanedData;
+        // An ordinary edit must not replay a stale status from the opened form.
+        const changedStatus=requestedStatus!==task.status;
+        const saved=await updateTask(task.id,changedStatus?{...otherFields,status:requestedStatus}:otherFields,changedStatus?task.status:undefined);
         if((kindSupported&&saved.task_kind!==cleanedData.task_kind)||(prioritySupported&&saved.task_priority!==cleanedData.task_priority)){
           onSuccess();
           throw Error('Görev etiketi veya önceliği kaydedilemedi. Lütfen tekrar deneyin.');
