@@ -8,20 +8,20 @@ import {act,create} from 'react-test-renderer';
 import ts from 'typescript';
 import {parseTicketCode} from '../src/lib/ticketCode.ts';
 const require=createRequire(import.meta.url);
-test('ticket desk prevents duplicate admission and requires separate revocation confirmation',async()=>{
+test('ticket desk prevents duplicate admission and exposes only check-in',async()=>{
  const calls=[];let resolve;
  const exports={};const code=ts.transpileModule(readFileSync(new URL('../src/components/events/TicketDesk.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'../../context/UserProfileContext':{useUserProfile:()=>({user:{id:'admin-auth'},profile:{system_role:'Admin'}})},'../../lib/supabase':{supabase:{rpc:(name,args)=>{calls.push({name,args});return new Promise(r=>resolve=r);}}},'../../lib/ticketCode':{parseTicketCode}};
- runInNewContext(code,{exports,require:k=>deps[k]});let view;await act(async()=>{view=create(React.createElement(exports.TicketDesk,{events:[{id:'event',title:'Meetup'}]}));});
+ const deps={'lucide-react':require('lucide-react'),react:React,'react/jsx-runtime':require('react/jsx-runtime'),'../../context/UserProfileContext':{useUserProfile:()=>({user:{id:'admin-auth'},profile:{system_role:'Admin'}})},'../../lib/supabase':{supabase:{rpc:(name,args)=>{calls.push({name,args});return new Promise(r=>resolve=r);}}},'../../lib/ticketCode':{parseTicketCode},'./EventTypePicker':{EventTypePicker:({events,onChange})=>React.createElement('select',{onChange:e=>onChange(e.target.value)},events.map(e=>React.createElement('option',{key:e.id,value:e.id},e.title)))},'./AttendanceSummary':{AttendanceSummary:()=>null},'./CheckinTable':{CheckinTable:()=>null}};
+ runInNewContext(code,{exports,require:k=>deps[k]});let view;await act(async()=>{view=create(React.createElement(exports.TicketDesk,{events:[{id:'event',title:'Meetup',start_date:'2026-12-20T12:00:00Z'}]}));});
  await act(async()=>view.root.findByType('select').props.onChange({target:{value:'event'}}));
+ assert.equal(view.root.findAllByType('button').find(b=>b.props.type==='submit').props.disabled,true);
  const button=label=>view.root.findAllByType('button').find(b=>b.children.includes(label));
- await act(async()=>view.root.findByType('input').props.onChange({target:{value:'ctm-ticket:v1:a0000000-0000-4000-8000-000000000001'}}));
+ await act(async()=>button('Fiziksel okuyucu / elle kod gir').props.onClick());
+ await act(async()=>view.root.findByProps({'aria-label':'Bilet referansı'}).props.onChange({target:{value:'ctm-ticket:v1:a0000000-0000-4000-8000-000000000001'}}));
+ assert.equal(view.root.findAllByType('button').find(b=>b.props.type==='submit').props.disabled,false);
  await act(async()=>{view.root.findByType('form').props.onSubmit({preventDefault(){}});view.root.findByType('form').props.onSubmit({preventDefault(){}});});
  assert.equal(calls.length,1);assert.equal(calls[0].args.p_expected_user_id,'admin-auth');
  await act(async()=>resolve({data:{status:'already_checked_in',name:'Guest'},error:null}));assert.match(JSON.stringify(view.toJSON()),/daha önce kullanılmış/);
- await act(async()=>button('Bileti iptal et').props.onClick());assert.equal(calls.length,1);
- await act(async()=>button('Vazgeç').props.onClick());assert.equal(calls.length,1);
- await act(async()=>button('Bileti iptal et').props.onClick());await act(async()=>button('Evet, bileti iptal et').props.onClick());assert.equal(calls[1].name,'revoke_event_ticket');
- await act(async()=>resolve({data:null,error:{message:'denied'}}));assert.match(JSON.stringify(view.toJSON()),/İşlem yapılamadı/);
+ assert.equal(button('Bileti iptal et'),undefined);assert.equal(calls.length,1);
  await act(async()=>view.unmount());
 });

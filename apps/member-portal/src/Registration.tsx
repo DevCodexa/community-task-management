@@ -1,36 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import { client } from './client';
-import { SignIn } from './SignIn';
-import { safeResourceUrl } from './resourceUrl';
-type Page={event_id:string;slug:string;title:string;summary:string;location:string;starts_at:string;registration_closes_at:string;state:string;privacy_url:string;consent_version:string;consent_text:string};
-const messages:Record<string,string>={registered:'Kaydınız alındı.',already_registered:'Bu etkinliğe zaten kayıtlısınız.',registration_cancelled:'Kaydınız iptal edilmiş. Etkinlik yöneticisiyle iletişime geçin.',cancelled:'Etkinlik iptal edildi.',full:'Etkinliğin kontenjanı doldu.',closed:'Etkinlik kaydı kapandı.',consent_required:'Bilgilendirme metni değişmiş olabilir. Sayfayı yenileyip tekrar onaylayın.',verification_required:'Önce e-posta adresinizi doğrulayın.',rate_limited:'Çok fazla deneme yaptınız. On dakika sonra tekrar deneyin.',invalid_input:'Adınızı kontrol edin.',session_changed:'Oturum değişti. Sayfayı yenileyin.',not_found:'Etkinlik bulunamadı.'};
-export function Registration({slug,userId}:{slug:string;userId:string|null}) {
- return <RegistrationForm key={slug+':'+(userId??'anonymous')} slug={slug} userId={userId}/>;
-}
-function RegistrationForm({slug,userId}:{slug:string;userId:string|null}) {
- const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[result,setResult]=useState(''),[pending,setPending]=useState(false),[retry,setRetry]=useState(0);
- const busy=useRef(false),alive=useRef(false);
- useEffect(()=>{let active=true;alive.current=true;setLoading(true);setPage(null);setError('');setResult('');
-  void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){if(error){setPage(null);setError('Etkinlik yüklenemedi.');}else setPage(data);setLoading(false);}}).catch(()=>{if(active){setPage(null);setError('Etkinlik yüklenemedi.');setLoading(false);}});
-  return()=>{active=false;alive.current=false;};
- },[slug,retry]);
- async function submit(event:React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();if(busy.current || !page || !userId || page.state!=='open' || !Number.isFinite(Date.parse(page.registration_closes_at)) || Date.parse(page.registration_closes_at)<=Date.now()) return;busy.current=true;setPending(true);setError('');
-  const form=new FormData(event.currentTarget);
-  try {
-   const {data,error}=await client.rpc('register_for_event',{p_slug:slug,p_name:String(form.get('name')??''),p_consent_version:page.consent_version,p_accepted:form.get('consent')==='on',p_expected_user_id:userId});
-   if(alive.current){if(error)setError('Kayıt tamamlanamadı. Yeniden deneyin.');else setResult(data?.status??'error');}
-  }catch{if(alive.current)setError('Bağlantı kurulamadı. Yeniden deneyin.');}
-  finally{busy.current=false;if(alive.current)setPending(false);}
- }
- if(loading) return <main className="portal-login" role="status">Etkinlik yükleniyor…</main>;
- if(error && !page) return <main className="portal-login"><p role="alert">{error}</p><button onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></main>;
- if(!page) return <main className="portal-login"><h1>Etkinlik bulunamadı</h1><p>Bu etkinlik henüz yayınlanmamış, bağlantısı değişmiş veya kayıt sayfası kaldırılmış olabilir.</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button> <a href="/">Panele dön</a></main>;
- const closesAt=Date.parse(page.registration_closes_at);
- const closed=page.state!=='open'||!Number.isFinite(closesAt)||closesAt<=Date.now();
- const success=['registered','already_registered'].includes(result);
- return <main className="portal-main"><section className="card"><p className="eyebrow">ETKİNLİK KAYDI</p><h1>{page.title}</h1><p className="task-description">{page.summary}</p><p>{page.location}</p><p>{new Date(page.starts_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · İstanbul</p>
-  {error&&<p role="alert">{error}</p>}{result&&<p role="status">{messages[result]??'Kayıt sonucu alınamadı. Yeniden deneyin.'}</p>}
-  {success?<a href="/?section=tickets">Katılımcı panelime git</a>:closed?<p role="status">{page.state==='cancelled'?'Etkinlik iptal edildi.':'Kayıt şu anda kapalı.'}</p>:userId?<form className="note-editor" onSubmit={event=>void submit(event)}><fieldset disabled={pending}><legend>Katılım bilgileri</legend><label>Ad soyad<input name="name" autoComplete="name" required minLength={2} maxLength={100}/></label><p className="small">{page.consent_text}</p>{safeResourceUrl(page.privacy_url)&&<a href={page.privacy_url} target="_blank" rel="noopener noreferrer">Gizlilik bilgilendirmesi</a>}<label><input type="checkbox" name="consent" required/> Bilgilendirmeyi okudum ve etkinlik kaydı için kabul ediyorum.</label><button type="submit">{pending?'Kaydediliyor…':'Etkinliğe kaydol'}</button></fieldset></form>:<SignIn registration/>}
- </section><p className="small muted">Etkinlik katılımı, topluluğun iç görevlerine veya üye listesine erişim vermez.</p><a href="/">Panelime dön</a></main>;
+import {useEffect,useRef,useState} from 'react';
+import {client} from './client';
+import {safeResourceUrl} from './resourceUrl';
+import {TicketQr} from '../../../src/components/events/TicketQr';
+import {ticketCode} from '../../../src/lib/ticketCode';
+type Page={slug:string;title:string;summary:string;location:string;starts_at:string;ends_at:string;registration_closes_at:string;state:string;privacy_url:string;consent_version:string;consent_text:string};
+const messages:Record<string,string>={full:'Etkinliğin kontenjanı doldu.',closed:'Etkinlik kaydı kapandı.',cancelled:'Etkinlik iptal edildi.',registration_cancelled:'Bu bilet artık kullanılamaz.',consent_required:'Bilgilendirme değişti. Sayfayı yenileyin.',rate_limited:'Çok fazla kayıt isteği. Bir dakika sonra tekrar deneyin.',invalid_input:'Bilgilerinizi kontrol edin.',not_found:'Etkinlik bulunamadı.'};
+export function Registration({slug}:{slug:string;userId?:string|null}){return <RegistrationForm key={slug} slug={slug}/>}
+function RegistrationForm({slug}:{slug:string}){
+ const [page,setPage]=useState<Page|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[pending,setPending]=useState(false),[retry,setRetry]=useState(0),[reference,setReference]=useState('');
+ const lock=useRef(false),alive=useRef(false),guestKey=useRef('');
+ useEffect(()=>{let active=true;alive.current=true;setLoading(true);setError('');void Promise.resolve(client.from('public_event_pages').select('*').eq('slug',slug).maybeSingle()).then(({data,error})=>{if(active){setPage(error?null:data);if(error)setError('Etkinlik yüklenemedi.')}}).catch(()=>{if(active)setError('Etkinlik yüklenemedi.')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false;alive.current=false}},[slug,retry]);
+ async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(lock.current||!page||page.state!=='open'||Date.parse(page.registration_closes_at)<=Date.now())return;lock.current=true;setPending(true);setError('');try{const form=new FormData(e.currentTarget);if(!guestKey.current)guestKey.current=crypto.randomUUID();const {data,error}=await client.rpc('register_guest_event',{p_slug:slug,p_first:String(form.get('first')??''),p_last:String(form.get('last')??''),p_email:String(form.get('email')??''),p_consent_version:page.consent_version,p_accepted:form.get('consent')==='on',p_guest_key:guestKey.current});if(!alive.current)return;if(error)throw Error();if(['registered','already_registered'].includes(data?.status)&&ticketCode(data.reference)){setReference(data.reference);try{sessionStorage.setItem('ttc.ticket:'+slug,data.reference)}catch{}}else setError(messages[data?.status]??'Kayıt tamamlanamadı.');}catch{if(alive.current)setError('Kayıt tamamlanamadı. Tekrar deneyin.')}finally{lock.current=false;if(alive.current)setPending(false)}}
+ useEffect(()=>{try{const value=sessionStorage.getItem('ttc.ticket:'+slug);if(value&&ticketCode(value))setReference(value)}catch{}},[slug]);
+ if(loading)return <main className="portal-login" role="status">Etkinlik yükleniyor…</main>;
+ if(!page)return <main className="portal-login"><h1>Etkinlik bulunamadı</h1>{error&&<p role="alert">{error}</p>}<button onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></main>;
+ const closed=page.state!=='open'||!Number.isFinite(Date.parse(page.registration_closes_at))||Date.parse(page.registration_closes_at)<=Date.now();
+ return <main className="portal-main" style={{maxWidth:640}}><section className="card" style={{padding:'clamp(20px,4vw,32px)'}}><div style={{display:'flex',alignItems:'center',gap:12}}><img src="/branding/ttc-logo.jpg" alt="TTC" width={42} height={42} style={{borderRadius:10,objectFit:'contain'}}/><p className="eyebrow">TURKISH TECH COMMUNITY · ETKİNLİK KAYDI</p></div><h1 style={{fontSize:24,marginBottom:8}}>{page.title}</h1><p className="small muted">{new Date(page.ends_at??page.registration_closes_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>{page.location&&<p className="small">{page.location}</p>}{page.summary&&<p className="task-description">{page.summary}</p>}
+ {reference&&page.state!=='cancelled'?<section aria-label="Kişisel giriş biletiniz" style={{textAlign:'center',borderTop:'1px solid var(--portal-border,#dce4ef)',paddingTop:20}}><h2>Biletiniz hazır</h2><div style={{background:'white',display:'inline-block',padding:16,borderRadius:12}}><TicketQr value={ticketCode(reference)!} label="Kişisel giriş bileti"/></div><p className="small muted">Biletinizin ekran görüntüsünü alın. Kapıda bu QR kodunu okutun.</p></section>:closed?<p role="status">{page.state==='cancelled'?'Etkinlik iptal edildi.':'Kayıt şu anda kapalı.'}</p>:<form className="note-editor" onSubmit={e=>void submit(e)}><fieldset disabled={pending}><legend>Katılım bilgileri</legend><div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12}}><label>Ad<input name="first" autoComplete="given-name" required maxLength={49}/></label><label>Soyad<input name="last" autoComplete="family-name" required maxLength={50}/></label></div><label>E-posta<input name="email" type="email" autoComplete="email" required maxLength={254}/></label><p className="small">{page.consent_text}</p>{safeResourceUrl(page.privacy_url)&&<a href={page.privacy_url} target="_blank" rel="noopener noreferrer">Gizlilik bilgilendirmesi</a>}<label style={{display:'flex',alignItems:'flex-start',gap:8}}><input type="checkbox" name="consent" required style={{width:'auto',marginTop:3}}/>Bilgilendirmeyi okudum ve etkinlik kaydını kabul ediyorum.</label><button className="primary" style={{width:'100%'}} type="submit">{pending?'Bilet hazırlanıyor…':'Biletimi al'}</button></fieldset></form>}{error&&<p role="alert" className="error">{error}</p>}</section></main>;
 }

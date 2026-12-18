@@ -39,10 +39,10 @@ test('worker starts and reaches both queue processors on a disabled test backend
   const containerName = `worker-smoke-${process.pid}-${Date.now()}`;
   const args = dockerImage
     ? ['run', '--rm', '--name', containerName, '--network', 'host', '-e', `SUPABASE_URL=${backendUrl}`,
-       '-e', 'SUPABASE_SERVICE_ROLE_KEY=test-only', dockerImage]
+       '-e', 'SUPABASE_SERVICE_ROLE_KEY=test-only', '-e', 'GENERAL_QUEUE_ENABLED=true', dockerImage]
     : [path.join(__dirname, '../dist/index.js')];
   const worker = spawn(command, args, {
-    env: { ...process.env, SUPABASE_URL: backendUrl, SUPABASE_SERVICE_ROLE_KEY: 'test-only' },
+    env: { ...process.env, SUPABASE_URL: backendUrl, SUPABASE_SERVICE_ROLE_KEY: 'test-only', GENERAL_QUEUE_ENABLED: 'true' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   t.after(async () => {

@@ -1,6 +1,6 @@
 # Separate member application
 
-Tracking: #87. Source lives in `apps/member-portal`; management remains at root.
+Historical source tracking: #87. Active release acceptance: #86 and #4. Source lives in `apps/member-portal`; management remains at root.
 They share one Supabase project. Build outputs, entry points and deployments are
 independent. Portal source never imports the admin layout, roster or task editors.
 
@@ -88,3 +88,18 @@ Tests use synthetic data and component rendering. Browser smoke was attempted,
 but local Chromium failed creating its process-singleton socket with Operation
 not permitted. Real browser/mobile/keyboard verification remains a release gate
 in #86; no visual QA or live Auth/SQL success is claimed by these fixtures.
+
+## December 18 source handoff
+
+The implementation umbrella #87 is retired on merge; it is not another feature backlog. The later approved controlled member task delivery/completion and profile editing supersede the historical read-only source descriptions above. Direct unauthorized mutations remain denied. Active hosted acceptance is consolidated in #86 (both deployments, migrations, signed-in role isolation, real task links, external QR/tickets, NotifyFlow ownership and delivery), with #4 covering production CRUD and #408 covering historical missing-area investigation. New independently reproduced problems receive their own bug issue.
+
+After a reviewed release, run the credential-free route gate from the repository root with Node.js 20+:
+
+```sh
+MANAGEMENT_SMOKE_ORIGIN=https://your-management.example \\
+PORTAL_SMOKE_ORIGIN=https://your-portal.example \\
+MAIL_SMOKE_ORIGIN=https://your-mail.example \\
+node scripts/check-portal-release.mjs
+````
+
+It checks management and portal HTML identities, portal deep routes and no-referrer headers. It never submits a form, sends mail, authenticates, or proves DB readiness. The mail origin is validated for separation but not requested. Run `node --test tests/portal-release-smoke.test.mjs` for isolated tests. Record real session/CRUD/provider evidence under #86/#4, not as an inference from passing this route test.

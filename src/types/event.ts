@@ -48,6 +48,12 @@ export interface FullEvent {
   drive_link: string;     // Google Drive vb. çalışma dosyaları linki
   location: string;      // Lokasyon (fiziksel veya online)
   
+  /** Registration settings (null capacity = unlimited; optional during rollout) */
+  registration_capacity?: number | null;
+  registration_open?: boolean;
+  public_description?: string;
+  public_location?: string;
+
   /** Counts (optional, computed) */
   staffCount?: number;
   speakerCount?: number;
@@ -74,6 +80,10 @@ export interface EventFormData {
   end_date: string;
   drive_link?: string;
   location?: string;
+  registration_capacity?: number | null;
+  registration_open?: boolean;
+  public_description?: string;
+  public_location?: string;
 }
 
 // -----------------------------------------------------------

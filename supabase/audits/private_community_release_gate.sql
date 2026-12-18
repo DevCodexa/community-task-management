@@ -10,7 +10,7 @@ WITH expected(name) AS (
   AND NOT has_table_privilege('anon',c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),false) AS anonymous_denied,
  coalesce(NOT has_table_privilege('authenticated',c.oid,'TRUNCATE,REFERENCES,TRIGGER'),false) AS unsafe_grants_absent,
  (SELECT count(*)=2 AND bool_and(
-  p.policyname=e.name||'_admin_manage' OR
+  p.policyname=e.name||CASE WHEN e.name IN ('community_settings','menu_items') THEN '_super_admin_manage' ELSE '_admin_manage' END OR
   p.policyname=e.name||CASE WHEN e.name='announcement_members' THEN '_read_own_or_admin' ELSE '_read_registered_member' END)
   FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=e.name) AS reviewed_policy_set
  FROM expected e LEFT JOIN pg_class c ON c.oid=to_regclass('public.'||e.name)

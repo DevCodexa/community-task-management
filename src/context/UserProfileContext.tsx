@@ -5,6 +5,8 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { getCurrentMember } from '../lib/supabaseMembers';
+import { useMemberPresence } from '../lib/memberPresence';
+import { retainPartnershipDraftOwner } from '../lib/partnershipDraft';
 import { FullMember } from '../types/member';
 import { User, Session } from '@supabase/supabase-js';
 
@@ -41,6 +43,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({ childr
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<FullMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const stopPresence=useMemberPresence(supabase,user&&profile?.id?user.id:null);
 
   // Every auth change invalidates in-flight profile requests. A slow response
   // for the previous account must never become the current account's profile.
@@ -62,6 +65,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({ childr
   const applySession = (session: Session | null, deferLookup: boolean) => {
     const request = ++generation.current;
     const nextUser = session?.user ?? null;
+    retainPartnershipDraftOwner(nextUser?.id??null);
     currentUser.current = nextUser;
     setProfile(null);
     setUser(nextUser);
@@ -111,6 +115,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({ childr
   const signOut = async () => {
     const request = generation.current;
     try {
+      await stopPresence();
       const { error } = await supabase.auth.signOut();
       if (error) return;
       if (mounted.current && generation.current === request) applySession(null, false);

@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { 
   X, 
@@ -196,7 +197,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-gradient-to-br from-ice-500 to-blue-500 flex items-center justify-center flex-shrink-0">
                       {task.members.avatar ? (
-                        <img 
+                        <StoredPhoto 
                           src={task.members.avatar} 
                           alt={task.members.name} 
                           className="h-10 w-10 rounded-full object-cover"

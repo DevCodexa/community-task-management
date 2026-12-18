@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { deadlineToInput, deadlineForSave } from '../../lib/taskDeadline';
 import { X, Save, Calendar, AlertCircle, Loader2, CheckCircle2, CalendarClock } from 'lucide-react';
-import { createEvent, updateEvent, addStaffToEvent, addSpeakerToEvent, getEventStaff, getEventSpeakers, getEventById, removeStaffFromEvent, removeSpeakerFromEvent } from '../../lib/supabaseEvents';
+import { eventPublicFieldsAvailable, eventRegistrationSettingsAvailable, createEvent, updateEvent, addStaffToEvent, addSpeakerToEvent, getEventStaff, getEventSpeakers, getEventById, removeStaffFromEvent, removeSpeakerFromEvent } from '../../lib/supabaseEvents';
 import { getMembers } from '../../lib/supabaseMembers';
 import { getSpeakers } from '../../lib/supabaseSpeakers';
 import { Speaker } from '../../types/speaker';
@@ -31,11 +31,16 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     start_date: '',
     end_date: '',
     drive_link: '',
-    location: ''
+    location: '',
+    public_description:'',public_location:'',
+    registration_capacity: null,
+    registration_open: true
   });
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedSpeakers, setSelectedSpeakers] = useState<string[]>([]);
   const [loaded,setLoaded]=useState(false);
+  const [registrationAvailable,setRegistrationAvailable]=useState(false);
+  const [publicFieldsAvailable,setPublicFieldsAvailable]=useState(false);
   const [members, setMembers] = useState<FullMember[]>([]);
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
 
@@ -58,10 +63,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     setError('');
     try {
       // Load members and speakers
-      const [membersResponse, speakersResponse] = await Promise.all([
+      const [membersResponse, speakersResponse,available,publicAvailable] = await Promise.all([
         getMembers({ limit: 100 }) as Promise<PaginatedMembersResponse>,
-        getSpeakers({ limit: 100 })
+        getSpeakers({ limit: 100 }),eventRegistrationSettingsAvailable(),eventPublicFieldsAvailable()
       ]);
+      setRegistrationAvailable(available);setPublicFieldsAvailable(publicAvailable);
       setMembers(membersResponse.data);
       setSpeakers(speakersResponse.data);
 
@@ -82,7 +88,10 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           start_date: deadlineToInput(current.start_date),
           end_date: deadlineToInput(current.end_date),
           drive_link: current.drive_link ?? '',
-          location: current.location ?? ''
+          location: current.location ?? '',
+          public_description:current.public_description??'',public_location:current.public_location??'',
+          registration_capacity: current.registration_capacity??null,
+          registration_open: current.registration_open??false
         });
       } else {
         setSelectedStaff([]);
@@ -94,7 +103,10 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           start_date: '',
           end_date: '',
           drive_link: '',
-          location: ''
+          location: '',
+    public_description:'',public_location:'',
+    registration_capacity: null,
+    registration_open: true
         });
       }
       setLoaded(true);
@@ -149,6 +161,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       return;
     }
 
+    if(registrationAvailable&&formData.registration_capacity!=null&&(!Number.isInteger(formData.registration_capacity)||formData.registration_capacity<1||formData.registration_capacity>100000)){setError('Kontenjan 1–100000 arasında tam sayı olmalı veya boş bırakılmalı.');return;}
     if (dateError || loading || !loaded || submitLock.current) return;
     submitLock.current=true;
 
@@ -165,7 +178,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       // DOĞRUSU BU (formData en sonda olmalı):
       const start=deadlineForSave(formData.start_date,event?.start_date),end=deadlineForSave(formData.end_date,event?.end_date);
       if(!start||!end||Date.parse(end)<=Date.parse(start))throw new Error('Geçerli başlangıç ve bitiş tarihi girin.');
-      const eventData = { ...EVENT_DEFAULTS, ...formData, start_date:start,end_date:end };  
+      const eventData = { ...EVENT_DEFAULTS, ...formData, start_date:start,end_date:end };
+      if(!registrationAvailable){delete eventData.registration_capacity;delete eventData.registration_open;}
+      if(!publicFieldsAvailable){delete eventData.public_description;delete eventData.public_location;}  
       
       let savedEvent: FullEvent;
       if (event) {
@@ -341,6 +356,19 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </div>
           </div>
 
+          {publicFieldsAvailable&&<fieldset className="space-y-3 rounded-xl border border-white/10 p-4"><legend className="px-2 text-sm font-semibold text-silver-300">Herkese açık etkinlik bilgileri</legend><p className="text-xs text-silver-500">Bu alanlar kayıt formunda ve biletlerde gösterilir. Dahili açıklama, Drive ve özel toplantı bilgileri yayınlanmaz.</p><label className="block text-sm text-silver-300">Kamuya açık açıklama<textarea maxLength={2000} value={formData.public_description??''} onChange={e=>setFormData({...formData,public_description:e.target.value})} className="mt-1 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/></label><label className="block text-sm text-silver-300">Kamuya açık konum<input maxLength={500} value={formData.public_location??''} onChange={e=>setFormData({...formData,public_location:e.target.value})} className="mt-1 block w-full rounded-xl border border-white/20 bg-white/5 p-3"/></label></fieldset>}
+          <fieldset disabled={!registrationAvailable||submitLoading} className="space-y-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 disabled:opacity-60">
+            <legend className="px-2 text-sm font-semibold text-[var(--text-primary)]">Bilet ve kayıt ayarları</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-[var(--text-primary)]">Kontenjan
+                <input type="number" min={1} max={100000} step={1} placeholder="Sınırsız" value={formData.registration_capacity??''} onChange={e=>setFormData({...formData,registration_capacity:e.target.value===''?null:Number(e.target.value)})} className="mt-2 block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3"/>
+                <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">Boş bırakılırsa sınırsız.</span>
+              </label>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] px-3 py-3"><div><p className="text-sm font-medium">{formData.registration_open?'Kayıt açık':'Kayıt kapalı'}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">{formData.registration_open?'Yeni katılımcılar bilet alabilir.':'Yeni bilet alınamaz.'}</p></div><button type="button" role="switch" aria-label="Kayıt açık" aria-checked={!!formData.registration_open} onClick={()=>setFormData(v=>({...v,registration_open:!v.registration_open}))} className={'relative h-6 w-11 shrink-0 rounded-full border transition-colors '+(formData.registration_open?'border-emerald-500 bg-emerald-600':'border-[var(--border-color)] bg-coal-600')}><span className={'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white transition-transform '+(formData.registration_open?'left-0.5 translate-x-5':'left-0.5')}/></button></div>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">Kayıt kapatıldığında yeni bilet üretilemez. Önceki biletler korunur. Kayıt etkinlik bitişinde kapanır.</p>
+          </fieldset>
+          {!registrationAvailable&&<p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]">Kayıt ayarları için veritabanı migration’ı gerekiyor. Bu alanlar şu anda kaydedilemez; diğer etkinlik bilgileri mevcut haliyle düzenlenebilir.</p>}
           {/* Staff MultiSelectInput */}
           <MultiSelectInput
             label="Görevliler"

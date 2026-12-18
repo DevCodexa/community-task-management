@@ -17,7 +17,7 @@ const themeOptions = [
   { value: 'iceBlue', label: 'Buz Mavisi', icon: Sun },
 ] as const;
 
-const ThemeSwitcher: React.FC = () => {
+export const ThemeSwitcher: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Building2, Eye, Edit3, Trash2 } from 'lucide-react';
 import { OrgDepartment } from '../../lib/supabaseOrgHierarchy';
@@ -7,8 +8,8 @@ interface OrgDepartmentCardProps {
   department: OrgDepartment;
   onClick: () => void;
   onView: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
@@ -83,7 +84,7 @@ export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
             }}
           >
             {responsible?.avatar ? (
-              <img
+              <StoredPhoto
                 src={responsible.avatar}
                 alt={responsible.name}
                 className="h-full w-full object-cover"
@@ -125,11 +126,11 @@ export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
-          <button
+          {onEdit&&(<button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onEdit();
+              onEdit?.();
             }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] text-silver-100 transition-all duration-200 hover:bg-white/[0.16] hover:text-white"
             style={{
@@ -139,12 +140,12 @@ export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
             aria-label="Düzenle"
           >
             <Edit3 className="h-3.5 w-3.5" />
-          </button>
-          <button
+          </button>)}
+          {onDelete&&(<button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onDelete();
+              onDelete?.();
             }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] text-silver-100 transition-all duration-200 hover:bg-red-500/15 hover:text-red-300"
             style={{
@@ -153,7 +154,7 @@ export const OrgDepartmentCard: React.FC<OrgDepartmentCardProps> = ({
             aria-label="Sil"
           >
             <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          </button>)}
         </div>
 
         <div className="absolute right-4 bottom-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden="true">

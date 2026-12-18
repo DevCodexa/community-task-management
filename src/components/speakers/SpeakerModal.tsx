@@ -4,6 +4,9 @@ import {
   Save,
   UserPlus,
 } from 'lucide-react';
+import { StoredPhoto } from '../StoredPhoto';
+import { supabase } from '../../lib/supabase';
+import { uploadCommunityPhoto, discardPhoto, photoRef, photoPath } from '../../lib/photoStorage';
 import { Speaker, SpeakerFormData } from '../../types/speaker';
 import { createSpeaker, updateSpeaker, validateSpeakerData } from '../../lib/supabaseSpeakers';
 
@@ -12,6 +15,8 @@ interface SpeakerModalProps {
   onClose: () => void;
   speaker?: Speaker | null;
   onSuccess: () => void;
+  contributorId?: string|null;
+  canManage?: boolean;
 }
 
 const initialFormData: SpeakerFormData = {
@@ -31,12 +36,17 @@ export const SpeakerModal: React.FC<SpeakerModalProps> = ({
   onClose,
   speaker,
   onSuccess,
+  contributorId=null,
+  canManage=true,
 }) => {
   const [formData, setFormData] = useState<SpeakerFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState('');
+  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file]);
   const isEditing = !!speaker;
 
 useEffect(() => {
@@ -55,7 +65,7 @@ useEffect(() => {
     } else {
       setFormData(initialFormData);
     }
-    setError(null);
+    setFile(null);setError(null);
   }, [speaker, isOpen]);
 
   const handleChange = (
@@ -72,7 +82,7 @@ useEffect(() => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submissionInFlight.current) return;
+    if (submissionInFlight.current || (!canManage&&(!contributorId||isEditing))) return;
     const validation = validateSpeakerData(formData);
     if (!validation.valid) {
       setError(validation.errors.join(', '));
@@ -82,7 +92,10 @@ useEffect(() => {
     setIsSubmitting(true);
     setError(null);
 
+    let uploaded:string|null=null;let committed=false;
     try {
+      if(file)uploaded=await uploadCommunityPhoto(supabase,file,'speaker');
+      const savedForm={...formData,image_url:uploaded?photoRef(uploaded):formData.image_url};
       if (isEditing && speaker) {
         // Send only CHANGED fields as Partial<SpeakerFormData>
         const changedData: Partial<SpeakerFormData> = {};
@@ -93,7 +106,7 @@ useEffect(() => {
         if (formData.company !== speaker.company) changedData.company = formData.company;
         if (formData.email !== speaker.email) changedData.email = formData.email;
         if (formData.phone !== speaker.phone) changedData.phone = formData.phone;
-        if (formData.image_url !== speaker.image_url) changedData.image_url = formData.image_url;
+        if (savedForm.image_url !== speaker.image_url) changedData.image_url = savedForm.image_url;
         if (formData.description !== speaker.description) changedData.description = formData.description;
         if (formData.status !== speaker.status) changedData.status = formData.status;
         if (formData.added_by !== speaker.added_by) changedData.added_by = formData.added_by;
@@ -108,12 +121,14 @@ useEffect(() => {
           return;
         }
       } else {
-        await createSpeaker(formData);
+        await createSpeaker({...savedForm,added_by:canManage?(savedForm.added_by??contributorId):contributorId,status:canManage?savedForm.status:'neutral'});
       }
+      committed=true;
+      const old=photoPath(speaker?.image_url);if(old&&old!==photoPath(savedForm.image_url))await discardPhoto(supabase,old);
       onSuccess();
       onClose();
-    } catch {
-      setError('Konuşmacı kaydedilemedi. Yetkinizi ve bağlantınızı kontrol edip tekrar deneyin.');
+    } catch (err) {if(uploaded&&!committed)await discardPhoto(supabase,uploaded);
+      setError(err instanceof Error?err.message:'Konuşmacı kaydedilemedi. Yetkinizi ve bağlantınızı kontrol edip tekrar deneyin.');
     } finally {
       submissionInFlight.current = false;
       setIsSubmitting(false);
@@ -183,19 +198,9 @@ useEffect(() => {
               />
             </div>
 
-            {/* Image URL */}
-            <div>
-              <label className="block text-sm font-semibold text-silver-300 mb-2">
-                Profil Fotoğrafı URL
-              </label>
-              <input
-                type="url"
-                name="image_url"
-                value={formData.image_url || ''}
-                onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-silver-100 placeholder-silver-600 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition-all"
-                placeholder="https://..."
-              />
+            <div className="flex items-center gap-4">
+              <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--border-color)] text-sm font-semibold">{formData.full_name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('tr-TR')||'?'}{preview?<img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover"/>:formData.image_url?<StoredPhoto src={formData.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>:null}</div>
+              <div className="min-w-0 flex-1"><label className="block text-sm font-semibold text-silver-300">Profil fotoğrafı<input type="file" accept="image/jpeg,image/png,image/webp" disabled={isSubmitting} className="mt-2 block w-full text-xs" onChange={e=>{const chosen=e.target.files?.[0];e.target.value='';if(chosen){if(chosen.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(chosen.type)){setError('JPEG, PNG veya WebP seçin (en fazla 5 MB).');return;}setFile(chosen);setError(null)}}}/></label><p className="mt-1 text-xs text-silver-500">Aktif topluluk üyeleri görüntüleyebilir · JPEG, PNG, WebP · 5 MB</p>{(file||formData.image_url)&&<button type="button" disabled={isSubmitting} className="mt-2 text-xs underline" onClick={()=>{setFile(null);setFormData(prev=>({...prev,image_url:''}))}}>Fotoğrafı kaldır</button>}</div>
             </div>
 
             {/* Title & Company */}
@@ -229,7 +234,7 @@ useEffect(() => {
             </div>
 
             {/* Status */}
-            <div>
+            {canManage&&<div>
               <label className="block text-sm font-semibold text-silver-300 mb-2">
                 Durum
               </label>
@@ -243,7 +248,7 @@ useEffect(() => {
                 <option value="green">Green</option>
                 <option value="red">Red</option>
               </select>
-            </div>
+            </div>}
 
             {/* Email & Phone */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

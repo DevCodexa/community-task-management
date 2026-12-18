@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { X, Mail, Phone, Building, Calendar, Mic } from 'lucide-react';
 import { Speaker } from '../../types/speaker';
@@ -86,7 +87,7 @@ export const SpeakerDetailModal: React.FC<SpeakerDetailModalProps> = ({
         <div className="flex items-start gap-4 mb-6">
             <div className="relative">
               {speaker.image_url ? (
-                <img
+                <StoredPhoto
                   src={speaker.image_url}
                   alt={speaker.full_name}
                   className="h-20 w-20 rounded-full object-cover ring-2 ring-white/[0.06]"

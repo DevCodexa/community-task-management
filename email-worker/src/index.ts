@@ -2,6 +2,7 @@ import 'dotenv/config';
 import cron from 'node-cron';
 import { processEmailQueue } from './worker';
 import { processGeneralEmailQueue } from './generalQueueWorker';
+import { generalQueueEnabled } from './queueOwnership';
 
 function logRaw(message: string): void {
   console.log('[EmailWorker] ' + message);
@@ -31,10 +32,14 @@ async function processAllQueues(): Promise<void> {
       logRaw('Speaker queue cycle failed.');
     }
 
-    try {
-      await processGeneralEmailQueue();
-    } catch {
-      logRaw('General queue cycle failed.');
+    // NotifyFlow owns the shared general queue. A standalone operator must
+    // explicitly opt in only after stopping the other consumer.
+    if (generalQueueEnabled(process.env.GENERAL_QUEUE_ENABLED)) {
+      try {
+        await processGeneralEmailQueue();
+      } catch {
+        logRaw('General queue cycle failed.');
+      }
     }
   } finally {
     processing = false;
@@ -43,6 +48,7 @@ async function processAllQueues(): Promise<void> {
 
 async function start(): Promise<void> {
   console.log('[EmailWorker] Servis başlatıldı. Cron: her 5 dakikada bir.');
+  if (!generalQueueEnabled(process.env.GENERAL_QUEUE_ENABLED)) logRaw('General queue disabled; NotifyFlow owns delivery.');
   await processAllQueues();
 
   cron.schedule('*/5 * * * *', async () => {

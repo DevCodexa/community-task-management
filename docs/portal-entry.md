@@ -53,3 +53,7 @@ Before enabling the email-code UI in production, review every application sharin
 ```
 
 Never log the code or copy it into a support issue. Retain the configured secure redirect link for clients that still require it. Do not replace password reset or invitation templates indiscriminately. Confirm OTP expiry and resend rate limits in the hosted project. Test valid, expired, incorrect and replayed codes, account switching, unknown internal accounts, verified public event signup, task return destination, and existing management login. Roll back the template if another application breaks. Production settings must be reviewed separately from the source PR; no live email or Auth settings are changed here.
+
+## TTC production alias verification (2026-12-16)
+
+Verified in Vercel: https://ttc-community-management.vercel.app and https://ttc-task-portal.vercel.app belong to their respective management and member portal projects. Both have VITE_MEMBER_PORTAL_URL entries for production and preview; the connector did not return a usable URL value. The exact verified portal origin now has a safe source-level fallback, and the old member portal alias offers a canonical link without forwarding tokens or credentials. Unknown origins still fail closed. Supabase hosted Site URL/redirect allowlist and email templates cannot be read or changed through the available connector. The production Auth dashboard must be checked separately; do not close #122 until a real test email confirms the callback. No config or deployment was changed.

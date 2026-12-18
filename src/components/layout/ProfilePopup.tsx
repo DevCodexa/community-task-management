@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 // ============================================================
 // ProfilePopup - Zincir Atarlı Task Management
 // ============================================================
@@ -74,7 +75,7 @@ export const ProfilePopup: React.FC<ProfilePopupProps> = ({ onClose }) => {
           {/* Avatar */}
           <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] ring-2 ring-white/10">
             <span className="text-lg font-semibold text-white">{getInitials(profile.name)}</span>
-            {hasAvatar&&<img key={profile.avatar} src={profile.avatar} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
+            {hasAvatar&&<StoredPhoto key={profile.avatar} src={profile.avatar} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
           </div>
 
           {/* Name and Role */}

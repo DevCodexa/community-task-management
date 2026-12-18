@@ -12,6 +12,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: "production"
+      - key: GENERAL_QUEUE_ENABLED
+        value: "false"
       - key: SUPABASE_URL
         from: "SUPABASE_URL"
       - key: SUPABASE_SERVICE_ROLE_KEY

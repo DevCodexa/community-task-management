@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Search, UserCheck, Building2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -310,7 +311,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
                           >
                             <div className="h-9 w-9 rounded-full border border-white/10 bg-white/[0.03] overflow-hidden flex items-center justify-center shrink-0">
                               {m.avatar ? (
-                                <img src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
+                                <StoredPhoto src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
                               ) : (
                                 <span className="text-xs font-bold text-silver-600">
                                   {m.name?.[0]?.toUpperCase() ?? '—'}

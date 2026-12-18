@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { Users } from 'lucide-react';
 import { RecentMember } from '../../lib/supabaseMembers';
@@ -56,7 +57,7 @@ export const RecentMembersTable: React.FC<RecentMembersTableProps> = ({ members 
                 >
                   <td className="py-3.5">
                     <div className="flex items-center gap-2.5">
-                      <img
+                      <StoredPhoto
                         src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=0D8ABC&color=fff`}
                         alt={member.name}
                         className="h-7 w-7 rounded-full border border-white/[0.06] object-cover"

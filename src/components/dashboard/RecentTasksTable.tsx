@@ -1,3 +1,4 @@
+import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { CheckCircle2, HelpCircle } from 'lucide-react';
 import { CompletedTask } from '../../lib/supabaseTasks';
@@ -64,7 +65,7 @@ export const RecentTasksTable: React.FC<RecentTasksTableProps> = ({ tasks }) => 
                   </td>
                   <td className="py-3.5">
                     <div className="flex items-center gap-2.5">
-                      <img
+                      <StoredPhoto
                         src={task.assigneeAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(task.assigneeName || '?')}&background=0D8ABC&color=fff`}
                         alt={task.assigneeName || 'Bilinmeyen'}
                         className="h-7 w-7 rounded-full border border-white/[0.06] object-cover"
