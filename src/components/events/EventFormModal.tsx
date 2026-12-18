@@ -191,7 +191,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         savedEvent = await createEvent(eventData);
       }
 
-      console.log('✅ EVENT SAVED:', savedEvent);
+      
 
       // Reconcile against persisted assignments; unchanged rows never get inserted again.
       const [staffNow,speakersNow]=await Promise.all([getEventStaff(savedEvent.id),getEventSpeakers(savedEvent.id)]);
@@ -232,7 +232,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" onClick={onClose} />
-      <div className="relative w-full max-w-2xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-3xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-b from-coal-800/95 via-coal-900/90 to-coal-800/95 shadow-3xl backdrop-blur-3xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-coal-900/50 border-b border-white/5 p-6 backdrop-blur-xl z-10">
           <div className="flex items-center justify-between">
@@ -292,7 +292,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             />
           </div>
           {/* Grid: Type, Dates, Location */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(180px,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
             <div>
               
               <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">Tür</label>
@@ -308,7 +308,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">Başlangıç</label>
+              <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">Başlangıç tarihi / saat</label>
               <div className="relative">
                 <CalendarClock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-500" />
                 <input
@@ -320,7 +320,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">Bitiş</label>
+              <label className="block text-xs font-semibold text-silver-400 uppercase tracking-wider mb-2">Bitiş tarihi / saat</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-500" />
                 <input
@@ -364,7 +364,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                 <input type="number" min={1} max={100000} step={1} placeholder="Sınırsız" value={formData.registration_capacity??''} onChange={e=>setFormData({...formData,registration_capacity:e.target.value===''?null:Number(e.target.value)})} className="mt-2 block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3"/>
                 <span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">Boş bırakılırsa sınırsız.</span>
               </label>
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] px-3 py-3"><div><p className="text-sm font-medium">{formData.registration_open?'Kayıt açık':'Kayıt kapalı'}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">{formData.registration_open?'Yeni katılımcılar bilet alabilir.':'Yeni bilet alınamaz.'}</p></div><button type="button" role="switch" aria-label="Kayıt açık" aria-checked={!!formData.registration_open} onClick={()=>setFormData(v=>({...v,registration_open:!v.registration_open}))} className={'relative h-6 w-11 shrink-0 rounded-full border transition-colors '+(formData.registration_open?'border-emerald-500 bg-emerald-600':'border-[var(--border-color)] bg-coal-600')}><span className={'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white transition-transform '+(formData.registration_open?'left-0.5 translate-x-5':'left-0.5')}/></button></div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] px-3 py-3"><div><p className="text-sm font-medium">{formData.registration_open?'Kayıt açık':'Kayıt kapalı'}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">{formData.registration_open?'Yeni katılımcılar bilet alabilir.':'Yeni bilet alınamaz.'}</p></div><button type="button" role="switch" aria-label="Kayıt açık" aria-checked={!!formData.registration_open} onClick={()=>setFormData(v=>({...v,registration_open:!v.registration_open}))} className={'relative h-6 w-11 shrink-0 rounded-full border transition-colors '+(formData.registration_open?'border-emerald-500 bg-emerald-600':'border-[var(--border-color)] bg-coal-600')}><span className={'absolute top-0.5 h-[18px] w-[18px] rounded-full bg-white transition-transform '+(formData.registration_open?'left-0.5 translate-x-5':'left-0.5')}/></button></div>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">Kayıt kapatıldığında yeni bilet üretilemez. Önceki biletler korunur. Kayıt etkinlik bitişinde kapanır.</p>
           </fieldset>
