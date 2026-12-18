@@ -278,12 +278,11 @@ export const updateEvent = async (id: string, updateData: EventUpdateData): Prom
 };
 
 export const deleteEvent = async (id: string): Promise<void> => {
-  // Event staff and speaker assignments are deleted by their foreign keys,
-  // in the same database transaction as the event.
-  const { data, error } = await supabase.from('events').delete().eq('id', id).select('id').maybeSingle();
-  if(error?.code==='23503'||error?.message==='event_history_exists')throw new Error('Etkinliğe bağlı bilet veya katılım geçmişi var. Kayıtları korumak için etkinliği silmek yerine kaydı kapatın.');
-  if (error) throwError(error);
-  if (!data) throw new Error('Etkinlik silinemedi veya bulunamadı.');
+  const {data,error}=await supabase.rpc('admin_delete_event',{p_event_id:id});
+  if(error?.code==='PGRST202')throw new Error('Etkinlik silme güncellemesi veritabanına henüz uygulanmadı.');
+  if(error?.code==='55006')throw new Error('Bu etkinliğin bilet e-postası gönderiliyor. Gönderim bitince tekrar deneyin.');
+  if(error)throwError(error);
+  if(data!==true)throw new Error('Etkinlik silinemedi veya bulunamadı.');
 };
 
 // -----------------------------------------------------------

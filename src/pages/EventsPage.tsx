@@ -142,7 +142,7 @@ export const EventsPage: React.FC = () => {
       <div role="group" aria-label="Etkinlik yönetimi görünümleri" className="mb-4 flex flex-wrap gap-1 rounded-xl border border-[var(--border-color)] p-1">
         {([{id:'events',label:'Etkinlik Yönetimi'},{id:'registration',label:'Dış Katılımcı Kaydı'},{id:'tickets',label:'Bilet Giriş Kontrolü'}] as const).map(tab=><button key={tab.id} type="button" aria-pressed={section===tab.id} onClick={()=>setSection(tab.id)} className={`rounded-lg px-3 py-2 text-xs font-medium ${section===tab.id?'bg-[var(--accent)] text-white':'text-silver-400'}`}>{tab.label}</button>)}
       </div>
-      {loading?<p role="status">Etkinlikler yükleniyor…</p>:loadError?<div role="alert">Etkinlikler yüklenemedi. <button type="button" onClick={()=>void fetchEvents()} className="underline">Yeniden dene</button></div>:section==='registration'?<PublicRegistrationAdmin events={events}/>:section==='tickets'?<TicketDesk events={events}/>:<>
+      {loading?<p role="status">Etkinlikler yükleniyor…</p>:loadError?<div role="alert">Etkinlikler yüklenemedi. <button type="button" onClick={()=>void fetchEvents()} className="underline">Yeniden dene</button></div>:section==='registration'?<PublicRegistrationAdmin events={events} onView={handleView} onDelete={id=>{setDeleteError(null);setDeleteConfirm(id)}}/>:section==='tickets'?<TicketDesk events={events} onView={handleView} onDelete={id=>{setDeleteError(null);setDeleteConfirm(id)}}/>:<>
 
       {/* Header */}
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -370,6 +370,7 @@ export const EventsPage: React.FC = () => {
         )}
       </div>
 
+      </>}
       {/* Delete Confirm */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
@@ -381,7 +382,7 @@ export const EventsPage: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-white">Etkinlik Sil</h3>
             </div>
-            <p className="text-silver-300 mb-6">Bu etkinlik ile görevli ve konuşmacı atamaları silinecek. Geri alınamaz.</p>
+            <p className="text-silver-300 mb-6">Bu etkinliğe ait tüm katılımcı kayıtları, biletler, giriş geçmişi, görevli ve konuşmacı atamaları silinecek. Bilet bağlantıları geçersiz olacak. Üye hesapları silinmez. Bu işlem geri alınamaz.</p>
             {deleteError && <p role="alert" className="mb-4 text-sm text-red-400">{deleteError}</p>}
             <div className="flex gap-3">
               <button
@@ -402,7 +403,6 @@ export const EventsPage: React.FC = () => {
           </div>
         </div>
       )}
-      </>}
     </div>
   );
 };
