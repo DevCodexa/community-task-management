@@ -1,6 +1,6 @@
 import React from 'react'
 import { LoginForm } from './LoginForm'
-import { Shield, Zap } from 'lucide-react'
+import { LoginOrbit } from './LoginOrbit'
 
 export const LoginScreen: React.FC = () => {
   return (
@@ -9,35 +9,7 @@ export const LoginScreen: React.FC = () => {
       <div className="relative hidden w-1/2 overflow-hidden md:flex">
         <div className="absolute inset-0 mesh-gradient" />
         
-        {/* Glassmorphism katmanları */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="relative h-[28rem] w-[28rem]">
-            {/* Dış halka */}
-            <div className="absolute inset-0 rounded-full border border-white/[0.04]" />
-            <div className="absolute inset-4 rounded-full border border-white/[0.03]" />
-            
-            {/* Cam efekt kartı */}
-            <div className="glass-card absolute inset-0 m-auto flex h-64 w-64 flex-col items-center justify-center rounded-3xl">
-              <div className="mb-6 flex h-12 w-24 items-center justify-center">
-                <img src="/branding/ttc-logo.png" alt="TTC" className="h-full w-full object-contain" />
-              </div>
-              <h3 className="font-display text-lg font-semibold text-silver-200">
-               Turkish Tech Community
-              </h3>
-              <p className="mt-2 max-w-[180px] text-center text-xs leading-relaxed text-silver-600">
-               Bir topluluktan daha fazlası.
-              </p>
-            </div>
-
-            {/* Yüzen ikonlar */}
-            <div className="absolute left-8 top-12 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 backdrop-blur-md">
-              <Shield className="h-5 w-5 text-silver-500" />
-            </div>
-            <div className="absolute bottom-16 right-10 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 backdrop-blur-md">
-              <Zap className="h-5 w-5 text-ice-500/70" />
-            </div>
-          </div>
-        </div>
+        <LoginOrbit />
 
         {/* Alt metin */}
         <div className="absolute bottom-10 left-10">
