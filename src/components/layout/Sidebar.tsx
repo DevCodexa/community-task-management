@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Package, Users, Share2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, Link } from 'react-router-dom';
 import { useCommunityRealtimeSettings } from '../../hooks/useCommunityRealtimeSettings';
@@ -125,8 +125,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
 
           if(item.path==='/fikirler')return <div key={item.path}>
-            <button type="button" title={item.label} aria-expanded={ideasOpen} aria-label={item.label} onClick={()=>{if(collapsed){onToggle();setIdeasOpen(true)}else setIdeasOpen(v=>!v)}} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-[var(--text-secondary)] hover:bg-white/5"><item.icon className="h-4 w-4 shrink-0 text-ice-400"/>{!collapsed&&<><span className="flex-1 text-left">{item.label}</span><ChevronRight className={'h-3 w-3 '+(ideasOpen?'rotate-90':'')}/></>}</button>
-            {!collapsed&&ideasOpen&&<div className="ml-5 border-l border-[var(--border-color)] pl-2">{[['urun','Ürün Fikir Ünitesi'],['topluluk','Topluluk Fikir Ünitesi'],['sosyal-medya','Sosyal Medya Fikir Ünitesi']].map(([path,label])=><Link key={path} to={'/fikirler/'+path} aria-current={location.pathname==='/fikirler/'+path?'page':undefined} className={'block rounded-lg px-2 py-2 text-xs '+(location.pathname==='/fikirler/'+path?'bg-ice-500/15 text-ice-400':'text-[var(--text-secondary)] hover:bg-white/5')}>{label}</Link>)}</div>}
+            <motion.button type="button" whileHover={{scale:1.02}} whileTap={{scale:.98}} title={item.label} aria-expanded={ideasOpen} aria-label={item.label} onClick={()=>{if(collapsed){onToggle();setIdeasOpen(true)}else setIdeasOpen(v=>!v)}} className={'group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs transition-colors hover:bg-white/5 '+(location.pathname.startsWith('/fikirler/')?'bg-white/[0.06] text-[var(--text-primary)]':'text-[var(--text-secondary)]')}><motion.span whileHover={{scale:1.15,rotate:12}} className={item.iconColor}><item.icon className="h-4 w-4 shrink-0"/></motion.span>{!collapsed&&<><span className="flex-1 text-left font-medium">{item.label}</span><ChevronRight className={'h-3 w-3 transition-transform '+(ideasOpen?'rotate-90':'')}/></>}</motion.button>
+            {!collapsed&&ideasOpen&&<div className="ml-5 border-l border-[var(--border-color)] pl-2">{([{path:'urun',label:'Ürün Fikir Ünitesi',Icon:Package,color:'text-teal-400'},{path:'topluluk',label:'Topluluk Fikir Ünitesi',Icon:Users,color:'text-emerald-400'},{path:'sosyal-medya',label:'Sosyal Medya Fikir Ünitesi',Icon:Share2,color:'text-violet-400'}]).map(({path,label,Icon,color})=><Link key={path} to={'/fikirler/'+path} aria-current={location.pathname==='/fikirler/'+path?'page':undefined} className={'group flex items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors '+(location.pathname==='/fikirler/'+path?'bg-ice-500/15 text-[var(--text-primary)]':'text-[var(--text-secondary)] hover:bg-white/5')}><Icon className={'h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110 '+color}/><span>{label}</span></Link>)}</div>}
           </div>;
           const isActive = location.pathname === item.path;
           const Icon = item.icon;
@@ -168,13 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
                   whileHover={{ scale: 1.15, rotate: 12, transition: { type: 'spring', stiffness: 400, damping: 15 } }}
                   className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200"
                 >
-                  <Icon className={`h-4 w-4 transition-colors duration-200 ${
-                    isActive
-                      ? 'text-ice-300 drop-shadow-[0_0_12px_rgba(116,192,252,0.45)]'
-                      : menuHover
-                      ? 'text-ice-300 drop-shadow-[0_0_10px_rgba(116,192,252,0.25)]'
-                      : 'text-silver-400'
-                  }`} />
+                  <Icon className={'h-4 w-4 transition-colors duration-200 '+item.iconColor+(isActive?' drop-shadow-sm':'')} />
                   {!isActive && (
                     <span className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-200 ${menuHover ? 'opacity-100' : 'opacity-0'}`} style={{ boxShadow: '0 0 20px rgba(56,189,248,0.16)' }} />
                   )}
