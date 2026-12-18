@@ -8,7 +8,6 @@ import {
 import { FullMember, MemberFormData } from '../../types/member';
 import { createMember, updateMember } from '../../lib/supabaseMembers';
 import { MemberFormFields } from './MemberFormFields';
-import { useTheme } from '../../context/ThemeContext';
 
 interface MemberModalProps {
   isOpen: boolean;
@@ -37,7 +36,6 @@ export const MemberModal: React.FC<MemberModalProps> = ({
   member,
   onSuccess,
 }) => {
-  const { isIceBlue } = useTheme()
   const [formData, setFormData] = useState<MemberFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
@@ -125,32 +123,18 @@ export const MemberModal: React.FC<MemberModalProps> = ({
       />
 
 {/* Modal Card */}
-      <div className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl ${
-        isIceBlue 
-          ? 'bg-white border border-iceBlue-100' 
-          : 'border border-white/10 bg-coal-800/60 backdrop-blur-2xl'
-      }`}>
+      <div className="member-dialog relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-white/10 bg-coal-800/60 backdrop-blur-2xl">
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-5 ${
-          isIceBlue ? 'bg-iceBlue-50 border-b border-iceBlue-100' : 'border-b border-white/10'
-        }`}>
+        <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${
-              isIceBlue ? 'bg-iceBlue-100' : 'bg-ice-500/10'
-            }`}>
-              <UserPlus className={`h-5 w-5 ${
-                isIceBlue ? 'text-iceBlue-600' : 'text-ice-500'
-              }`} />
+            <div className="p-2 rounded-lg bg-ice-500/10">
+              <UserPlus className="h-5 w-5 text-ice-500" />
             </div>
             <div>
-              <h2 className={`text-lg font-bold ${
-                isIceBlue ? 'text-slate-800' : 'text-silver-100'
-              }`}>
+              <h2 className="text-lg font-bold text-silver-100">
                 {isEditing ? 'Üye Düzenle' : 'Yeni Üye Ekle'}
               </h2>
-              <p className={`text-xs ${
-                isIceBlue ? 'text-slate-500' : 'text-silver-600'
-              }`}>
+              <p className="text-xs text-silver-600">
                 {isEditing
                   ? 'Üye bilgilerini güncelleyin'
                   : 'Yeni bir topluluk üyesi ekleyin'}
@@ -159,12 +143,9 @@ export const MemberModal: React.FC<MemberModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Kapat"
             disabled={isSubmitting}
-            className={`p-2 rounded-lg transition-colors ${
-              isIceBlue 
-                ? 'text-slate-500 hover:text-slate-800 hover:bg-iceBlue-50' 
-                : 'text-silver-500 hover:text-silver-200 hover:bg-white/[0.05]'
-            }`}
+            className="p-2 rounded-lg transition-colors text-silver-500 hover:text-silver-200 hover:bg-white/[0.05]"
           >
             <X className="h-5 w-5" />
           </button>
