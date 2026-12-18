@@ -1,0 +1,21 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';
+test('timed reminder staging deduplicates and excludes cancelled/inactive recipients',async t=>{const db=new PGlite();t.after(()=>db.close());await db.exec(`
+CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA private;
+CREATE TYPE notification_type_enum AS ENUM('task_due','task_overdue','birthday_upcoming');
+CREATE TABLE members(id uuid PRIMARY KEY,is_active boolean,name text,birth_day int,birth_month int);
+CREATE TABLE tasks(id uuid,title text,assignee_id uuid,deadline timestamptz,status text);
+CREATE TABLE private.task_contributors(task_id uuid,member_id uuid);
+CREATE TABLE events(id uuid,title text,start_date timestamptz);
+CREATE TABLE public_event_pages(event_id uuid,state text);
+CREATE TABLE private.internal_event_tickets(event_id uuid,member_id uuid,state text);
+CREATE TABLE event_registrations(id uuid,event_id uuid,auth_user_id uuid,state text);
+CREATE TABLE event_tickets(registration_id uuid,state text);
+CREATE TABLE private.member_identities(member_id uuid,auth_user_id uuid);
+CREATE TABLE notices(member_id uuid,type notification_type_enum,key text UNIQUE);
+CREATE FUNCTION private.emit_member_notice(p_member uuid,p_type notification_type_enum,p_title text,p_message text,p_entity uuid,p_related text,p_key text) RETURNS void LANGUAGE sql AS $$ INSERT INTO notices SELECT p_member,p_type,p_key FROM members WHERE id=p_member AND is_active ON CONFLICT DO NOTHING $$;
+INSERT INTO members VALUES('a0000000-0000-4000-8000-000000000001',true,'A',1,1),('a0000000-0000-4000-8000-000000000002',true,'B',1,1),('a0000000-0000-4000-8000-000000000003',false,'C',1,1);
+INSERT INTO tasks VALUES('b0000000-0000-4000-8000-000000000001','Task','a0000000-0000-4000-8000-000000000001',now()+interval '50 minutes','backlog');
+INSERT INTO private.task_contributors VALUES('b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002');
+INSERT INTO events VALUES('c0000000-0000-4000-8000-000000000001','Event',now()+interval '50 minutes');
+INSERT INTO private.internal_event_tickets VALUES('c0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001','valid'),('c0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002','revoked'),('c0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000003','valid');
+`);for(const f of ['20261218223400_event_notice_type.sql','20261218223500_timed_member_reminders.sql'])await db.exec(readFileSync(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));await db.exec('SELECT private.stage_due_in_app_notices(); SELECT private.stage_due_in_app_notices()');assert.equal((await db.query("SELECT count(*)::int AS n FROM notices WHERE key LIKE 'task_due_60:%'")).rows[0].n,2);assert.equal((await db.query("SELECT count(*)::int AS n FROM notices WHERE type='event_due'")).rows[0].n,1);await db.exec("UPDATE tasks SET status='completed'; INSERT INTO public_event_pages SELECT id,'cancelled' FROM events; SELECT private.stage_due_in_app_notices()");assert.equal((await db.query("SELECT count(*)::int AS n FROM notices WHERE type='event_due'")).rows[0].n,1);await db.exec('SET ROLE anon');await assert.rejects(db.query('SELECT private.stage_due_in_app_notices()'),e=>e.code==='42501')});

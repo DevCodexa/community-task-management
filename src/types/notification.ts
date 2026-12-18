@@ -30,7 +30,8 @@ export type NotificationType =
   | 'task_contributor'
   | 'area_assigned'
   | 'department_assigned'
-  | 'birthday_upcoming';
+  | 'birthday_upcoming'
+  | 'event_due';
 
 export const NOTIFICATION_TYPE_VALUES: NotificationType[] = [
   'task_added',
@@ -47,6 +48,7 @@ export const NOTIFICATION_TYPE_VALUES: NotificationType[] = [
   'area_assigned',
   'department_assigned',
   'birthday_upcoming',
+  'event_due',
 ];
 
 /**
@@ -64,6 +66,7 @@ export const NOTIFICATION_TYPE_CONFIG: Record<NotificationType, {
   task_contributor: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Göreve Eklendiniz'},
   area_assigned: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Alana Eklendiniz'},
   department_assigned: {icon:'👥',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Bölüme Eklendiniz'},
+  event_due: {icon:'📅',color:'text-emerald-400',bgColor:'bg-emerald-400/10',label:'Yaklaşan Etkinlik'},
   birthday_upcoming: {icon:'🎉',color:'text-ice-400',bgColor:'bg-ice-400/10',label:'Yaklaşan Doğum Günü'},
   task_added: {
     icon: '📋',
