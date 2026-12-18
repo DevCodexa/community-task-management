@@ -7,6 +7,7 @@ import type { PortalTask } from '../../apps/member-portal/src/types';
 import { taskTiming } from '../../apps/member-portal/src/taskTiming';
 import { TTC_PORTAL_ORIGIN } from '../lib/portalLinks';
 import { memberPortalUrl } from '../lib/memberPortalUrl';
+import {ideaTitles,statuses,type IdeaKind} from '../lib/ideas';
 
 type MemberTask = PortalTask;
 
@@ -29,6 +30,7 @@ type ProfilePageData = {
   tasks?: MemberTask[];
   contributedTasks?: MemberTask[];
   partnerships?: {id:string;name:string}[];
+  ideas?: {id:string;subject:string;kind:string;status:string}[];
 };
 
 export function LegacyProfileLink() {
@@ -78,17 +80,22 @@ export default function ProfilePage() {
             if((response.data??[]).length<100)return rows;
           }
         };
-        const [memberships,contributions,partnerships]=await Promise.allSettled([
+        const loadIdeas=async()=>{
+          const rows:{id:string;subject:string;kind:string;status:string}[]=[];
+          for(let offset=0;;offset+=100){const r=await supabase.from('ideas').select('id,subject,kind,status').eq('created_by',expectedMemberId).order('created_at',{ascending:false}).order('id').range(offset,offset+99);if(r.error)throw r.error;rows.push(...(r.data??[]));if((r.data??[]).length<100)return rows;}
+        };
+        const [memberships,contributions,partnerships,ideas]=await Promise.allSettled([
           supabase.rpc('get_my_membership_summary'),
           supabase.rpc('my_contributed_tasks'),
-          loadPartnerships()
+          loadPartnerships(),loadIdeas()
         ]);
         if(!active)return;
         const membership=memberships.status==='fulfilled'&&!memberships.value.error?memberships.value.data:null;
         const contributed=contributions.status==='fulfilled'&&!contributions.value.error?contributions.value.data:null;
         const works=partnerships.status==='fulfilled'?partnerships.value:null;
-        setSummaryFailed(!membership||!Array.isArray(contributed)||!works);
-        setData(prev=>prev?{...prev,areas:membership?.areas??[],events:membership?.events??[],contributedTasks:Array.isArray(contributed)?contributed:[],partnerships:works??[]}:prev);
+        const ownIdeas=ideas.status==='fulfilled'?ideas.value:null;
+        setSummaryFailed(!membership||!Array.isArray(contributed)||!works||!ownIdeas);
+        setData(prev=>prev?{...prev,areas:membership?.areas??[],events:membership?.events??[],contributedTasks:Array.isArray(contributed)?contributed:[],partnerships:works??[],ideas:ownIdeas??[]}:prev);
       } catch {
         if (active) setError(true);
       } finally {
@@ -125,12 +132,12 @@ export default function ProfilePage() {
   const upcoming=assignedActive.filter(t=>['urgent','soon'].includes(taskTiming(t,now).kind)).length;
   const angle=completed+activeCount?completed/(completed+activeCount)*360:0;
   const activeTasks=[...new Map([...assignedActive,...(data.contributedTasks??[]).filter(isActive)].map(t=>[t.id,t])).values()];
-  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[]},{label:'Etkinlikler',rows:data.events??[]},{label:'Çalışmalar',rows:data.partnerships??[]}];
+  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[]},{label:'Etkinlikler',rows:data.events??[]},{label:'Çalışmalar',rows:data.partnerships??[]},{label:'Fikirlerim',rows:(data.ideas??[]).map(i=>({id:i.id,name:i.subject+' · '+(ideaTitles[i.kind as IdeaKind]??i.kind)+' · '+(statuses[i.status as keyof typeof statuses]??i.status)}))}];
   const counts=[{label:'Tamamlanan görevler',n:completed,color:'#22c55e'},{label:'Aktif görevler',n:activeCount,color:'#60a5fa'},{label:'Gecikmiş görevler',n:overdue,color:'#ef4444'},{label:'Yaklaşan görevler',n:upcoming,color:'#f97316'}];
   return <div className="mx-auto max-w-6xl px-4 py-8 text-[var(--text-primary)]">
     <section className="grid gap-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 md:grid-cols-2">
       <div className="min-w-0 space-y-3"><div className="flex items-start gap-4"><ProfilePhotoPicker client={supabase} current={member.avatar} name={member.name} onSaved={avatar=>{setData(prev=>prev?{...prev,member:{...prev.member,avatar}}:prev);void refreshProfile?.()}}/><div className="min-w-0"><h1 className="text-base font-semibold">{member.name}</h1><div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">{member.job_title&&<span>{member.job_title}</span>}<span>Turkish Tech Community</span>{member.comm_title&&<span className="rounded-md bg-ice-500/10 px-2 py-0.5 text-ice-400">{member.comm_title}</span>}</div><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]"><span className="break-all">{member.email}</span>{member.phone&&<span>{member.phone}</span>}</div></div></div>{member.bio&&<p className="whitespace-pre-wrap rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs text-[var(--text-secondary)]"><strong className="mb-1 block text-[var(--text-primary)]">Hakkımda</strong>{member.bio}</p>}
-      <div className="flex flex-wrap items-center gap-3"><a className="rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-medium hover:bg-white/5" href={(import.meta.env.DEV ? memberPortalUrl(import.meta.env.VITE_MEMBER_PORTAL_URL, true) : null) ?? TTC_PORTAL_ORIGIN} rel="noreferrer">Panele git</a>
+      <div className="flex flex-wrap items-center gap-3"><a className="rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-medium hover:bg-white/5" href={(import.meta.env.DEV ? memberPortalUrl(import.meta.env.VITE_MEMBER_PORTAL_URL, true) : null) ?? TTC_PORTAL_ORIGIN} rel="noreferrer">Görevlerime git</a>
       <PersonalProfileEditor member={{...member,birth_day:profile?.birth_day,birth_month:profile?.birth_month}} onSaved={()=>{void refreshProfile?.();setRetryCount(n=>n+1)}}/></div></div>
       <div className="flex flex-wrap items-center justify-center gap-5 md:justify-end"><div role="img" aria-label={completed+' tamamlanan, '+activeCount+' aktif görev'} className="grid h-32 w-32 shrink-0 place-items-center rounded-full" style={{background:completed+activeCount?'conic-gradient(#22c55e 0deg '+angle+'deg,#60a5fa '+angle+'deg 360deg)':'#94a3b8'}}><div className="grid place-content-center rounded-full bg-[var(--bg-card)] text-center" style={{width:104,height:104}}><strong className="text-2xl">{data.score??0}</strong><span className="text-xs">Kişisel puan</span></div></div><div className="min-w-[150px] space-y-2">{counts.map(item=><div key={item.label} className="flex items-center gap-2 text-xs"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{background:item.color}}/><span>{item.label}</span><strong className="ml-auto tabular-nums">{item.n}</strong></div>)}</div></div>
     </section>
