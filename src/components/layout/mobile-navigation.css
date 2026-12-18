@@ -1,0 +1,9 @@
+/* Native modal gives keyboard focus containment and makes the background inert. */
+.zentra-mobile-drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(260px,90vw);max-width:none;height:100dvh;max-height:none;padding:0;border:0;border-right:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);overflow:hidden}
+.zentra-mobile-drawer[open]{display:flex;flex-direction:column}
+.zentra-mobile-drawer::backdrop{background:rgba(0,0,0,.62)}
+.zentra-mobile-drawer-header{display:flex;align-items:center;justify-content:space-between;flex:none;padding:6px 12px;border-bottom:1px solid var(--border-color)}
+.zentra-mobile-drawer>aside{width:100%!important;height:auto!important;min-height:0;flex:1;display:flex;flex-direction:column;border:0}
+.zentra-mobile-drawer nav{min-height:0;max-height:none!important;flex:1;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
+.zentra-mobile-drawer>aside>div:last-child{display:none}
+@media(min-width:1024px){.zentra-mobile-drawer{display:none!important}}
