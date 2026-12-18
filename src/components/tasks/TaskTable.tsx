@@ -178,13 +178,13 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                       )}
                     </td>
                     <td className="px-3 py-2 text-center">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-400 text-sm font-bold border border-emerald-500/20">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/10 to-emerald-600/10 text-emerald-400 text-[10px] font-semibold tabular-nums border border-emerald-500/20">
                         {task.points}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-center">
                       {task.deadline ? (
-                        <div className={`text-xs font-medium px-2 py-1 rounded-full ${
+                        <div className={`inline-flex whitespace-nowrap text-[10px] font-medium px-1.5 py-0.5 rounded-md tabular-nums ${
                           isOverdueTask 
                             ? 'bg-red-500/20 text-red-400 border border-red-500/30 font-bold' 
                             : 'text-silver-400'
@@ -199,12 +199,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                       {/*<span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold capitalize bg-${getStatusColor(task.status)}! -500/20 text-${getStatusColor(task.status)}! -400 ring-1 ring-${getStatusColor(task.status)}! -500/30`}>
                         {task.status.replace('_', ' ')}
                       </span>*/}
-                      <div className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ${STATUS_BADGE_CLASSES[task.status]}`}>
+                      <div className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap ring-1 ${STATUS_BADGE_CLASSES[task.status]}`}>
                           {task.status.replace('_', ' ').toUpperCase()}
                         </div>
                       {isLateComp && (
-                        <div className="mt-1 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-500/20 text-xs font-semibold text-red-400 ring-1 ring-red-500/30">
-                          Geç Tamamlandı
+                        <div className="mt-0.5 inline-flex items-center gap-1 px-1 py-0.5 rounded-md bg-red-500/20 text-[9px] font-medium whitespace-nowrap text-red-400 ring-1 ring-red-500/30">
+                          Geç tamamlandı
                         </div>
                       )}
                     </td>
