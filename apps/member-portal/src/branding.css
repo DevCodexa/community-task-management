@@ -1,3 +1,5 @@
-.portal-header .brand::before,.portal-login>.eyebrow::before{content:'';display:block;background:#0b192c url('/branding/ttc-logo.jpg') center/contain no-repeat;border-radius:8px;width:84px;height:44px;margin-bottom:8px}
+.portal-header .brand::before,.portal-login>.eyebrow::before{content:'';display:block;background:transparent url('/branding/ttc-logo.png') center/contain no-repeat;width:84px;height:44px;margin:0 auto 5px}
+
+.portal-header .brand,.portal-login>.eyebrow{text-align:center}.portal-header .brand::before,.portal-login>.eyebrow::before{background-color:transparent}.ttc-task-preview-logo{display:block;width:84px;height:44px;object-fit:contain;margin:0 auto 5px}
 
 .workspace-aligned-header .brand{text-align:center;letter-spacing:0;font-size:14px}.workspace-aligned-header .brand::before{margin:0 auto 5px;width:84px;height:44px}.workspace-aligned-header .brand span{margin-top:3px}

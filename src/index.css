@@ -129,3 +129,6 @@ select option {
 [data-theme="light"] .ttc-community-settings thead{background:#e9eff6}
 [data-theme="light"] .ttc-community-settings button:not(:disabled){color:#203f62!important;border-color:#9bafc4!important}
 [data-theme="light"] .ttc-community-settings button:hover:not(:disabled){background:#e2ebf5!important}
+
+/* Sidebar only: subtle, theme-aware scrolling; other scroll regions untouched. */
+.zentra-sidebar-scroll{scrollbar-width:thin;scrollbar-color:var(--border-color) transparent;scrollbar-gutter:stable}.zentra-sidebar-scroll::-webkit-scrollbar{width:5px}.zentra-sidebar-scroll::-webkit-scrollbar-track{background:transparent}.zentra-sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:999px}.zentra-sidebar-scroll:hover::-webkit-scrollbar-thumb{background:var(--text-secondary)}

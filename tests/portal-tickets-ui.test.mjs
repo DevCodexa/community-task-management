@@ -11,7 +11,7 @@ const require=createRequire(import.meta.url);
 const ticket={id:'own',reference:'a0000000-0000-4000-8000-000000000001',state:'valid',registration_state:'confirmed',event_state:'open',title:'Meetup',starts_at:null};
 function component(rows,search=''){
  const exports={};const code=ts.transpileModule(readFileSync(new URL('../apps/member-portal/src/Tickets.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'./client':{client:{rpc:async()=>({data:rows,error:null})}},'../../../src/lib/ticketCode':{ticketCode},'../../../src/components/events/TicketQr':{TicketQr:({value})=>React.createElement('svg',{'data-code':value})}};
+ const deps={'./calendar-action.css':{},'../../../src/components/calendar/GoogleCalendarLink':{GoogleCalendarLink:()=>null},react:React,'react/jsx-runtime':require('react/jsx-runtime'),'./client':{client:{rpc:async()=>({data:rows,error:null})}},'../../../src/lib/ticketCode':{ticketCode},'../../../src/components/events/TicketQr':{TicketQr:({value})=>React.createElement('svg',{'data-code':value})}};
  runInNewContext(code,{exports,Date,URLSearchParams,window:{location:{search}},require:k=>deps[k]});return exports.Tickets;
 }
 test('only usable owned tickets render QR; foreign selector cannot reveal a ticket',async()=>{

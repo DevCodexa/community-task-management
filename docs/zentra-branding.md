@@ -13,3 +13,6 @@ Under Authentication > Email Templates use the approved production callback conf
 <p>Bu isteği siz oluşturmadıysanız e-postayı yok sayabilirsiniz. Bağlantı tek kullanımlıdır ve süresi dolabilir.</p>
 ```
 Set the configured SMTP sender display name to Turkish Tech Community only after checking existing management/signup flows; sender domain verification is separate. Do not modify Notify Flow delivery templates here. Test actual email in staging with approved account. Hosted Auth settings and stored community settings have not been changed.
+
+## 18 December transparent logo refresh
+The approved user-supplied artwork is cropped and resized to a transparent 192px PNG for compact headers and favicons (same verified blob in both builds). Known local JPG settings normalize to the PNG; explicit custom tenant values remain intact. Historical JPG files are retained for compatibility only. The source artwork is not redrawn.
