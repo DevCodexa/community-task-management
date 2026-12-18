@@ -6,6 +6,7 @@ import { Profile } from './Profile';
 import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
 import { PublicEvents } from './PublicEvents';
+import { GuestTicketReceipt } from './GuestTicketReceipt';
 import { Tickets } from './Tickets';
 import { SharedTask } from './SharedTask';
 import { useMemberPresence } from '../../../src/lib/memberPresence';
@@ -13,6 +14,7 @@ import { TaskNotificationBell } from './TaskNotificationBell';
 import { PortalThemeMenu } from './PortalThemeMenu';
 
 export function App() {
+  if(window.location.pathname==='/events/ticket')return <GuestTicketReceipt/>;
   if(window.location.pathname==='/events'||window.location.pathname==='/events/')return <PublicEvents/>;
   if(window.location.pathname==='/task/view')return <SharedTask/>;
   const registration=/^\/register\/([a-z0-9][a-z0-9-]{2,79})$/.exec(window.location.pathname);
