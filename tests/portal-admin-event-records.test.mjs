@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eventDb,register,asUser,ids,eventId,migrate} from './helpers/event-portal-db.mjs';
+test('event deletion and participant removal are admin-only, event-scoped and cancel unsent ticket mail',async t=>{
+ const db=await eventDb();t.after(()=>db.close());
+ await db.exec("RESET ROLE; ALTER TABLE events ADD COLUMN start_date timestamptz, ADD COLUMN end_date timestamptz, ADD COLUMN location text");
+ await migrate(db,'20261113205457_private_event_tickets.sql');
+ await migrate(db,'20261216000100_internal_event_tickets.sql');
+ await migrate(db,'20261217210100_owner_ticket_cancellation.sql');
+ await migrate(db,'20261218223200_personal_ticket_visibility.sql');
+ await db.exec(`CREATE TABLE public.email_queue(id bigint PRIMARY KEY,template_code text,template_params jsonb,status text,delivery_claim_token uuid,error_message text,updated_at timestamptz);
+ CREATE FUNCTION private.prepare_event_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.event_registrations WHERE event_id=OLD.id) OR EXISTS(SELECT 1 FROM private.internal_event_tickets WHERE event_id=OLD.id AND state='checked_in') THEN RAISE EXCEPTION 'event_history_exists'; END IF;
+ DELETE FROM public.public_event_pages WHERE event_id=OLD.id;RETURN OLD; END; $$;
+ CREATE TRIGGER prepare_event_delete BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION private.prepare_event_delete();`);
+ await migrate(db,'20261219005100_admin_event_record_management.sql');
+ assert.equal((await register(db,'outsider')).status,'registered');
+ const ticket=(await db.query('SELECT get_my_tickets() AS items')).rows[0].items[0];
+ await db.exec('RESET ROLE');const reg=(await db.query('SELECT registration_id FROM event_tickets WHERE id=$1',[ticket.id])).rows[0].registration_id;
+ await db.query("INSERT INTO email_queue VALUES(1,'portal_ticket_confirmed',$1,'pending',NULL,NULL,now())",[JSON.stringify({ticket_id:ticket.id})]);
+ const remove=async(kind,id,event=eventId)=>(await db.query('SELECT admin_remove_event_participant($1,$2,$3) AS ok',[event,id,kind])).rows[0].ok;
+ await asUser(db,'outsider');await assert.rejects(remove('registration',reg),e=>e.code==='42501');
+ await asUser(db,'admin');assert.equal(await remove('registration',reg,'e0000000-0000-4000-8000-000000000099'),false);
+ assert.equal((await db.query('SELECT admin_event_ticket_rows($1,0) AS rows',[eventId])).rows[0].rows.length,1);
+ await db.exec('RESET ROLE');await db.query("UPDATE email_queue SET delivery_claim_token=gen_random_uuid()");await asUser(db,'admin');await assert.rejects(remove('registration',reg),e=>e.code==='55006');
+ await db.exec('RESET ROLE');await db.query("UPDATE email_queue SET delivery_claim_token=NULL");await asUser(db,'admin');assert.equal(await remove('registration',reg),true);
+ await db.exec('RESET ROLE');assert.equal((await db.query('SELECT status FROM email_queue')).rows[0].status,'failed');assert.equal((await db.query('SELECT id FROM event_tickets')).rows.length,0);
+ assert.equal((await register(db,'a')).status,'registered');await db.exec('RESET ROLE');await db.query('INSERT INTO event_staff VALUES(gen_random_uuid(),$1,$2)',[eventId,ids.b]);
+ const other='e0000000-0000-4000-8000-000000000099';await db.query("INSERT INTO events(id,title) VALUES($1,'Other event')",[other]);
+ await asUser(db,'b');await assert.rejects(db.query('SELECT admin_delete_event($1)',[eventId]),e=>e.code==='42501');
+ await asUser(db,'super');assert.equal((await db.query('SELECT admin_delete_event($1) AS ok',[eventId])).rows[0].ok,true);
+ await db.exec('RESET ROLE');assert.deepEqual((await db.query('SELECT id FROM events')).rows,[{id:other}]);assert.equal((await db.query('SELECT id FROM members WHERE id=$1',[ids.b])).rows.length,1);
+ assert.equal((await db.query('SELECT id FROM event_registrations')).rows.length,0);assert.equal((await db.query('SELECT id FROM private.internal_event_tickets')).rows.length,0);
+});
+test('event consent RPC changes only consent fields, checks Admin role and leaves existing snapshots',async t=>{
+ const db=await eventDb();t.after(()=>db.close());await db.exec("RESET ROLE; CREATE TABLE community_settings(id uuid PRIMARY KEY,logo_url text DEFAULT 'logo',updated_at timestamptz DEFAULT now(),event_privacy_url text DEFAULT '',event_consent_version text DEFAULT '',event_consent_text text DEFAULT '');");
+ await migrate(db,'20261219005200_event_consent_admin_rpc.sql');
+ await asUser(db,'a');await assert.rejects(db.query('SELECT manage_event_consent()'),e=>e.code==='42501');
+ await asUser(db,'admin');assert.deepEqual((await db.query('SELECT manage_event_consent() AS s')).rows[0].s,{privacy_url:'',consent_version:'',consent_text:''});
+ await assert.rejects(db.query("SELECT manage_event_consent('http://example.com','v2','New')"),e=>e.code==='22023');
+ const cfg=(await db.query("SELECT manage_event_consent('https://example.com/privacy','v2','New') AS s")).rows[0].s;
+ assert.equal(cfg.consent_version,'v2');await db.exec('RESET ROLE');assert.equal((await db.query('SELECT logo_url FROM community_settings')).rows[0].logo_url,'logo');
+ assert.equal((await db.query('SELECT consent_version FROM public_event_pages WHERE event_id=$1',[eventId])).rows[0].consent_version,'v1');
+});

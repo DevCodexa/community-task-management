@@ -1,0 +1,13 @@
+# December 19 — critical release transfer
+
+Scope: #509, #510, #512, #514; include existing merged #507/#508 and #506 SQL correction. #511 Google Calendar additions are explicitly deferred. No new calendar functionality.
+
+## Before production promotion (both projects)
+- Source branch tests: frontend/portal builds, DB clean/upgrade, notification, event CRUD and owner ticket tests. Do not claim success from a merge alone.
+- Management Vercel project community-task-management, DevCodexa/main. User merges only the manual transfer PR. Confirm domain turkishtechcommunity.vercel.app resolves to its new production commit; do not redeploy old SHA.
+- Task Vercel project turkishtechcommunity-task-management, source fork. Current verified old alias target 1fc55cf. Manually release exact reviewed source SHA after schema acceptance; keep existing aliases for existing mail and verified attendee login. #483/#465/#504 remain release gates.
+- Live Supabase read-only audit: community_settings event_privacy_url/event_consent_version/event_consent_text absent; ticket-management and guest receipt functions missing at last check. Reconcile actual definitions and migration history; apply reviewed missing migrations in dependency order, not a blind replay. Prior migration 20261218232500 corrected by #506, 20261219003500 independence, 20261219005000 completion notices, 20261219005100 admin event records, 20261219005200 consent RPC. No live data deletion for testing.
+- Verify new event removal with synthetic event and participant, unrelated event unchanged; explicit confirmation covers ticket/attendance/assignment deletion. Verify admin and normal member permissions and consent snapshots. If in-flight ticket delivery blocks removal, retry after it finishes.
+- Verify active ticket Cancel, inactive Delete; owner-only list and invalid QR after cancellation. Existing authenticated task URLs require password if no session; existing scoped links auto-open read-only detail or signed-in owner's workspace, never mutate task status.
+- #487 guest registration and receipt source already exists. Keep guest mail config disabled until matching NotifyFlow deployed, claim and recipient tests verified and controlled recipient/provider tests approved. Do not activate a bulk send. Check public event page and guest QR. No calendar email changes.
+- Completion notice: active -> completed/done only, same task+recipient deduped; form edits don't replay stale status, explicit transitions compare expected status. Historic inaccurate notifications remain untouched. Reproduce observed live case with synthetic task after migration, not real user tasks.
