@@ -172,8 +172,8 @@ export const MembersPage: React.FC = () => {
   return (
     <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-[var(--border-color)] p-1" role="group" aria-label="Üye yönetimi görünümleri">
-        <button type="button" aria-pressed={section==='members'||!canViewScores} onClick={()=>setSection('members')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='members'||!canViewScores?'bg-[var(--accent)] text-white':'text-silver-400'}`}>Üye Yönetimi</button>
-        {canViewScores&&<button type="button" aria-pressed={section==='scores'} onClick={()=>setSection('scores')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='scores'?'bg-[var(--accent)] text-white':'text-silver-400'}`}>Üye Performansı</button>}
+        <button type="button" aria-pressed={section==='members'||!canViewScores} onClick={()=>setSection('members')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='members'||!canViewScores?'bg-sky-500/20 text-sky-400':'text-silver-400'}`}>Üye Yönetimi</button>
+        {canViewScores&&<button type="button" aria-pressed={section==='scores'} onClick={()=>setSection('scores')} className={`rounded-lg px-3 py-2 text-xs font-medium ${section==='scores'?'bg-emerald-500/20 text-emerald-400':'text-silver-400'}`}>Üye Performansı</button>}
       </div>
       {section==='scores'&&canViewScores?<MemberScores/>:<>
 
