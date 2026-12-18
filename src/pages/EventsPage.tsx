@@ -1,3 +1,4 @@
+import {GoogleCalendarLink} from '../components/calendar/GoogleCalendarLink';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Plus, Calendar, LayoutList, Trash2, X } from 'lucide-react';
 import { TicketDesk } from '../components/events/TicketDesk';
@@ -264,7 +265,7 @@ export const EventsPage: React.FC = () => {
         {viewedEvent && (
           <div className="relative w-full max-w-2xl mx-auto bg-coal-900/95 border border-white/10 rounded-3xl p-8 shadow-3xl max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-white">{viewedEvent.title}</h2>
+              <h2 className="text-2xl font-bold text-white">{viewedEvent.title}</h2><GoogleCalendarLink kind="event" title={viewedEvent.title} start={viewedEvent.start_date} end={viewedEvent.end_date} location={viewedEvent.public_location} className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-ice-500/10"/>
               <button onClick={() => {++detailRequest.current;setIsDetailsOpen(false);}} className="p-2 rounded-xl text-silver-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
