@@ -4,3 +4,10 @@ test('timestamp task reminder ends at deadline, event uses exact range',()=>{ass
 test('invalid date, absent end and reversed ranges omit action',()=>{assert.equal(taskCalendarUrl('Test','2026-02-30'),null);assert.equal(taskCalendarUrl('Test',null),null);assert.equal(eventCalendarUrl('Test','2026-12-21T15:00:00+03:00',null),null);assert.equal(eventCalendarUrl('Test','2026-12-21T16:00:00+03:00','2026-12-21T15:00:00+03:00'),null)});
 
 test('timed task reminders precede deadline; event reminders precede start; ICS text cannot inject a property',()=>{const now=new Date('2026-12-18T09:00:00Z');const t=reminderCalendarFile({kind:'task',title:'Task\nATTENDEE:evil',deadline:'2026-12-21T15:00:00+03:00'},'fixture',now);assert.match(t,/TRIGGER;VALUE=DATE-TIME:20261221T110000Z/);assert.match(t,/TRIGGER;VALUE=DATE-TIME:20261221T113000Z/);assert.doesNotMatch(t,/\r\nATTENDEE:/);const e=reminderCalendarFile({kind:'event',title:'Event',start:'2026-12-21T15:00:00+03:00',end:'2026-12-21T16:00:00+03:00'},'fixture',now);assert.match(e,/TRIGGER;VALUE=DATE-TIME:20261221T110000Z/);assert.equal(reminderCalendarFile({kind:'task',title:'All day',deadline:'2026-12-21'},'fixture',now),null)});
+
+test('calendar text escapes each repeated separator and backslash exactly once',()=>{
+ const file=reminderCalendarFile({
+  kind:'event',title:'A,B;C\\D,E;F\\G',start:'2026-12-21T12:00:00Z',end:'2026-12-21T13:00:00Z',
+ },'example',new Date('2026-12-18T12:00:00Z'));
+ assert.ok(file.split('\r\n').includes('SUMMARY:A\\,B\\;C\\\\D\\,E\\;F\\\\G'));
+});

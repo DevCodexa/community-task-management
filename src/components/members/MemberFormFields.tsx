@@ -43,6 +43,7 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
   onChange,
   isEditing = false,
 }) => {
+  const fieldId = React.useId();
   const avatarPreview = isEditing ? formData.avatar?.trim() || '' : '';
   const initials = formData.name.trim().split(/\s+/).filter(Boolean).map(part=>part[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR') || '?';
 
@@ -65,11 +66,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
       {/* Ad Soyad & Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelBase}>Ad Soyad</label>
+          <label htmlFor={fieldId + "-name"} className={labelBase}>Ad Soyad</label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="text"
+              id={fieldId + "-name"}
               name="name"
               value={formData.name}
               onChange={onChange}
@@ -80,11 +82,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
           </div>
         </div>
         <div>
-          <label className={labelBase}>E-posta</label>
+          <label htmlFor={fieldId + "-email"} className={labelBase}>E-posta</label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="email"
+              id={fieldId + "-email"}
               name="email"
               value={formData.email}
               onChange={onChange}
@@ -99,11 +102,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
       {/* Telefon & Şirket */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelBase}>Telefon</label>
+          <label htmlFor={fieldId + "-phone"} className={labelBase}>Telefon</label>
           <div className="relative">
-            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <Phone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="tel"
+              id={fieldId + "-phone"}
               name="phone"
               value={formData.phone}
               onChange={onChange}
@@ -113,11 +117,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
           </div>
         </div>
         <div>
-          <label className={labelBase}>Şirket</label>
+          <label htmlFor={fieldId + "-company"} className={labelBase}>Şirket</label>
           <div className="relative">
-            <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <Building2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="text"
+              id={fieldId + "-company"}
               name="company"
               value={formData.company}
               onChange={onChange}
@@ -131,11 +136,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
       {/* İş Ünvanı & Topluluk Ünvanı */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelBase}>İş Ünvanı</label>
+          <label htmlFor={fieldId + "-job_title"} className={labelBase}>İş Ünvanı</label>
           <div className="relative">
-            <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <Briefcase className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="text"
+              id={fieldId + "-job_title"}
               name="job_title"
               value={formData.job_title}
               onChange={onChange}
@@ -145,11 +151,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
           </div>
         </div>
         <div>
-          <label className={labelBase}>Topluluk Ünvanı</label>
+          <label htmlFor={fieldId + "-comm_title"} className={labelBase}>Topluluk Ünvanı</label>
           <div className="relative">
-            <Award className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+            <Award className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
             <input
               type="text"
+              id={fieldId + "-comm_title"}
               name="comm_title"
               value={formData.comm_title}
               onChange={onChange}
@@ -163,11 +170,12 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
       {/* Doğum Günü & Sistem Rolü */}
       <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
         <div>
-          <label className={labelBase}>Doğum Günü</label>
+          <label htmlFor={fieldId + "-birth_day"} className={labelBase}>Doğum Günü</label>
           <div className="grid grid-cols-2 gap-3">
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
+              <Calendar className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-silver-600" />
               <select
+                id={fieldId + "-birth_day"}
                 name="birth_day"
                 aria-label="Doğum günü"
                 required
@@ -207,10 +215,11 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
 
       {/* Biyografi */}
       <div>
-        <label className={labelBase}>Biyografi</label>
+        <label htmlFor={fieldId + "-bio"} className={labelBase}>Biyografi</label>
         <div className="relative">
-          <FileText className="absolute left-3 top-3 h-4 w-4 text-silver-600" />
+          <FileText className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-silver-600" />
           <textarea
+            id={fieldId + "-bio"}
             name="bio"
             value={formData.bio}
             onChange={onChange}
