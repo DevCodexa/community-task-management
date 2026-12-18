@@ -541,12 +541,12 @@ function Workspace({
         <>
           <div
             role="search"
-            className="grid grid-cols-2 items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+            className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3"
           >
-            <div className="relative col-span-2 min-w-0 sm:col-span-1">
+            <div className="relative min-w-[200px] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-silver-500" />
               <input
-                className={filterInput + ' w-full pl-10'}
+                className={filterInput + ' w-full rounded-xl py-2.5 pl-10 focus:outline-none focus:ring-2 focus:ring-ice-500/30'}
                 type="search"
                 aria-label="Fikir ara"
                 placeholder="Fikir, başlık veya sorumlu ara…"
@@ -555,7 +555,7 @@ function Workspace({
               />
             </div>
             <select
-              className={filterInput}
+              className={filterInput + ' w-auto max-w-full'}
               aria-label="Durum filtresi"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
@@ -568,7 +568,7 @@ function Workspace({
               ))}
             </select>
             <select
-              className={filterInput}
+              className={filterInput + ' w-auto max-w-full'}
               aria-label="Öncelik filtresi"
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
@@ -798,16 +798,10 @@ function Workspace({
                 <p className="text-xs text-[var(--text-secondary)]">{labels.hint}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {field('category', labels.category, true, 150)}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
                   {field('subject', labels.subject, true)}
-                  <div className="text-xs">
-                    <p>Fikir sahibi</p>
-                    <p className="mt-1 text-[var(--text-secondary)]">
-                      {editingRow?.created_by_name ?? memberName}
-                      {editingRow?.created_at
-                        ? ' · ' + new Date(editingRow.created_at).toLocaleDateString('tr-TR')
-                        : ''}
-                    </p>
-                  </div>
+                  {responsible}
                 </div>
               </>
             )}
@@ -852,7 +846,6 @@ function Workspace({
                 />
               </label>
             </div>
-            {kind !== 'product' && admin && <div className="grid gap-2 sm:grid-cols-3">{responsible}</div>}
           </fieldset>
           {error && (
             <p role="alert" className="text-red-400">

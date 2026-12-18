@@ -11,7 +11,7 @@ export type CatalogEntry = {
   parent_id: string | null;
   source_idea_id: string | null;
 };
-type Action = 'view' | 'edit' | 'delete';
+type Action = 'view' | 'edit' | 'delete' | 'create';
 type Props = {
   entries: CatalogEntry[];
   ideas: Idea[];
@@ -35,6 +35,7 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
   const parent = entries.find((item) => item.id === active?.parent_id);
   const source = ideas.find((idea) => idea.id === active?.source_idea_id);
   const action = selection?.action;
+  const creating = action === 'create';
   const children = new Map<string, CatalogEntry[]>();
   for (const entry of entries) {
     if (!entry.parent_id) continue;
@@ -46,14 +47,14 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
   useEffect(() => {
     const modal = dialog.current;
     if (!modal) return;
-    if (!active) {
+    if (!active && !creating) {
       if (modal.open) modal.close();
       return;
     }
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
-    modal.querySelector<HTMLElement>(action === 'edit' ? 'input' : 'h2')?.focus();
-  }, [active?.id, action]);
+    modal.querySelector<HTMLElement>(action === 'edit' || creating ? 'input' : 'h2')?.focus();
+  }, [active?.id, action, creating]);
 
   function open(entry: CatalogEntry, next: Action = 'view') {
     if (busy || (!admin && next !== 'view')) return;
@@ -68,17 +69,20 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!active || !admin || busy || (action !== 'edit' && action !== 'delete')) return;
+    if (!admin || busy || (!creating && (!active || (action !== 'edit' && action !== 'delete')))) return;
+    if (creating && kind === 'independent') return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name') ?? '').trim();
     const description = String(form.get('description') ?? '').trim();
-    if (action === 'edit' && !name) return setError('Ad alanını doldurun.');
+    if ((action === 'edit' || creating) && !name) return setError('Ad alanını doldurun.');
     setBusy(true);
     setError('');
     try {
       const table = supabase.from('idea_catalog');
-      const query = action === 'edit' ? table.update({ name, description }) : table.delete();
-      const result = await query.eq('id', active.id).select('id').single();
+      const result = creating
+        ? await table.insert({ kind, name, description }).select('id').single()
+        : await (action === 'edit' ? table.update({ name, description }) : table.delete())
+            .eq('id', active!.id).select('id').single();
       if (result.error?.code === '23503' || result.error?.code === '23001') {
         setError('Önce bu kayda bağlı fikirleri veya özellikleri kaldırın ya da başka bir hedefe taşıyın.');
         return;
@@ -133,7 +137,7 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
                   <td className="hidden p-3 tabular-nums sm:table-cell">{children.get(row.id)?.length ?? 0}</td>
                 )}
                 <td className="p-2">
-                  <div className="flex justify-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                  <div className="flex justify-center gap-1">
                     <button
                       type="button"
                       title="Görüntüle"
@@ -186,6 +190,13 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
 
   return (
     <section className="space-y-3">
+      {admin && kind !== 'independent' && (
+        <div className="flex justify-end">
+          <button type="button" className={btn} disabled={busy} onClick={() => { setError(''); setSelection({ id: '', action: 'create' }); }}>
+            {kind === 'product' ? '+ Ürün ekle' : '+ Akademi çalışması ekle'}
+          </button>
+        </div>
+      )}
       {table(
         entries.filter((entry) => entry.kind === kind),
         kind,
@@ -199,6 +210,18 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
         }}
         className="!m-auto max-h-[90dvh] w-[min(700px,95vw)] overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 text-[var(--text-primary)] shadow-2xl backdrop:bg-black/55"
       >
+        {creating && admin && (
+          <form onSubmit={submit} className="space-y-4">
+            <h2 id="catalog-title" className="text-lg font-semibold">{kind === 'product' ? 'Ürün ekle' : 'Akademi çalışması ekle'}</h2>
+            <label className="block text-sm">Ad<input name="name" required maxLength={200} className={input} /></label>
+            <label className="block text-sm">Açıklama<textarea name="description" rows={5} maxLength={4000} className={input} /></label>
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+            <footer className="flex justify-end gap-2">
+              <button type="button" className={btn} disabled={busy} onClick={back}>İptal</button>
+              <button type="submit" className={btn} disabled={busy}>{busy ? 'Kaydediliyor…' : 'Kaydet'}</button>
+            </footer>
+          </form>
+        )}
         {active && (
           <div className="space-y-4 break-words">
             <header className="flex items-start justify-between gap-4">

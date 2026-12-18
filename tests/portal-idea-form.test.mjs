@@ -28,7 +28,10 @@ test('only independent and academy proposals offer new products, including resum
   const latest = changeProductScope(complete, 'product');
   assert.equal(latest.category, '');
   assert.ok(!proposalOptions('product', 'Yeni ürün').includes('Yeni ürün'));
-  assert.ok(proposalOptions('product', 'Önceki öneri').includes('Önceki öneri'));
+  assert.ok(!proposalOptions('product', 'Önceki öneri').includes('Önceki öneri'));
+  assert.ok(!proposalOptions('academy', 'XXC').includes('XXC'));
+  assert.equal(normalizeProductDraft({ ...complete, catalog_scope: 'academy', category: 'XXC' }).category, '');
+  assert.throws(() => ideaPayload('product', { ...complete, catalog_scope: 'academy', category: 'XXC' }, true), /öneri türü/);
   const stale = { ...complete, catalog_scope: 'product', catalog_id: 'STEP' };
   assert.equal(normalizeProductDraft(stale).category, '');
   assert.throws(() => ideaPayload('product', stale, true), /öneri türü/);

@@ -135,3 +135,22 @@ test('stale targets, direct inserts and unauthorized publications are rejected',
   await asUser(db, 'outsider');
   assert.deepEqual(await result(userIdea.id), []);
 });
+
+
+test('manual top-level entries are admin-only and proposal choices are fixed after upgrade', async (t) => {
+  const { db, add, result, upgrade } = await existingWorkspace(t);
+  await upgrade();
+  await db.exec('RESET ROLE');
+  await migrate(db, '20261218232500_catalog_manual_entries_fixed_proposals.sql');
+  await asUser(db, 'admin');
+  for (const kind of ['product', 'academy']) {
+    const row = (await db.query("INSERT INTO idea_catalog(kind,name,description) VALUES ($1,'Manual','Description') RETURNING id,source_idea_id", [kind])).rows[0];
+    assert.equal(row.source_idea_id, null);
+  }
+  await assert.rejects(db.query("INSERT INTO idea_catalog(kind,name) VALUES ('independent','Forbidden')"), e => e.code === '22023');
+  await assert.rejects(add('academy', 'XXC'), e => e.code === '22023');
+  const idea = await add('academy', 'Pilot');
+  assert.equal((await result(idea.id))[0].kind, 'academy');
+  await asUser(db, 'a');
+  await assert.rejects(db.query("INSERT INTO idea_catalog(kind,name) VALUES ('academy','Forbidden')"), e => e.code === '42501');
+});
