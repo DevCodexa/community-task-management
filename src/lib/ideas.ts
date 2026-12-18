@@ -153,10 +153,8 @@ export const ideaPriorityClasses: Record<string, string> = {
 };
 export const productProposalTypes = ['Yeni ürün', 'Yeni özellik', 'Süreç', 'Araştırma', 'Pilot'] as const;
 
-export function proposalOptions(scope: string, current = '') {
+export function proposalOptions(scope: string, _current = '') {
   const options = new Set<string>(productProposalTypes);
-  // Some existing ideas use a custom proposal label.
-  if (current.trim()) options.add(current.trim());
   if (scope === 'product') options.delete('Yeni ürün');
   return Array.from(options);
 }
@@ -167,7 +165,7 @@ export function normalizeProductDraft(draft: Draft): Draft {
   return {
     ...draft,
     catalog_scope: scope,
-    category: scope === 'product' && category === 'Yeni ürün' ? '' : category,
+    category: proposalOptions(scope).includes(category) ? category : '',
     catalog_id: scope === 'independent' || (scope === 'academy' && category === 'Yeni ürün') ? '' : draft.catalog_id,
   };
 }
@@ -178,7 +176,9 @@ export function changeProductScope(draft: Draft, scope: string) {
 
 function productSelection(draft: Draft) {
   const { catalog_scope, catalog_id, category } = normalizeProductDraft(draft);
+  if (draft.category.trim() && !proposalOptions(catalog_scope).includes(draft.category.trim())) throw Error('Geçerli bir öneri türü seçin.');
   if (!['independent', 'product', 'academy'].includes(catalog_scope)) throw Error('Ana kategori seçin.');
+  if (category && !proposalOptions(catalog_scope).includes(category)) throw Error('Geçerli bir öneri türü seçin.');
   if (catalog_scope === 'product') {
     if (!catalog_id) throw Error('İlgili ürünü seçin.');
     if (!category) throw Error('Mevcut ürün için geçerli bir öneri türü seçin.');

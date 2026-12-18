@@ -263,7 +263,7 @@ export const MembersPage: React.FC = () => {
       )}
 
       {/* Table Card */}
-      <div className="glass-card rounded-2xl p-1">
+      <div className="glass-card member-table-surface rounded-2xl p-1">
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center">
             <Loader2 className="h-8 w-8 text-silver-600 animate-spin mb-3" />
@@ -277,7 +277,7 @@ export const MembersPage: React.FC = () => {
               onDelete={promptDelete}
               onDetail={handleDetail}
             />
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 rounded-b-2xl bg-slate-950/10 border-t border-white/10">
+            <div className="member-table-pagination mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 rounded-b-2xl bg-slate-950/10 border-t border-white/10">
               <p className="text-xs text-silver-500">
                 {filteredMembers.length === 0
                   ? 'Gösterilecek üye yok.'

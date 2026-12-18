@@ -163,3 +163,13 @@ select option {
   outline: 2px solid rgb(var(--theme-text-secondary));
   outline-offset: 2px;
 }
+
+/* Opaque palette surfaces for ice-blue member management, including pagination. */
+[data-theme='iceBlue'] .member-table-surface { background: var(--bg-secondary); border: 1px solid var(--border-color); }
+[data-theme='iceBlue'] .member-table { background-color: var(--bg-secondary); }
+[data-theme='iceBlue'] .member-table thead { background-color: var(--bg-tertiary); }
+[data-theme='iceBlue'] .member-table tbody tr { background-color: var(--bg-secondary); }
+[data-theme='iceBlue'] .member-table tbody tr:is(:hover, :focus-within) { background-color: var(--bg-tertiary); }
+[data-theme='iceBlue'] .member-table-pagination { background: var(--bg-tertiary); border-color: var(--border-color); }
+[data-theme='iceBlue'] .member-dialog { background: var(--bg-secondary); backdrop-filter: none; }
+[data-theme='iceBlue'] .member-dialog :is(input, select, textarea) { background: var(--bg-tertiary); }
