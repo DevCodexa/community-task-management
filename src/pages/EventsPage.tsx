@@ -251,6 +251,7 @@ export const EventsPage: React.FC = () => {
         </div>
       )}
 
+      </>}
       {/* Form Modal */}
       <EventFormModal
         isOpen={isFormOpen}
@@ -370,7 +371,6 @@ export const EventsPage: React.FC = () => {
         )}
       </div>
 
-      </>}
       {/* Delete Confirm */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
