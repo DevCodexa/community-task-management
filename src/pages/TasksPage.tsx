@@ -118,7 +118,7 @@ const TaskManagement: React.FC = () => {
   };
   const startBacklog=async(task:FullTask)=>{
     if(task.status!=='backlog'||!task.assignee_id)return;
-    try{setTaskError(null);await updateTask(task.id,{status:'started'});handleFormSuccess();}
+    try{setTaskError(null);await updateTask(task.id,{status:'started'},'backlog');handleFormSuccess();}
     catch(error){setTaskError(error instanceof Error?error.message:'Görev başlatılamadı.');}
   };
   useEffect(()=>{if(viewMode==='backlog'||viewMode==='table')void fetchTasks()},[viewMode]);
