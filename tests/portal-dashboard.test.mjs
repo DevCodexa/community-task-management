@@ -18,6 +18,7 @@ function modules(search = '', client = {}) {
       if(key==='react')return {...React,default:React};
       if(key==='react/jsx-runtime')return require(key);
       if(key==='./client')return {client};
+      if(key==='../../../src/components/calendar/GoogleCalendarLink')return {GoogleCalendarLink:()=>null};
       if(key==='../../../src/components/tasks/TaskComments')return {TaskComments:()=>null};
       if(key==='./TaskDelivery')return {TaskDelivery:()=>null};
       if(key==='../../../src/components/tasks/TaskContributors')return {TaskContributors:()=>null};
