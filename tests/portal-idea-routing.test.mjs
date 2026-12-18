@@ -154,3 +154,40 @@ test('manual top-level entries are admin-only and proposal choices are fixed aft
   await asUser(db, 'a');
   await assert.rejects(db.query("INSERT INTO idea_catalog(kind,name) VALUES ('academy','Forbidden')"), e => e.code === '42501');
 });
+
+
+test('deleting a source idea retains the published feature and editing its target does not move it', async (t) => {
+  const { db, add, path, result, upgrade } = await existingWorkspace(t);
+  await upgrade();
+  await db.exec('RESET ROLE');
+  await migrate(db, '20261218232500_catalog_manual_entries_fixed_proposals.sql');
+  await migrate(db, '20261219003500_idea_catalog_independence.sql');
+  await asUser(db, 'admin');
+  const target = (await db.query("INSERT INTO idea_catalog(kind,name) VALUES ('product','PET') RETURNING id")).rows[0].id;
+  const idea = await add('product', 'Yeni özellik', path);
+  const [feature] = await result(idea.id);
+  await assert.rejects(db.query("UPDATE idea_catalog SET source_idea_id=NULL WHERE id=$1", [feature.id]), /Catalog source cannot change directly/);
+  await db.query("UPDATE ideas SET catalog_id=$2 WHERE id=$1", [idea.id, target]);
+  assert.deepEqual(await result(idea.id), [feature]);
+  await db.query("UPDATE ideas SET catalog_scope='independent', catalog_id=NULL, category='Pilot' WHERE id=$1", [idea.id]);
+  assert.deepEqual(await result(idea.id), [feature]);
+  await asUser(db, 'b');
+  assert.equal((await db.query("DELETE FROM ideas WHERE id=$1 RETURNING id", [idea.id])).rows.length, 0);
+  await asUser(db, 'admin');
+  assert.equal((await db.query("DELETE FROM ideas WHERE id=$1 RETURNING id", [idea.id])).rows.length, 1);
+  const retained = (await db.query("SELECT id, parent_id, source_idea_id, name FROM idea_catalog WHERE id=$1", [feature.id])).rows[0];
+  assert.deepEqual(retained, {id: feature.id, parent_id: path, source_idea_id: null, name: feature.name});
+  const other = await add('academy', 'Pilot');
+  const [academy] = await result(other.id);
+  await db.query("DELETE FROM ideas WHERE id=$1", [other.id]);
+  assert.equal((await db.query("SELECT source_idea_id FROM idea_catalog WHERE id=$1", [academy.id])).rows[0].source_idea_id, null);
+  await asUser(db, 'a');
+  const ownerIdea = await add('product', 'Yeni özellik', path);
+  await asUser(db, 'admin');
+  await db.query("UPDATE ideas SET status='completed' WHERE id=$1", [ownerIdea.id]);
+  const [ownerFeature] = await result(ownerIdea.id);
+  await asUser(db, 'a');
+  await assert.rejects(db.query("UPDATE ideas SET catalog_id=$2 WHERE id=$1", [ownerIdea.id,target]), e=>e.code==='42501');
+  await db.query("DELETE FROM ideas WHERE id=$1", [ownerIdea.id]);
+  assert.equal((await db.query("SELECT source_idea_id FROM idea_catalog WHERE id=$1", [ownerFeature.id])).rows[0].source_idea_id, null);
+});
