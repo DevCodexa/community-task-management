@@ -1,1 +1,3 @@
 .portal-header .brand::before,.portal-login>.eyebrow::before{content:'';display:block;background:#0b192c url('/branding/ttc-logo.jpg') center/contain no-repeat;border-radius:8px;width:84px;height:44px;margin-bottom:8px}
+
+.workspace-aligned-header .brand{text-align:center;letter-spacing:0;font-size:14px}.workspace-aligned-header .brand::before{margin:0 auto 5px;width:84px;height:44px}.workspace-aligned-header .brand span{margin-top:3px}
