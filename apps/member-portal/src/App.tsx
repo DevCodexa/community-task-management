@@ -55,7 +55,7 @@ function MemberWorkspace({userId,section,switchSection,theme,setTheme,greeting,s
   const navigation=<nav aria-label="Panel bölümleri" className="note-actions workspace-tabs">{([['tasks','Görevlerim'],['tickets','Biletlerim'],['notes','Notlarım']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={section===key} onClick={()=>switchSection(key)}>{label}</button>)}</nav>;
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
-    <header className="portal-header workspace-aligned-header"><a className="brand" href="/">Turkish Tech Community <span>Task Management</span></a>
+    <header className="portal-header workspace-aligned-header"><a className="brand" href="/"><img className="workspace-brand-logo" src="/branding/ttc-logo.png" alt="TTC"/><span className="workspace-brand-title">Turkish Tech Community</span><span>Task Management</span></a>
       <div className="workspace-greeting"><strong>{greeting?.id===userId?`Merhaba, ${greeting.name}`:"Hoş geldiniz"}</strong><p className="small muted">Kişisel çalışma alanınız</p></div><div className="workspace-header-actions"><PortalThemeMenu theme={theme} onChange={setTheme}/><TaskNotificationBell key={userId}/><button className="portal-header-action portal-signout" onClick={() => void signOut()} disabled={signingOut}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button></div>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
