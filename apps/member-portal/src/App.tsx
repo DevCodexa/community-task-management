@@ -5,6 +5,7 @@ import { SignIn } from './SignIn';
 import { Profile } from './Profile';
 import { AuthConfirm } from './AuthConfirm';
 import { Registration } from './Registration';
+import { PublicEvents } from './PublicEvents';
 import { Tickets } from './Tickets';
 import { SharedTask } from './SharedTask';
 import { useMemberPresence } from '../../../src/lib/memberPresence';
@@ -12,6 +13,7 @@ import { TaskNotificationBell } from './TaskNotificationBell';
 import { PortalThemeMenu } from './PortalThemeMenu';
 
 export function App() {
+  if(window.location.pathname==='/events'||window.location.pathname==='/events/')return <PublicEvents/>;
   if(window.location.pathname==='/task/view')return <SharedTask/>;
   const registration=/^\/register\/([a-z0-9][a-z0-9-]{2,79})$/.exec(window.location.pathname);
   if(registration)return <Registration slug={registration[1]}/>;
@@ -51,7 +53,7 @@ function MemberWorkspace({userId,section,switchSection,theme,setTheme,greeting,s
   const navigation=<nav aria-label="Panel bölümleri" className="note-actions workspace-tabs">{([['tasks','Görevlerim'],['tickets','Biletlerim'],['notes','Notlarım']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={section===key} onClick={()=>switchSection(key)}>{label}</button>)}</nav>;
   return <>
     <a className="skip-link" href="#main">İçeriğe geç</a>
-    <header className="portal-header workspace-aligned-header"><a className="brand" href="/">Turkish Tech Community <span>Görev Yöneticisi</span></a>
+    <header className="portal-header workspace-aligned-header"><a className="brand" href="/">Turkish Tech Community <span>Task Management</span></a>
       <div className="workspace-greeting"><strong>{greeting?.id===userId?`Merhaba, ${greeting.name}`:"Hoş geldiniz"}</strong><p className="small muted">Kişisel çalışma alanınız</p></div><div className="workspace-header-actions"><PortalThemeMenu theme={theme} onChange={setTheme}/><TaskNotificationBell key={userId}/><button className="portal-header-action portal-signout" onClick={() => void signOut()} disabled={signingOut}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>{signingOut ? 'Çıkılıyor…' : 'Çıkış yap'}</button></div>
     </header>
     {signOutError && <p role="alert" className="error">Çıkış yapılamadı. Tekrar deneyin.</p>}
