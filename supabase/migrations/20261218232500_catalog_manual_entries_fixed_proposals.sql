@@ -23,7 +23,8 @@ BEGIN
     RAISE EXCEPTION 'Manual catalog entry must be a product or academy work' USING ERRCODE = '22023';
   END IF;
   RETURN NEW;
-END $;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION private.guard_idea_catalog_link()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -62,7 +63,8 @@ BEGIN
     RAISE EXCEPTION 'Catalog target mismatch' USING ERRCODE = '22023';
   END IF;
   RETURN NEW;
-END $$;
+END;
+$$;
 
 
 COMMIT;
