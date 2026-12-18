@@ -120,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
       </div>
 
       {/* ── Navigation ────────────────────────────────── */}
-      <nav ref={navRef} className="relative z-10 flex flex-1 flex-col px-2.5 space-y-1 overflow-y-auto max-h-[calc(100vh-120px)]">
+      <nav ref={navRef} className="relative z-10 flex flex-1 flex-col px-2.5 space-y-1 overflow-y-auto zentra-sidebar-scroll max-h-[calc(100vh-120px)]">
         {menuItemsStatic.map((item) => {
 
 
