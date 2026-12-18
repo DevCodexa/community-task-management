@@ -1,0 +1,7 @@
+/* Row actions never leave the table's scroll container. Touch and keyboard always have access. */
+.partnership-row-actions{opacity:1;transition:opacity .15s ease}
+@media (hover:hover) and (pointer:fine){
+ .partnership-row-actions{opacity:0}
+ tr:hover .partnership-row-actions,tr:focus-within .partnership-row-actions{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){.partnership-row-actions{transition:none}}
