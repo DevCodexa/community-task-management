@@ -2,7 +2,7 @@ BEGIN;
 ALTER TABLE public.ideas DROP CONSTRAINT ideas_priority_check;
 ALTER TABLE public.ideas ADD CONSTRAINT ideas_priority_check CHECK(priority IN ('unspecified','low','normal','high','urgent'));
 -- Existing priorities and legacy urgent entries remain unchanged.
-CREATE OR REPLACE FUNCTION private.guard_idea() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+CREATE OR REPLACE FUNCTION private.guard_idea() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid:=private.session_member_id(); manager boolean:=coalesce(private.session_member_role() IN ('Admin','Super Admin'),false); actor_name text;
 BEGIN
  IF actor IS NULL THEN RAISE EXCEPTION 'Active member required' USING ERRCODE='42501'; END IF;
@@ -35,7 +35,7 @@ BEGIN
   END IF;
  END IF;
  NEW.updated_at:=statement_timestamp();RETURN NEW;
-END $;
+END $$;
 
 CREATE FUNCTION private.complete_linked_product_idea() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
@@ -50,14 +50,14 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION private.complete_linked_product_idea() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER complete_linked_product_idea AFTER INSERT OR UPDATE OF status,catalog_scope,catalog_id ON public.ideas FOR EACH ROW EXECUTE FUNCTION private.complete_linked_product_idea();
-CREATE FUNCTION private.guard_converted_idea_link() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+CREATE FUNCTION private.guard_converted_idea_link() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN
  IF (NEW.catalog_scope,NEW.catalog_id) IS DISTINCT FROM (OLD.catalog_scope,OLD.catalog_id)
  AND EXISTS(SELECT 1 FROM public.idea_catalog WHERE source_idea_id=OLD.id) THEN
  RAISE EXCEPTION 'Converted idea target cannot change' USING ERRCODE='22023';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION private.guard_converted_idea_link() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER guard_converted_idea_link BEFORE UPDATE OF catalog_scope,catalog_id ON public.ideas FOR EACH ROW EXECUTE FUNCTION private.guard_converted_idea_link();
 -- Only existing, explicitly completed product-linked ideas; never duplicate or replace prior conversions.
