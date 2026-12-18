@@ -12,7 +12,7 @@ export function eventCalendarUrl(title:string,start?:string|null,end?:string|nul
 
 // Google Calendar's template URL does not guarantee a reminder. Offer a portable calendar file with explicit alarms.
 type ReminderEntry={kind:'task';title:string;deadline?:string|null}|{kind:'event';title:string;start?:string|null;end?:string|null;location?:string|null};
-const icsText=(v:string)=>v.replaceAll('\\','\\\\').replace(/\r\n|\r|\n/g,'\\n').replaceAll(';','\\;').replaceAll(',','\\,');
+const icsText=(v:string)=>v.replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/[;,]/g,'\\$&');
 function foldIcs(line:string){const encoder=new TextEncoder();let out='',part='',size=0;for(const char of line){const n=encoder.encode(char).length;if(size+n>75){out+=part+'\r\n';part=' ';size=1}part+=char;size+=n}return out+part}
 export function reminderCalendarFile(entry:ReminderEntry,uid:string,now=new Date()):string|null{
  if(!entry.title.trim()||!/^[a-zA-Z0-9-]{1,100}$/.test(uid))return null;
