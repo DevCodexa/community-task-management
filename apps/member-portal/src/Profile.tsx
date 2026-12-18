@@ -5,7 +5,7 @@ import { Notes } from './Notes';
 import type { PortalProfile } from './types';
 
 // Mounted with key=Auth user ID, so account switches discard all prior data.
-export function Profile({onMemberName,section='tasks',navigation}:{onMemberName?:(name:string|null)=>void;section?:'tasks'|'notes';navigation?:ReactNode}={}) {
+export function Profile({onMemberName,section='tasks',navigation,ticketContent}:{onMemberName?:(name:string|null)=>void;section?:'tasks'|'notes'|'tickets';navigation?:ReactNode;ticketContent?:ReactNode}={}) {
   const [data, setData] = useState<PortalProfile | null>(null);
   const [state, setState] = useState<'loading' | 'error' | 'unregistered' | 'ready'>('loading');
   const [retry, setRetry] = useState(0);
@@ -39,5 +39,5 @@ export function Profile({onMemberName,section='tasks',navigation}:{onMemberName?
     <h1>Bilgileriniz yüklenemedi</h1><p>Tekrar deneyin. Sorun sürerse topluluk yöneticinize bildirin.</p>
     <button onClick={() => setRetry((count) => count + 1)}>Tekrar dene</button>
   </section></>;
-  return <>{refreshError&&<p role="alert">Bilgiler yenilenemedi. <button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></p>}{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}{section==='notes'?<><div className="workspace-navigation"><p className="eyebrow workspace-heading">KİŞİSEL ÇALIŞMA ALANINIZ</p>{navigation}</div><Notes key={data.member.id} ownerId={data.member.id} inline/></>:<Dashboard data={data} navigation={navigation} onRefresh={() => setRetry((count) => count + 1)} />}</>;
+  return <>{refreshError&&<p role="alert">Bilgiler yenilenemedi. <button type="button" onClick={()=>setRetry(n=>n+1)}>Tekrar dene</button></p>}{refreshing&&<p role="status" className="small muted">Bilgiler güncelleniyor…</p>}<Dashboard data={data} navigation={navigation} section={section} sectionContent={section==='notes'?<Notes key={data.member.id} ownerId={data.member.id} inline/>:ticketContent} onRefresh={() => setRetry((count) => count + 1)} /></>;
 }

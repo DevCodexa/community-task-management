@@ -18,8 +18,8 @@ export const LoginScreen: React.FC = () => {
             
             {/* Cam efekt kartı */}
             <div className="glass-card absolute inset-0 m-auto flex h-64 w-64 flex-col items-center justify-center rounded-3xl">
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
-                <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
+              <div className="mb-6 flex h-12 w-24 items-center justify-center">
+                <img src="/branding/ttc-logo.png" alt="TTC" className="h-full w-full object-contain" />
               </div>
               <h3 className="font-display text-lg font-semibold text-silver-200">
                Turkish Tech Community
@@ -52,8 +52,8 @@ export const LoginScreen: React.FC = () => {
         <div className="w-full max-w-sm">
           {/* Logo / Marka */}
           <div className="mb-12 flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-coal-500 bg-coal-700 overflow-hidden">
-              <img src="/branding/ttc-logo.jpg" alt="TTC" className="h-full w-full object-contain rounded-lg" />
+            <div className="flex h-10 w-20 items-center justify-center">
+              <img src="/branding/ttc-logo.png" alt="TTC" className="h-full w-full object-contain" />
             </div>
             <span className="font-display text-sm font-semibold tracking-wide text-silver-300">
               Turkish Tech Community
