@@ -202,14 +202,17 @@ export const createTask = async (taskData: TaskFormData): Promise<FullTask> => {
   return data;
 };
 
-export const updateTask = async (id: string, updateData: any): Promise<FullTask> => {
+export const updateTask = async (id: string, updateData: any, expectedStatus?: string): Promise<FullTask> => {
   // Normalize empty assignee_id to null (fix UUID error)
   const normalizedData = {
     ...updateData,
     assignee_id: updateData.assignee_id === '' ? null : updateData.assignee_id
   };
 
-  const { data, error } = await supabase.from('tasks').update(normalizedData).eq('id', id).select().single();
+  let query = supabase.from('tasks').update(normalizedData).eq('id', id);
+  if (expectedStatus !== undefined) query = query.eq('status', expectedStatus);
+  const { data, error } = await query.select().single();
+  if (error?.code === 'PGRST116' && expectedStatus !== undefined) throw new Error('Görev durumu başka bir işlemde değişti. Listeyi yenileyip tekrar deneyin.');
   if (error) throwError(error);
   return data;
 };

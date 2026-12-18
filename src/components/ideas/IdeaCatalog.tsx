@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Idea } from '../../lib/ideas';
@@ -36,6 +37,7 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
   const source = ideas.find((idea) => idea.id === active?.source_idea_id);
   const action = selection?.action;
   const creating = action === 'create';
+  const [featurePreview, setFeaturePreview] = useState<{ id: string; left: number; top: number; above: boolean } | null>(null);
   const children = new Map<string, CatalogEntry[]>();
   for (const entry of entries) {
     if (!entry.parent_id) continue;
@@ -56,7 +58,31 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
     modal.querySelector<HTMLElement>(action === 'edit' || creating ? 'input' : 'h2')?.focus();
   }, [active?.id, action, creating]);
 
+  useEffect(() => {
+    const closePreview = () => setFeaturePreview(null);
+    window.addEventListener('scroll', closePreview, true);
+    window.addEventListener('resize', closePreview);
+    return () => { window.removeEventListener('scroll', closePreview, true); window.removeEventListener('resize', closePreview); };
+  }, []);
+
+  function showFeatures(row: CatalogEntry, element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    const above = window.innerHeight - rect.bottom < 220 && rect.top > 220;
+    setFeaturePreview({ id: row.id, left: Math.max(8, Math.min(rect.left, window.innerWidth - 280)), top: above ? rect.top - 6 : rect.bottom + 6, above });
+  }
+
+  function featureSummary(row: CatalogEntry) {
+    const features = children.get(row.id) ?? [];
+    if (!features.length) return <span>0 özellik</span>;
+    if (row.kind !== 'product') return <span>{features.length} özellik</span>;
+    return <button type="button" className="block w-full max-w-52 text-left" aria-label={features.length + ' özellik: ' + features.map(f => f.name).join(', ')} aria-describedby={featurePreview?.id === row.id ? 'catalog-feature-preview' : undefined} onMouseEnter={e => showFeatures(row, e.currentTarget)} onMouseLeave={() => setFeaturePreview(null)} onFocus={e => showFeatures(row, e.currentTarget)} onBlur={() => setFeaturePreview(null)} onKeyDown={e => { if (e.key === 'Escape') setFeaturePreview(null); }} onClick={() => open(row)}>
+      <span className="block tabular-nums font-medium">{features.length} özellik</span>
+      <span className="block truncate text-xs text-[var(--text-secondary)]">{features.map(f => f.name).join(' · ')}</span>
+    </button>;
+  }
+
   function open(entry: CatalogEntry, next: Action = 'view') {
+    setFeaturePreview(null);
     if (busy || (!admin && next !== 'view')) return;
     setError('');
     setSelection({ id: entry.id, action: next });
@@ -110,7 +136,7 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
             <tr className="text-xs text-[var(--text-secondary)]">
               <th className="p-3">{headers[label]}</th>
               <th className="hidden p-3 sm:table-cell">Açıklama</th>
-              {count && <th className="hidden w-24 p-3 sm:table-cell">Özellikler</th>}
+              {count && <th className="hidden w-52 p-3 sm:table-cell">Özellikler</th>}
               <th className="w-32 p-3 text-center">İşlem</th>
             </tr>
           </thead>
@@ -127,14 +153,14 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
                   </button>
                   <div className="mt-1 text-xs text-[var(--text-secondary)] sm:hidden">
                     <p className="line-clamp-2">{row.description}</p>
-                    {count && <p className="mt-1">{children.get(row.id)?.length ?? 0} özellik</p>}
+                    {count && <div className="mt-1">{featureSummary(row)}</div>}
                   </div>
                 </td>
                 <td className="hidden max-w-[400px] p-3 text-[var(--text-secondary)] sm:table-cell">
                   <p className="line-clamp-2 break-words">{row.description || '—'}</p>
                 </td>
                 {count && (
-                  <td className="hidden p-3 tabular-nums sm:table-cell">{children.get(row.id)?.length ?? 0}</td>
+                  <td className="hidden max-w-52 p-3 tabular-nums sm:table-cell">{featureSummary(row)}</td>
                 )}
                 <td className="p-2">
                   <div className="flex justify-center gap-1">
@@ -190,6 +216,12 @@ export function IdeaCatalog({ entries, ideas, kind, admin, onChanged }: Props) {
 
   return (
     <section className="space-y-3">
+      {featurePreview && createPortal(
+        <div id="catalog-feature-preview" role="tooltip" className="pointer-events-none fixed z-[100] w-64 max-w-[calc(100vw-16px)] overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-3 text-sm shadow-xl" style={{ left: featurePreview.left, top: featurePreview.top, transform: featurePreview.above ? 'translateY(-100%)' : undefined }}>
+          <p className="mb-1 font-semibold">{children.get(featurePreview.id)?.length ?? 0} özellik</p>
+          <ul className="list-disc space-y-1 break-words pl-4">{(children.get(featurePreview.id) ?? []).map(f => <li key={f.id}>{f.name}</li>)}</ul>
+        </div>, document.body
+      )}
       {admin && kind !== 'independent' && (
         <div className="flex justify-end">
           <button type="button" className={btn} disabled={busy} onClick={() => { setError(''); setSelection({ id: '', action: 'create' }); }}>

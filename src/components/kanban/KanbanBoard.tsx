@@ -180,7 +180,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
       // Invalidate a read started before the optimistic move.
       fetchGeneration.current++;
       setTasks(prev=>prev.map(item=>item.id===task.id?{...item,status:columnId}:item));
-      const saved=await supabaseUpdateTask(task.id, { status: columnId });
+      const saved=await supabaseUpdateTask(task.id, { status: columnId }, task.status);
       setTasks(prev=>prev.map(item=>item.id===task.id?{...item,...saved,members:item.members,points:savedPoints.current.get(item.id)??saved.points}:item));
       setViewedTask(prev=>prev?.id===task.id?{...prev,...saved,members:prev.members}:prev);
     } catch (error) {

@@ -37,26 +37,25 @@ test('expired token offers safe fresh login',async()=>{
  const C=component('AuthConfirm',{verifyOtp:async()=>({data:{session:null},error:{code:'otp_expired'}})},window);let view;await act(async()=>{view=create(React.createElement(C));});
  await act(async()=>view.root.findByType('button').props.onClick());assert.match(JSON.stringify(view.toJSON()),/süresi dolmuş/);assert.equal(view.root.findByType('a').props.href,'/');view.unmount();
 });
-test('email entry preserves destination without creating internal accounts',async()=>{
- let input;const window={location:{origin:'https://portal.example.com',pathname:'/',search:'?task='+id}};
- const C=component('SignIn',{signInWithOtp:async args=>{input=args;return {error:null};}},window);let view;await act(async()=>{view=create(React.createElement(C));});
- await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}}));
- assert.equal(input.options.shouldCreateUser,false);assert.equal(new URL(input.options.emailRedirectTo).searchParams.get('next'),'/?task='+id);assert.match(JSON.stringify(view.toJSON()),/Adresiniz uygunsa/);view.unmount();
+test('member task entry uses password and preserves the selected task',async()=>{
+ let input;let otp=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:'?task='+id}};
+ const C=component('SignIn',{signInWithPassword:async args=>{input=args;return {error:null}},signInWithOtp:async()=>{otp++;return {error:null}}},window);let view;await act(async()=>{view=create(React.createElement(C));});
+ assert.equal(view.root.findByProps({id:'password'}).props.type,'password');
+ await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid',password:'test-password'}}));
+ assert.equal(input.email,'a@example.invalid');assert.equal(input.password,'test-password');assert.equal(otp,0);assert.equal(window.location.search,'?task='+id);view.unmount();
 });
-
-test('misconfigured production portal refuses localhost or a different origin before sending OTP',async()=>{
+test('misconfigured attendee portal refuses unverified OTP redirect',async()=>{
  for(const origin of ['https://localhost:3000','https://other.example.com','http://localhost:3000']){
-  let calls=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:''}};
+  let calls=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:'?section=tickets'}};
   const C=component('SignIn',{signInWithOtp:async()=>{calls++;return {error:null}}},window,{VITE_MEMBER_PORTAL_URL:origin,DEV:false});let view;
-  await act(async()=>{view=create(React.createElement(C));});await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}}));
+  await act(async()=>{view=create(React.createElement(C,{ticketsOnly:true}));});await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}}));
   assert.equal(calls,0);assert.match(JSON.stringify(view.toJSON()),/yapılandırılmamış/);view.unmount();
  }
 });
-
-test('empty code submission does not request another login email',async()=>{
- let sends=0,verifies=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:''}};
+test('attendee code submission does not request another login email',async()=>{
+ let sends=0,verifies=0;const window={location:{origin:'https://portal.example.com',pathname:'/',search:'?section=tickets'}};
  const C=component('SignIn',{signInWithOtp:async()=>{sends++;return {error:null}},verifyOtp:async()=>{verifies++;return {data:{session:{}},error:null}}},window);let view;
- await act(async()=>{view=create(React.createElement(C));});
+ await act(async()=>{view=create(React.createElement(C,{ticketsOnly:true}));});
  const submit=()=>view.root.findByType('form').props.onSubmit({preventDefault(){},currentTarget:{email:'a@example.invalid'}});
  await act(async()=>submit());await act(async()=>submit());
  assert.equal(sends,1);assert.equal(verifies,0);assert.match(JSON.stringify(view.toJSON()),/Altı haneli kodu girin/);

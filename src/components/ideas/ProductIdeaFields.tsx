@@ -20,7 +20,7 @@ export function ProductIdeaFields({ draft, onChange, entries, published, readOnl
   const showTarget = product || (academy && !newProduct);
   const targets = entries.filter((entry) => entry.kind === scope);
   const target = targets.find((entry) => entry.id === id);
-  const fixed = published || readOnly;
+  const fixed = readOnly;
 
   const destination = product
     ? target && 'Ürün rehberi → ' + target.name + ' → Özellikler'
@@ -73,14 +73,14 @@ export function ProductIdeaFields({ draft, onChange, entries, published, readOnl
             className={control}
             required
             value={category}
-            disabled={readOnly || (published && scope === 'independent' && newProduct)}
+            disabled={readOnly}
             onChange={(e) => onChange(normalizeProductDraft({ ...draft, category: e.target.value }))}
           >
             <option value="" disabled>
               Seçiniz
             </option>
             {proposalOptions(scope, category).map((value) => (
-              <option key={value} disabled={published && value === 'Yeni ürün' && (scope === 'independent' || !!id)}>
+              <option key={value}>
                 {value}
               </option>
             ))}
@@ -89,7 +89,7 @@ export function ProductIdeaFields({ draft, onChange, entries, published, readOnl
       </div>
       {published ? (
         <p className="text-xs text-[var(--text-secondary)]">
-          Bu fikir aktarıldı. Hedefi değiştirmek için önce ilgili listedeki kaydı silin.
+          Bu fikir aktarıldı. Buradaki hedefi değiştirmek, daha önce oluşturulan katalog kaydını taşımaz veya silmez.
         </p>
       ) : (
         category &&

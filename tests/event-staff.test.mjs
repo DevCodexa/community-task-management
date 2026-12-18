@@ -9,6 +9,7 @@ import ts from 'typescript';
 function setup(responses) {
   const calls = [];
   const supabase = {
+    rpc(name,args) { calls.push({table:name,operation:'rpc',args}); return Promise.resolve(responses.shift()); },
     from(table) {
       const call = { table, filters: [], operation: 'select' };
       calls.push(call);
@@ -72,13 +73,12 @@ test('a failed insert is reported to the caller', async () => {
 });
 
 test('deleting an event uses a single confirmed database operation', async () => {
-  const { service, calls } = setup([success({ id: 'event-1' })]);
+  const { service, calls } = setup([success(true)]);
   await service.deleteEvent('event-1');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].table, 'events');
-  assert.equal(calls[0].operation, 'delete');
-  assert.equal(calls[0].selected, 'id');
-  assert.equal(JSON.stringify(calls[0].filters), JSON.stringify([['id', 'event-1']]));
+  assert.equal(calls[0].table, 'admin_delete_event');
+  assert.equal(calls[0].operation, 'rpc');
+  assert.equal(JSON.stringify(calls[0].args), JSON.stringify({p_event_id:'event-1'}));
 });
 
 test('a missing or inaccessible event is not reported as deleted', async () => {
@@ -91,7 +91,7 @@ test('a failed event delete reports the error without a separate staff deletion'
   const { service, calls } = setup([{ data: null, error: { message: 'Erişim reddedildi' } }]);
   await assert.rejects(service.deleteEvent('event-1'), /Erişim reddedildi/);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].table, 'events');
+  assert.equal(calls[0].table, 'admin_delete_event');
 });
 
 test('event capacity-only updates preserve open state and support unlimited capacity', async()=>{
