@@ -4,7 +4,9 @@ import { Sidebar } from './Sidebar';
 import { NotificationContainer } from '../notifications';
 import { UserProfileButton } from './UserProfileButton';
 import { useTheme } from '../../context/ThemeContext';
-import { Moon, Sparkles, ChevronDown, Sun } from 'lucide-react';
+import { Moon, Sparkles, ChevronDown, Sun, Menu, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import './mobile-navigation.css';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -80,31 +82,45 @@ export const ThemeSwitcher: React.FC = () => {
   );
 };
 
+const MOBILE_QUERY='(max-width: 1023px)';
+function useMobileNavigation(){
+ const [mobile,setMobile]=useState(()=>typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia(MOBILE_QUERY).matches);
+ useEffect(()=>{const media=window.matchMedia(MOBILE_QUERY);const sync=()=>setMobile(media.matches);sync();media.addEventListener('change',sync);return()=>media.removeEventListener('change',sync)},[]);
+ return mobile;
+}
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
-  const [collapsed, setCollapsed] = useState(false);
-
-  return (
-    <div className="min-h-screen flex" style={{ backgroundColor: 'var(--bg-primary)' }}>
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-      <div className="flex-1 relative overflow-hidden">
-        <div className="fixed inset-0 mesh-gradient pointer-events-none" />
-        
-{/* Top Header Bar */}
-        <div className="relative flex h-16 items-center justify-end gap-4 border-b px-6" style={{ borderColor: 'var(--border-color)' }}>
-          {/* Theme Switcher */}
-          <ThemeSwitcher />
-          
-          {/* Notification Bell */}
-          <NotificationContainer />
-
-          {/* User Profile */}
-          <UserProfileButton />
-        </div>
-        
-        <div className="relative h-full overflow-auto">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
+ const [collapsed,setCollapsed]=useState(false);
+ const [drawerOpen,setDrawerOpen]=useState(false);
+ const mobile=useMobileNavigation();
+ const location=useLocation();
+ const drawer=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
+ const previousRoute=useRef(location.key);
+ useEffect(()=>{if(previousRoute.current!==location.key){previousRoute.current=location.key;setDrawerOpen(false)}},[location.key]);
+ useEffect(()=>{if(!mobile)setDrawerOpen(false)},[mobile]);
+ useEffect(()=>{
+   const el=drawer.current;if(!mobile||!drawerOpen||!el)return;
+   if(!el.open)el.showModal();
+   const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+   return()=>{if(el.open)el.close();document.body.style.overflow=previousOverflow;trigger.current?.focus({preventScroll:true})};
+ },[mobile,drawerOpen]);
+ const closeDrawer=()=>setDrawerOpen(false);
+ return (
+   <div className="min-h-screen flex" style={{backgroundColor:'var(--bg-primary)'}}>
+     {!mobile&&<div className="hidden shrink-0 lg:block"><Sidebar collapsed={collapsed} onToggle={()=>setCollapsed(v=>!v)}/></div>}
+     {mobile&&drawerOpen&&<dialog id="mobile-navigation" ref={drawer} aria-label="Ana menü" className="zentra-mobile-drawer" onCancel={e=>{e.preventDefault();closeDrawer()}} onClick={e=>{if(e.target===e.currentTarget){closeDrawer();return}if(e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&(e.target as Element).closest('a[href]'))closeDrawer()}}>
+       <div className="zentra-mobile-drawer-header"><span className="text-xs font-medium text-[var(--text-secondary)]">Menü</span><button type="button" autoFocus aria-label="Menüyü kapat" onClick={closeDrawer} className="grid h-10 w-10 place-items-center rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-tertiary)]"><X className="h-5 w-5"/></button></div>
+       <Sidebar collapsed={false} onToggle={closeDrawer}/>
+     </dialog>}
+     <div className="flex-1 min-w-0 relative overflow-hidden">
+       <div className="fixed inset-0 mesh-gradient pointer-events-none"/>
+       <header className="relative flex min-h-16 items-center justify-end gap-2 border-b px-3 sm:gap-4 sm:px-6" style={{borderColor:'var(--border-color)'}}>
+         {mobile&&<button ref={trigger} type="button" aria-label="Menüyü aç" aria-expanded={drawerOpen} aria-controls="mobile-navigation" onClick={()=>setDrawerOpen(true)} className="mr-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"><Menu className="h-5 w-5"/></button>}
+         <ThemeSwitcher/>
+         <NotificationContainer/>
+         <UserProfileButton/>
+       </header>
+       <main className="relative min-w-0 h-full overflow-auto">{children}</main>
+     </div>
+   </div>
+ );
 };
