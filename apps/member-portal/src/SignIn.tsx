@@ -3,7 +3,7 @@ import { client } from './client';
 import { portalLoginDestination, safePortalReturn } from '../../../src/lib/portalLinks';
 export function SignIn({ registration = false, ticketsOnly = false }: { registration?: boolean; ticketsOnly?: boolean }) {
   const eventEntry=registration||ticketsOnly;
-  const [method, setMethod] = useState<'link' | 'password'>('link');
+  const [method, setMethod] = useState<'link' | 'password'>(eventEntry?'link':'password');
   const [notice, setNotice] = useState('');
   const [codeEmail,setCodeEmail]=useState('');
   const [code,setCode]=useState('');
@@ -41,11 +41,11 @@ export function SignIn({ registration = false, ticketsOnly = false }: { registra
     finally { busy.current=false; setPending(false); }
   }
   if(!registration&&!ticketsOnly&&new URLSearchParams(window.location.search).has('task'))return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>Görev bağlantısı güncel değil</h1><p>Bu eski görev bağlantısı doğrudan erişim yetkisi içermiyor. Yeni Göreve Git bağlantısını isteyin. Tekrar e-posta veya giriş kodu göndermeniz gerekmiyor.</p></main>;
-  if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>{eventEntry?'TTC etkinlik portalına devam edin':'Yeni görev paneline devam edin'}</h1><p>Giriş e-postaları yeni TTC portal adresinden istenir. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>{eventEntry?'Etkinlik portalını aç':'Yeni üye portalını aç'}</a></main>;
+  if(entry.canonical)return <main className="portal-login"><p className="eyebrow">Turkish Tech Community</p><h1>{eventEntry?'TTC etkinlik portalına devam edin':'Yeni görev paneline devam edin'}</h1><p>Yeni TTC portal adresinden mevcut hesabınızla giriş yapın. Görev veya bilet seçiminiz korunacaktır.</p><a className="primary" href={entry.canonical}>{eventEntry?'Etkinlik portalını aç':'Yeni üye portalını aç'}</a></main>;
   return <main className="portal-login">
-    <p className="eyebrow">Turkish Tech Community</p><h1>{registration?'Etkinlik kaydı':ticketsOnly?'Etkinlik biletlerim':"Görev Yöneticisi'ne hoş geldiniz."}</h1>
+    <p className="eyebrow">Turkish Tech Community</p><h1>{registration?'Etkinlik kaydı':ticketsOnly?'Etkinlik biletlerim':"Turkish Tech Community Task Management"}</h1>
     <p className="muted">{registration?'Katılmak için e-posta adresinizi doğrulayın.':ticketsOnly?'Kişisel biletlerinizi açmak için giriş yapın.':'Görevlerinizi ve topluluk bilgilerinizi tek bir yerde takip edin.'}</p>
-    <div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');setCodeEmail('');setCode('');}}>E-posta koduyla / bağlantıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');setCodeEmail('');setCode('');}}>Şifreyle</button></div>
+    {eventEntry&&<div className="note-actions"><button disabled={pending} onClick={()=>{setMethod('link');setError('');setCodeEmail('');setCode('');}}>E-posta koduyla / bağlantıyla</button><button disabled={pending} onClick={()=>{setMethod('password');setError('');setCodeEmail('');setCode('');}}>Şifreyle</button></div>}
     <form onSubmit={(event) => void submit(event)}>
       <label htmlFor="email">E-posta</label><input id="email" name="email" type="email" autoComplete="username" required disabled={pending} readOnly={!!codeEmail} />
       {method==='link'&&codeEmail&&<><label htmlFor="otp">E-posta giriş kodu</label><input id="otp" value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required pattern="[0-9]{6}" disabled={pending}/><button type="button" disabled={pending} onClick={()=>{setCodeEmail('');setCode('');setNotice('');}}>E-postayı değiştir / yeni kod iste</button></>}

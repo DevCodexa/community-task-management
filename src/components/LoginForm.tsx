@@ -94,17 +94,6 @@ export const LoginForm: React.FC = () => {
           <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </Button>
 
-        <div className="pt-4 text-center">
-          <p className="text-xs text-silver-600">
-            Hesabınız yok mu?{' '}
-            <a
-              href="#"
-              className="font-medium text-silver-300 hover:text-ice-400 transition-colors duration-200"
-            >
-              Hesap Oluştur
-            </a>
-          </p>
-        </div>
       </form>
     </div>
   )
