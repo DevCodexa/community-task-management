@@ -5,7 +5,7 @@ import {ideaCounts,ideaPayload,blankIdea,referenceLink,productGuide} from '../sr
 test('all idea units share counts, validation and safe references',()=>{
  assert.deepEqual(ideaCounts([{status:'new'},{status:'approved'},{status:'waiting'},{status:'review'}]),{total:4,new:1,approved:1,waiting:1});
  assert.throws(()=>ideaPayload('product',blankIdea,false));
- const d={...blankIdea,category:'Feature',subject:'FIRST',idea:'Idea',benefit:'Benefit',status:'approved'};
+ const d={...blankIdea,category:'Yeni özellik',subject:'FIRST',idea:'Idea',benefit:'Benefit',status:'approved'};
  assert.equal(Object.hasOwn(ideaPayload('product',d,false),'status'),false);
  assert.equal(ideaPayload('product',d,true).review_date,null);
  assert.equal(referenceLink('javascript:alert(1)'),null);assert.equal(referenceLink('https://example.invalid/'),'https://example.invalid/');
