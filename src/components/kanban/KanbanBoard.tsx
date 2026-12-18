@@ -32,6 +32,7 @@ export const KanbanBoard: React.FC<{refreshTrigger?:number}> = ({refreshTrigger=
   const [contributorBadges,setContributorBadges]=useState<Record<string,{member_id:string;name:string;avatar?:string|null}[]>>({});
   const [tasks, setTasks] = useState<FullTask[]>([]);
   const [loading, setLoading] = useState(true);
+  const loaded=useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -50,7 +51,7 @@ useEffect(() => {
     console.log('Kanban useEffect:', {isAuthenticated, authLoading});
     if (isAuthenticated && !authLoading) {
       console.log('Auth OK - fetching tasks');
-      void fetchTasks(refreshTrigger!==0);
+      void fetchTasks(loaded.current||refreshTrigger!==0);
     }
   }, [isAuthenticated, authLoading, refreshTrigger]);
 
@@ -68,7 +69,7 @@ const fetchTasks = async (quiet=false) => {
     const generation=++fetchGeneration.current;
     console.log('fetchTasks called');
     try {
-      if(!quiet){setLoading(true);setError(null);}
+      if(!quiet&&!loaded.current){setLoading(true);setError(null);}
       const data:FullTask[]=[];
       for(const column of COLUMNS){
         for(let page=1;;page++){
@@ -80,14 +81,25 @@ const fetchTasks = async (quiet=false) => {
       console.log('getTasks data:', data ? data.length : 0);
       if(generation!==fetchGeneration.current)return;
       const unique=[...new Map(data.map(task=>[task.id,task])).values()];
-      savedPoints.current.clear();
-      setTasks(unique);
+      // Commit the task data and badge snapshot together. A failed badge batch is
+      // not evidence that a task has no contributors.
       const badges:typeof contributorBadges={};
-      for(let i=0;i<unique.length;i+=100){const {data,error}=await supabase.rpc('task_contributor_badges',{p_ids:unique.slice(i,i+100).map(t=>t.id)});if(error)break;for(const member of data??[])(badges[member.task_id]??=[]).push(member);}
-      if(generation===fetchGeneration.current)setContributorBadges(badges);
+      const verifiedIds=new Set<string>();
+      for(let i=0;i<unique.length;i+=100){
+        const ids=unique.slice(i,i+100).map(t=>t.id);
+        const {data,error}=await supabase.rpc('task_contributor_badges',{p_ids:ids});
+        if(error)continue;
+        for(const id of ids)verifiedIds.add(id);
+        for(const member of data??[])(badges[member.task_id]??=[]).push(member);
+      }
+      if(generation!==fetchGeneration.current||movingTask.current)return;
+      savedPoints.current.clear();
+      loaded.current=true;
+      setTasks(unique);
+      setContributorBadges(prev=>Object.fromEntries(unique.map(t=>[t.id,verifiedIds.has(t.id)?badges[t.id]??[]:prev[t.id]??[]])));
     } catch (error: any) {
       console.error('fetchTasks error:', error);
-      if(generation===fetchGeneration.current&&!quiet)setError(error.message || 'Görevler yüklenirken hata oluştu. Lütfen sayfayı yenileyin.');
+      if(generation===fetchGeneration.current&&!quiet&&!loaded.current)setError(error.message || 'Görevler yüklenirken hata oluştu. Lütfen sayfayı yenileyin.');
     } finally {
       if(generation===fetchGeneration.current)setLoading(false);
     }
@@ -177,7 +189,9 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
       setMutationError(error instanceof Error ? error.message : 'Görev güncellenemedi.');
     } finally {
       movingTask.current=null;
-      void fetchTasks(true);
+      // The update result already contains the authoritative moved row. Keep all
+      // other cards and contributor badges mounted; periodic refresh reconciles.
+      setLoading(false);
     }
   };
 
@@ -197,7 +211,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     </div>;
   }
 
-  if (error) {
+  if (error&&!loaded.current) {
     return (
       <div className="flex h-64 items-center justify-center">
         <div className="text-center">
@@ -215,7 +229,7 @@ const onDrop = async (e: React.DragEvent<HTMLDivElement>, columnId: TaskStatus) 
     );
   }
 
-  if (loading) {
+  if (loading&&!loaded.current) {
     return <div className="flex h-64 items-center justify-center text-silver-500">Yükleniyor...</div>;
   }
 

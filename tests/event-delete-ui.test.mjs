@@ -20,6 +20,7 @@ function loadPage(service) {
     react: React,
     'react/jsx-runtime': require('react/jsx-runtime'),
     'lucide-react': new Proxy({}, { get: () => empty }),
+    '../components/calendar/GoogleCalendarLink': { GoogleCalendarLink: empty },
     '../components/events/TicketDesk': { TicketDesk: empty },
     '../components/events/PublicRegistrationAdmin': { PublicRegistrationAdmin: empty },
     '../components/events': {

@@ -1,3 +1,4 @@
+import {GoogleCalendarLink} from '../calendar/GoogleCalendarLink';
 import {StoredPhoto} from '../StoredPhoto';
 import React from 'react';
 import { 
@@ -167,6 +168,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             </div>
           </div>
 
+          <GoogleCalendarLink kind="task" title={task.title} deadline={task.deadline} className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-ice-500/10"/>
           {/* Description */}
           <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-silver-500">

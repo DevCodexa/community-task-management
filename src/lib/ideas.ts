@@ -7,12 +7,12 @@ export const ideaLabels:Record<IdeaKind,{category:string;subject:string;benefit:
 };
 export const statuses={new:'Yeni',review:'Değerlendiriliyor',waiting:'Beklemede',approved:'Onaylandı',rejected:'Reddedildi',implementing:'Uygulamada',completed:'Tamamlandı'};
 export const priorities={low:'Düşük',normal:'Normal',high:'Yüksek',urgent:'Acil'};
-export type Draft={category:string;subject:string;idea:string;benefit:string;reference:string;priority:string;status:string;decision:string;responsible_id:string;target:string;target_date:string;review_date:string};
-export type Idea=Omit<Draft,'responsible_id'|'target_date'|'review_date'>&{id:string;kind:IdeaKind;responsible_id:string|null;target_date:string|null;review_date:string|null;created_by:string;created_by_name:string;created_at:string;updated_at:string;decided_by_name:string|null;decided_at:string|null};
-export const blankIdea:Draft={category:'',subject:'',idea:'',benefit:'',reference:'',priority:'normal',status:'new',decision:'',responsible_id:'',target:'',target_date:'',review_date:''};
+export type Draft={catalog_scope:string;catalog_id:string;category:string;subject:string;idea:string;benefit:string;reference:string;priority:string;status:string;decision:string;responsible_id:string;target:string;target_date:string;review_date:string};
+export type Idea=Omit<Draft,'responsible_id'|'target_date'|'review_date'|'catalog_id'|'catalog_scope'>&{catalog_id?:string|null;catalog_scope?:string;id:string;kind:IdeaKind;responsible_id:string|null;target_date:string|null;review_date:string|null;created_by:string;created_by_name:string;created_at:string;updated_at:string;decided_by_name:string|null;decided_at:string|null};
+export const blankIdea:Draft={catalog_scope:'independent',catalog_id:'',category:'',subject:'',idea:'',benefit:'',reference:'',priority:'normal',status:'new',decision:'',responsible_id:'',target:'',target_date:'',review_date:''};
 export function ideaCounts(rows:readonly {status:string}[]){return {total:rows.length,new:rows.filter(x=>x.status==='new').length,approved:rows.filter(x=>x.status==='approved').length,waiting:rows.filter(x=>x.status==='waiting').length};}
 export function ideaPayload(kind:IdeaKind,d:Draft,review:boolean){
- const base={category:d.category.trim(),subject:d.subject.trim(),idea:d.idea.trim(),benefit:d.benefit.trim(),reference:d.reference.trim(),priority:d.priority,target:d.target.trim(),target_date:d.target_date||null};
+ const base={...(kind==='product'?{catalog_scope:d.catalog_scope||'independent',catalog_id:d.catalog_id||null}:{}),category:d.category.trim(),subject:d.subject.trim(),idea:d.idea.trim(),benefit:d.benefit.trim(),reference:d.reference.trim(),priority:d.priority,target:d.target.trim(),target_date:d.target_date||null};
  if(!base.category||!base.subject||!base.idea||!base.benefit)throw Error('Kategori, alan, fikir ve fayda zorunludur.');
  return review?{...base,status:d.status,decision:d.decision.trim(),responsible_id:d.responsible_id||null,review_date:kind==='product'?null:d.review_date||null}:base;
 }
