@@ -1,2 +1,19 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {eventDb,register,asUser,migrate,eventId,ids} from './helpers/event-portal-db.mjs';
 test('ticket hiding is owner-only, current ticket is cancelled and historical records remain',async t=>{const db=await eventDb();t.after(()=>db.close());await db.exec('RESET ROLE; ALTER TABLE events ADD COLUMN start_date timestamptz, ADD COLUMN end_date timestamptz, ADD COLUMN location text');await migrate(db,'20261113205457_private_event_tickets.sql');await migrate(db,'20261216000100_internal_event_tickets.sql');await migrate(db,'20261217210100_owner_ticket_cancellation.sql');await migrate(db,'20261218223200_personal_ticket_visibility.sql');assert.equal((await register(db)).status,'registered');const ticket=(await db.query('SELECT get_my_tickets() AS items')).rows[0].items[0];const manage=async(id,action)=>(await db.query('SELECT manage_own_event_ticket($1,$2) AS result',[id,action])).rows[0].result.status;await asUser(db,'a');assert.equal(await manage(ticket.id,'hide'),'invalid_ticket');await asUser(db,'outsider');assert.equal(await manage(ticket.id,'hide'),'hidden');assert.deepEqual((await db.query('SELECT get_my_tickets() AS items')).rows[0].items,[]);await db.exec('RESET ROLE');assert.equal((await db.query('SELECT state FROM event_tickets WHERE id=$1',[ticket.id])).rows[0].state,'revoked');assert.equal((await db.query("SELECT count(*)::int AS n FROM event_registrations WHERE state='cancelled'")).rows[0].n,1);await asUser(db,'a');assert.equal((await register(db,'a')).status,'registered');const another=(await db.query('SELECT get_my_tickets() AS items')).rows[0].items[0];await db.exec("RESET ROLE");await db.query("UPDATE event_tickets SET state='checked_in',checked_in_at=now() WHERE id=$1",[another.id]);await asUser(db,'a');assert.equal(await manage(another.id,'hide'),'already_checked_in');await db.exec('RESET ROLE; SET ROLE anon');await assert.rejects(db.query("SELECT manage_own_event_ticket($1,'hide')",[ticket.id]),e=>e.code==='42501')});
+
+test('active ticket cannot be hidden directly; cancelled and expired tickets disappear without losing registration history',async t=>{
+ const db=await eventDb();t.after(()=>db.close());
+ await db.exec('RESET ROLE; ALTER TABLE events ADD COLUMN start_date timestamptz, ADD COLUMN end_date timestamptz, ADD COLUMN location text');
+ for(const migration of ['20261113205457_private_event_tickets.sql','20261216000100_internal_event_tickets.sql','20261217210100_owner_ticket_cancellation.sql','20261218223200_personal_ticket_visibility.sql','20261219010000_personal_ticket_hide_requires_inactive.sql']) await migrate(db,migration);
+ assert.equal((await register(db,'outsider')).status,'registered');
+ const rows=async()=>(await db.query('SELECT get_my_tickets() AS items')).rows[0].items;
+ const ticket=(await rows())[0];
+ const manage=async(id,action)=>(await db.query('SELECT manage_own_event_ticket($1,$2) AS result',[id,action])).rows[0].result.status;
+ assert.equal(await manage(ticket.id,'hide'),'active_ticket');assert.equal((await rows()).length,1);
+ assert.equal(await manage(ticket.id,'cancel'),'cancelled');assert.equal(await manage(ticket.id,'hide'),'hidden');assert.deepEqual(await rows(),[]);
+ await db.exec('RESET ROLE');assert.equal((await db.query('SELECT state FROM event_tickets WHERE id=$1',[ticket.id])).rows[0].state,'revoked');
+ assert.equal((await register(db,'a')).status,'registered');const past=(await rows())[0];
+ await db.exec("RESET ROLE; UPDATE public_event_pages SET starts_at=now()-interval '2 days',ends_at=now()-interval '1 day',registration_closes_at=now()-interval '1 day'");
+ await asUser(db,'a');assert.equal(await manage(past.id,'hide'),'hidden');assert.deepEqual(await rows(),[]);
+ await db.exec('RESET ROLE');assert.equal((await db.query('SELECT count(*)::int AS n FROM event_registrations')).rows[0].n,2);
+});
