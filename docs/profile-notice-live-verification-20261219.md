@@ -1,0 +1,6 @@
+# Profile and notifications live verification (19 December)
+
+- #531: production enum was missing event_due, causing the whole portal/profile filter to fail. Existing source migration 20261218223400_event_notice_type.sql applied; authenticated owner-only scoped query passed. 23 notification records remain, 10 match portal filter before per-owner narrowing. No notification rows deleted. Event reminder scheduling remains separate because old SQL uses start_date instead of actual end_date.
+- #532: production ideas table contains zero rows, catalog has four entries with no source_idea_id. Do not infer ownership or invent missing ideas. Verify whether prior ideas were deleted/converted or another environment is in use; no restoration without evidence. Keep issue open for user acceptance.
+- #533: production currently has one event, no event_staff/internal tickets/registrations. Existing membership function works for authenticated user. Extend to own ticket/registration history and distinguish missing/error/empty; no restoration or creation of real records. Keep issue open pending live acceptance after merge.
+- #514 and #519 still separate: completion trigger legacy, and consumed one-use links cannot be resolved from deleted tokens. Do not reopen old capabilities or modify task status.

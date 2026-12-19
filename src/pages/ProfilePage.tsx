@@ -46,12 +46,14 @@ export default function ProfilePage() {
   const [data, setData] = useState<ProfilePageData | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [summaryFailed,setSummaryFailed]=useState(false);
+  const [summarySections,setSummarySections]=useState<{membership:'loading'|'ready'|'error';ideas:'loading'|'ready'|'error';works:'loading'|'ready'|'error'}>({membership:'loading',ideas:'loading',works:'loading'});
 
   useEffect(() => {
     let active = true;
     setData(null);
     setError(false);
     setSummaryFailed(false);
+    setSummarySections({membership:'loading',ideas:'loading',works:'loading'});
     if (authLoading) return () => { active = false; };
     if (!user || !profile?.id) {
       setLoading(false);
@@ -94,6 +96,7 @@ export default function ProfilePage() {
         const contributed=contributions.status==='fulfilled'&&!contributions.value.error?contributions.value.data:null;
         const works=partnerships.status==='fulfilled'?partnerships.value:null;
         const ownIdeas=ideas.status==='fulfilled'?ideas.value:null;
+        setSummarySections({membership:membership&&Array.isArray(membership.events)&&Array.isArray(membership.areas)?'ready':'error',ideas:ownIdeas?'ready':'error',works:works?'ready':'error'});
         setSummaryFailed(!membership||!Array.isArray(contributed)||!works||!ownIdeas);
         setData(prev=>prev?{...prev,areas:membership?.areas??[],events:membership?.events??[],contributedTasks:Array.isArray(contributed)?contributed:[],partnerships:works??[],ideas:ownIdeas??[]}:prev);
       } catch {
@@ -132,7 +135,7 @@ export default function ProfilePage() {
   const upcoming=assignedActive.filter(t=>['urgent','soon'].includes(taskTiming(t,now).kind)).length;
   const angle=completed+activeCount?completed/(completed+activeCount)*360:0;
   const activeTasks=[...new Map([...assignedActive,...(data.contributedTasks??[]).filter(isActive)].map(t=>[t.id,t])).values()];
-  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[]},{label:'Etkinlikler',rows:data.events??[]},{label:'Çalışmalar',rows:data.partnerships??[]},{label:'Fikirlerim',rows:(data.ideas??[]).map(i=>({id:i.id,name:i.subject+' · '+(ideaTitles[i.kind as IdeaKind]??i.kind)+' · '+(statuses[i.status as keyof typeof statuses]??i.status)}))}];
+  const groups=[{label:'Bölümler',rows:(data.org_department_members??[]).map(d=>({id:d.id,name:d.department?.name??'—'}))},{label:'Alanlar',rows:data.areas??[],state:summarySections.membership},{label:'Etkinliklerim',rows:data.events??[],state:summarySections.membership},{label:'Çalışmalar',rows:data.partnerships??[],state:summarySections.works},{label:'Fikirlerim',state:summarySections.ideas,rows:(data.ideas??[]).map(i=>({id:i.id,name:i.subject+' · '+(ideaTitles[i.kind as IdeaKind]??i.kind)+' · '+(statuses[i.status as keyof typeof statuses]??i.status)}))}];
   const counts=[{label:'Tamamlanan görevler',n:completed,color:'#22c55e'},{label:'Aktif görevler',n:activeCount,color:'#60a5fa'},{label:'Gecikmiş görevler',n:overdue,color:'#ef4444'},{label:'Yaklaşan görevler',n:upcoming,color:'#f97316'}];
   return <div className="mx-auto max-w-6xl px-4 py-8 text-[var(--text-primary)]">
     <section className="grid gap-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 md:grid-cols-2">
@@ -143,7 +146,7 @@ export default function ProfilePage() {
     </section>
     <section className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4"><h2 className="mb-3 text-sm font-semibold">Aktif görevlerim <span className="ml-2 text-xs text-[var(--text-secondary)]">{activeTasks.length}</span></h2>{activeTasks.length?<ul className="divide-y divide-[var(--border-color)]">{activeTasks.map(task=><li key={task.id} className="flex items-center justify-between gap-2 py-2 text-xs"><a className="font-medium hover:text-ice-400" href={TTC_PORTAL_ORIGIN+"/?task="+encodeURIComponent(task.id)} rel="noreferrer">{task.title}</a><span className="shrink-0 text-[var(--text-secondary)]">{task.deadline?new Date(task.deadline).toLocaleDateString('tr-TR'):'—'}</span></li>)}</ul>:<p className="text-xs text-[var(--text-secondary)]">Aktif göreviniz yok.</p>}</section>
     {summaryFailed&&<p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">Bazı özet bilgileri alınamadı. <button className="underline" onClick={()=>setRetryCount(n=>n+1)}>Tekrar dene</button></p>}
-    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{groups.map(group=><section key={group.label} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5"><h2 className="font-semibold">{group.label}</h2>{group.rows.length?<ul className="mt-3 max-h-48 space-y-2 overflow-y-auto text-sm">{group.rows.map(row=><li key={row.id}>{row.name}</li>)}</ul>:<p className="mt-3 text-sm text-[var(--text-secondary)]">Henüz kayıt yok.</p>}</section>)}</div>
+    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{groups.map(group=><section key={group.label} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5"><h2 className="font-semibold">{group.label}</h2>{'state' in group&&group.state==='loading'?<p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">Yükleniyor…</p>:'state' in group&&group.state==='error'?<p role="alert" className="mt-3 text-xs text-[var(--text-secondary)]">Bilgiler alınamadı. <button className="underline" onClick={()=>setRetryCount(n=>n+1)}>Tekrar dene</button></p>:group.rows.length?<ul className="mt-3 max-h-48 space-y-2 overflow-y-auto text-sm">{group.rows.map(row=><li key={row.id}>{row.name}</li>)}</ul>:<p className="mt-3 text-sm text-[var(--text-secondary)]">Henüz kayıt yok.</p>}</section>)}</div>
   </div>;
 
 }
