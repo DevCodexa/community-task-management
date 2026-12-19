@@ -13,23 +13,22 @@ CREATE TABLE private.guest_ticket_mail_links(
 );
 ALTER TABLE private.guest_ticket_mail_links ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON private.guest_ticket_mail_links FROM PUBLIC,anon,authenticated;
+-- Preserve the deployed task producer exactly. Guest rollout must not reschedule tasks or enable overdue mail.
+DO $copy$
+DECLARE definition text;
+BEGIN
+ SELECT pg_get_functiondef('private.portal_mail_message(text,uuid)'::regprocedure) INTO definition;
+ IF definition IS NULL THEN RAISE EXCEPTION 'Existing portal mail producer is missing'; END IF;
+ EXECUTE replace(definition,'FUNCTION private.portal_mail_message(','FUNCTION private.portal_mail_message_before_guest(');
+END $copy$;
+REVOKE ALL ON FUNCTION private.portal_mail_message_before_guest(text,uuid) FROM PUBLIC,anon,authenticated;
+
 CREATE OR REPLACE FUNCTION private.portal_mail_message(kind text, entity uuid)
 RETURNS TABLE (notice_key text, email text, name text, params jsonb, due_at timestamptz)
 LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-  SELECT kind || ':' || t.id || ':' || m.id || ':' || coalesce(extract(epoch FROM t.deadline)::text, 'none'),
-    btrim(m.email), m.name,
-    jsonb_build_object('task_id', t.id, 'assignee_id', m.id, 'member_name', m.name, 'task_name', t.title,
-      'deadline', coalesce(to_char(t.deadline AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY HH24:MI'), 'Belirtilmemiş'),
-      'portal_url', c.origin || '?task=' || t.id),
-    CASE WHEN kind = 'portal_task_reminder' THEN
-      t.deadline - interval '24 hours'
-    WHEN kind = 'portal_task_overdue' THEN t.deadline
-    ELSE statement_timestamp() END
-  FROM public.tasks t JOIN public.members m ON m.id = t.assignee_id CROSS JOIN private.portal_mail_config c
-  WHERE kind IN ('portal_task_assigned','portal_task_reminder','portal_task_overdue') AND t.id = entity
-    AND t.status IN ('backlog','started','in_progress') AND m.is_active AND nullif(btrim(m.email),'') IS NOT NULL
-    AND (kind <> 'portal_task_reminder' OR t.deadline > statement_timestamp())
-    AND (kind <> 'portal_task_overdue' OR t.deadline IS NOT NULL)
+  SELECT m.notice_key,m.email,m.name,m.params,m.due_at
+  FROM private.portal_mail_message_before_guest(kind,entity) m
+  WHERE kind <> 'portal_ticket_confirmed'
   UNION ALL
   SELECT kind || ':' || t.id, r.email, CASE WHEN r.auth_user_id IS NULL THEN 'Katılımcı' ELSE r.display_name END,
     jsonb_build_object('ticket_id', t.id, 'member_name', CASE WHEN r.auth_user_id IS NULL THEN 'Katılımcı' ELSE r.display_name END, 'event_name', p.title, 'portal_url', c.origin || '?ticket=' || t.id, 'guest_receipt', CASE WHEN r.auth_user_id IS NULL THEN 'true' ELSE 'false' END),

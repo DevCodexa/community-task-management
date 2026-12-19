@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+test('staff assignment mail uses actual event end date in Istanbul, not preparation start',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`CREATE TABLE public.members(id uuid PRIMARY KEY,email varchar,name varchar);
+ CREATE TABLE public.events(id uuid PRIMARY KEY,title varchar,start_date timestamptz,end_date timestamptz,location text);
+ CREATE TABLE public.event_staff(event_id uuid,member_id uuid);
+ CREATE TABLE public.mail_capture(params jsonb);
+ CREATE FUNCTION public.enqueue_email(v_email varchar,v_name varchar,v_template text,v_params jsonb,v_priority text) RETURNS void LANGUAGE sql AS $$ INSERT INTO public.mail_capture VALUES(v_params) $$;
+ INSERT INTO public.members VALUES('10000000-0000-4000-8000-000000000001','fixture@example.invalid','Fixture');
+ INSERT INTO public.events VALUES('20000000-0000-4000-8000-000000000001','Fixture event','2026-12-19 09:00+00','2026-12-22 15:30+00','Istanbul');
+ `);
+ await db.exec(readFileSync(new URL('../supabase/migrations/20261219011000_event_staff_actual_event_date.sql',import.meta.url),'utf8'));
+ await db.exec(`CREATE TRIGGER staff_mail AFTER INSERT ON public.event_staff FOR EACH ROW EXECUTE FUNCTION public.trg_enqueue_event_staff_member();
+ SET TIME ZONE 'UTC';INSERT INTO public.event_staff VALUES('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');`);
+ const row=(await db.query('SELECT params FROM public.mail_capture')).rows[0].params;
+ assert.equal(row.event_date,'22.12.2026 18:30');
+ assert.equal(row.event_name,'Fixture event');
+});

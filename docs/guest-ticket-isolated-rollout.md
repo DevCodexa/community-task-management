@@ -1,0 +1,5 @@
+# Guest registration release gate (#487)
+
+Render service notify-flow-mail-worker, repo codelovingcat/notify-flow-mail-worker, current verified live commit 30172c7fe6ef45a8cacba81c2518d9afbc302d77 includes guest receipt issuer integration. Do not redeploy the unrelated worker or copy its files into the Task Portal.
+The production database still uses the established 09:00 Istanbul previous-day task reminder and does not have the overdue email template. The guest migration now preserves the existing non-ticket producer via an owner-only helper instead of overwriting task timing or enabling overdue messages. Existing queued task messages must remain unchanged.
+Install guest registration and guest ticket schema together, with guest mail config disabled. Verify the public registration and receipt RPCs, issuer service-role grant, private table protection, capacity/idempotency, rollback-only fixture and no outbound mail. Before enabling guest mail require the live canonical portal receipt route, approved controlled recipient and actual end-to-end delivery test; do not send to real members or enable automatically.
