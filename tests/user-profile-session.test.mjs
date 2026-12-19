@@ -25,6 +25,7 @@ function fixture() {
   }).outputText;
   const dependencies = { react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../lib/supabase': { supabase: { auth } },
+    '../lib/memberPresence': {useMemberPresence:()=>async()=>{}}, '../lib/partnershipDraft': {retainPartnershipDraftOwner:()=>{}},
     '../lib/supabaseMembers': { getCurrentMember: (...args) => { const result = deferred(); assert.equal(args.length, 0); requests.push({ ...result }); return result.promise; } } };
   runInNewContext(code, { exports, setTimeout, console, require: (name) => {
     if (name in dependencies) return dependencies[name]; throw new Error(`Unexpected import: ${name}`);
@@ -71,3 +72,5 @@ test('refreshing a token for the same user does not discard an in-flight profile
   assert.equal(f.value().profile.id, 'member-a');
   await act(async () => { view.unmount(); });
 });
+
+ test('same-account SIGNED_IN on tab focus preserves mounted form and current profile',async()=>{const f=fixture();let view;let mounts=0,unmounts=0;function Draft(){const context=f.exports.useUserProfile();return context.isLoading||!context.profile?null:React.createElement(Form)}function Form(){const [value,setValue]=React.useState('');React.useEffect(()=>{mounts++;return()=>{unmounts++}},[]);return React.createElement('input',{value,onChange:e=>setValue(e.target.value)})}await act(async()=>{view=create(React.createElement(f.exports.UserProfileProvider,null,React.createElement(f.Capture),React.createElement(Draft)));});await act(async()=>{f.emit('SIGNED_IN',session('a'));await wait()});await act(async()=>{f.requests[0].resolve({id:'member-a'});await f.requests[0].promise});await act(async()=>view.root.findByType('input').props.onChange({target:{value:'Unfinished draft'}}));await act(async()=>{f.emit('SIGNED_IN',session('a'));f.emit('INITIAL_SESSION',session('a'));await wait()});assert.equal(f.requests.length,1);assert.equal(f.value().isLoading,false);assert.equal(view.root.findByType('input').props.value,'Unfinished draft');assert.equal(mounts,1);assert.equal(unmounts,0);await act(async()=>{f.emit('SIGNED_IN',session('b'));await wait()});assert.equal(unmounts,1);assert.equal(f.value().profile,null);await act(async()=>view.unmount());});

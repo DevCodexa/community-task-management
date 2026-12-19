@@ -6,6 +6,7 @@ export type PublishedRegistration={state:string;registration_closes_at:string};
 export function registrationLabel(event:FullEvent,published?:PublishedRegistration){
  if(published?.state==='cancelled')return 'İptal edildi';
  if(!Number.isFinite(Date.parse(event.end_date))||Date.parse(event.end_date)<=Date.now())return 'Sona erdi';
+ if(published?.state==='draft')return 'QR hazır · taslak';
  if(event.registration_open===false)return 'Kayıt kapalı';
  if(published?.state==='open'&&Date.parse(published.registration_closes_at)>Date.now()&&event.registration_open===true)return 'Kayıt açık';
  return event.registration_open===true?'QR hazırlığı gerekli':'Kayıt durumu bilinmiyor';
