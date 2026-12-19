@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';
+test('public registration delegates to only the existing validated function without exposing private schema',async t=>{const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA private;
+ CREATE FUNCTION private.register_guest_event(text,text,text,text,text,boolean,uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT jsonb_build_object('status',CASE WHEN $6 THEN 'registered' ELSE 'consent_required' END) $$;
+ REVOKE ALL ON SCHEMA private FROM PUBLIC,anon,authenticated;
+ CREATE FUNCTION public.register_guest_event(p_slug text,p_first text,p_last text,p_email text,p_consent_version text,p_accepted boolean,p_guest_key uuid) RETURNS jsonb LANGUAGE sql AS $$ SELECT private.register_guest_event(p_slug,p_first,p_last,p_email,p_consent_version,p_accepted,p_guest_key) $$;
+ GRANT EXECUTE ON FUNCTION public.register_guest_event(text,text,text,text,text,boolean,uuid) TO anon,authenticated;`);
+ await db.exec(readFileSync(new URL('../supabase/migrations/20261219016000_guest_registration_public_rpc.sql',import.meta.url),'utf8'));
+ await db.exec('SET ROLE anon');const call="('fixture','Test','Guest','fixture@example.invalid','v1',false,'10000000-0000-4000-8000-000000000001')";
+ assert.equal((await db.query('SELECT public.register_guest_event'+call+' AS result')).rows[0].result.status,'consent_required');
+ await assert.rejects(db.query('SELECT private.register_guest_event'+call),e=>e.code==='42501');
+});

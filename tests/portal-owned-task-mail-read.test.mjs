@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';
+test('authenticated task email reads never consume a token or update task state',async t=>{const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA private;CREATE SCHEMA auth;CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ CREATE FUNCTION private.session_member_id() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT auth.uid() $$;
+ CREATE TABLE public.members(id uuid PRIMARY KEY,email text,is_active boolean);
+ CREATE TABLE public.tasks(id uuid PRIMARY KEY,assignee_id uuid,status text);
+ CREATE TABLE private.task_mail_links(token_hash text PRIMARY KEY,task_id uuid,member_id uuid,recipient_email text,expires_at timestamptz);
+ INSERT INTO public.members VALUES('10000000-0000-4000-8000-000000000001','fixture@example.invalid',true);
+ INSERT INTO public.tasks VALUES('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','started');
+ INSERT INTO private.task_mail_links VALUES(encode(sha256(convert_to(repeat('a',64),'UTF8')),'hex'),'20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','fixture@example.invalid',now()+interval '1 day');
+ `);
+ await db.exec(readFileSync(new URL('../supabase/migrations/20261219014000_read_owned_task_mail_link.sql',import.meta.url),'utf8'));
+ const read=async()=> (await db.query("SELECT public.read_task_mail_link(repeat('a',64)) AS result")).rows[0].result;
+ await db.exec("SET request.jwt.claim.sub='10000000-0000-4000-8000-000000000001'");assert.equal((await read()).task_id,'20000000-0000-4000-8000-000000000001');assert.equal((await read()).task_id,'20000000-0000-4000-8000-000000000001');assert.equal((await db.query('SELECT status FROM tasks')).rows[0].status,'started');assert.equal(Number((await db.query('SELECT count(*) n FROM private.task_mail_links')).rows[0].n),1);
+ await db.exec("SET request.jwt.claim.sub='10000000-0000-4000-8000-000000000002'");assert.equal(await read(),null);
+ await db.exec("SET request.jwt.claim.sub='10000000-0000-4000-8000-000000000001';UPDATE tasks SET status='completed'");assert.equal(await read(),null);
+ await db.exec("UPDATE tasks SET status='started';UPDATE private.task_mail_links SET expires_at=now()-interval '1 second'");assert.equal(await read(),null);
+});

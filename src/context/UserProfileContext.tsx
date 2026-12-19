@@ -91,7 +91,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({ childr
       if (!mounted.current) return;
       // Refreshing a token for the same account must not invalidate a profile
       // lookup already in flight.
-      if (event === 'TOKEN_REFRESHED' && session && session.user.id === currentUser.current?.id) {
+      if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && session.user.id === currentUser.current?.id) {
         currentUser.current = session.user;
         setUser(session.user);
         return;
