@@ -1,4 +1,4 @@
-import {StoredPhoto} from '../StoredPhoto';
+import {MemberAvatar} from './MemberAvatar';
 import React from 'react';
 import {
   User,
@@ -45,7 +45,6 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
 }) => {
   const fieldId = React.useId();
   const avatarPreview = isEditing ? formData.avatar?.trim() || '' : '';
-  const initials = formData.name.trim().split(/\s+/).filter(Boolean).map(part=>part[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR') || '?';
 
   const inputBase =
     'w-full pl-9 pr-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/10 text-silver-100 text-sm placeholder:text-silver-700 focus:outline-none focus:border-ice-500/50 focus:ring-1 focus:ring-ice-500/20 transition-all';
@@ -56,10 +55,7 @@ export const MemberFormFields: React.FC<MemberFormFieldsProps> = ({
     <div className="space-y-6 px-2">
       {/* Read-only avatar preview; members manage their own photo. */}
       <div className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
-        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-coal-700 text-silver-100" aria-label="Profil önizlemesi">
-          {initials}
-          {avatarPreview && <StoredPhoto key={avatarPreview} src={avatarPreview} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}
-        </div>
+        <MemberAvatar name={formData.name} avatar={avatarPreview} label="Profil önizlemesi" className="h-14 w-14"/>
         <p className="text-xs text-silver-400">Üye, fotoğrafını kendi profilinden düzenleyebilir.</p>
       </div>
 

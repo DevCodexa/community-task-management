@@ -1,4 +1,4 @@
-import {StoredPhoto} from '../StoredPhoto';
+import {MemberAvatar} from './MemberAvatar';
 import React,{useEffect,useState} from 'react';
 import {useUserProfile} from '../../context/UserProfileContext';
 import {supabase} from '../../lib/supabase';
@@ -65,11 +65,7 @@ export const MemberTable: React.FC<MemberTableProps> = ({
               <td className="py-5 pl-4">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <StoredPhoto
-                      src={member.avatar}
-                      alt={member.name}
-                      className="h-11 w-11 rounded-full object-cover ring-2 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all"
-                    />
+                    <MemberAvatar name={member.name} avatar={member.avatar} className="h-11 w-11 ring-2 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all"/>
                     {allowed&&<span aria-label={online.label} title={online.title} className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-coal-800" style={{backgroundColor:online.color}}/>}
 </div>
                   <div className="min-w-0">
