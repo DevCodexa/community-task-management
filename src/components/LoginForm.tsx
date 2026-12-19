@@ -89,7 +89,7 @@ export const LoginForm: React.FC = () => {
           </a>
         </div>
 
-        <Button type="submit" isLoading={isLoading} className="w-full group">
+        <Button type="submit" isLoading={isLoading} className="ttc-login-submit w-full group">
           <span>Giriş Yap</span>
           <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </Button>
